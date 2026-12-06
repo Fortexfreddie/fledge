@@ -1,0 +1,114 @@
+import { z } from 'zod';
+
+export const CONTRACT_VERSION = '1' as const;
+// Bounds apply before decimal parsing. No exponent notation, JS numbers, NaN,
+// infinity, signed zero, whitespace, or unbounded numeric payloads.
+export const decimalString = z.string().max(96).regex(/^(0|[1-9]\d{0,29})(\.\d{1,64})?$/);
+export const signedDecimalString = z.string().max(97).regex(/^-?(0|[1-9]\d{0,29})(\.\d{1,64})?$/);
+export const positiveDecimal = decimalString.refine((v) => /[1-9]/.test(v), 'Must be positive');
+export const instrumentId = z.enum(['tesla-xstock', 'nvidia-xstock', 'apple-xstock', 'bitcoin', 'ethereum', 'solana', 'jupiter-exchange-solana', 'raydium']);
+export type InstrumentId = z.infer<typeof instrumentId>;
+export const opaqueId = z.uuid();
+export const instant = z.iso.datetime({ offset: true });
+
+export const rulesSchema = z.strictObject({
+  allowlist: z.array(instrumentId).max(8).refine((v) => new Set(v).size === v.length).nullable(),
+  maxBuyUsd: positiveDecimal.nullable(),
+  maxAllocationPercent: positiveDecimal.nullable(),
+  lossThresholdUsd: positiveDecimal.nullable()
+});
+export type Rules = z.infer<typeof rulesSchema>;
+
+export const privateBuyContentSchema = z.strictObject({
+  reason: z.enum(['learn', 'understand-business', 'diversify', 'other']),
+  note: z.string().max(1000).optional()
+});
+export type PrivateBuyContent = z.infer<typeof privateBuyContentSchema>;
+export const createRoundSchema = z.strictObject({
+  contractVersion: z.literal(CONTRACT_VERSION),
+  startingCash: positiveDecimal,
+  rules: rulesSchema.optional()
+});
+export const tradeCommandSchema = z.strictObject({
+  contractVersion: z.literal(CONTRACT_VERSION),
+  instrumentId,
+  action: z.enum(['buy', 'sell']),
+  amountUsd: positiveDecimal,
+  // An explicit USD-denominated close-out: the amount must equal the current
+  // held notional rounded DOWN to cents under the injected numeric policy.
+  closePosition: z.boolean().default(false),
+  privateContent: privateBuyContentSchema.optional()
+}).superRefine((v, ctx) => {
+  if (v.action === 'buy' && !v.privateContent) ctx.addIssue({ code: 'custom', path: ['privateContent'], message: 'A buy reason is required' });
+  if (v.action === 'buy' && v.closePosition) ctx.addIssue({ code: 'custom', path: ['closePosition'], message: 'Close-out is sell-only' });
+  if (v.action === 'sell' && v.privateContent) ctx.addIssue({ code: 'custom', path: ['privateContent'], message: 'Buy content is buy-only' });
+});
+export type TradeCommand = z.infer<typeof tradeCommandSchema>;
+export const confirmSchema = z.strictObject({ contractVersion: z.literal(CONTRACT_VERSION) });
+export const stateVersionSchema = z.number().int().min(0).max(2147483647);
+const roundMutationFields = { contractVersion: z.literal(CONTRACT_VERSION), expectedStateVersion: stateVersionSchema };
+export const observeRoundSchema = z.strictObject(roundMutationFields);
+export const pauseRoundSchema = z.strictObject({ ...roundMutationFields, confirmed: z.literal(true) });
+export const archiveRoundSchema = pauseRoundSchema;
+export const reviseRulesSchema = z.strictObject({ ...roundMutationFields, rules: rulesSchema });
+export const resumeRoundSchema = z.strictObject({ ...roundMutationFields, confirmed: z.literal(true), rules: rulesSchema });
+export const resetRoundSchema = z.strictObject({ ...roundMutationFields, confirmed: z.literal(true), startingCash: positiveDecimal, rules: rulesSchema.optional() });
+export const roundListQuerySchema = z.strictObject({
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+  cursor: z.uuid().optional()
+});
+export const idempotencyKeySchema = z.string().min(8).max(128).regex(/^[A-Za-z0-9_.:-]+$/);
+export const historyQuerySchema = z.strictObject({
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+  cursor: z.string().regex(/^\d{1,20}$/).optional()
+});
+
+export const snapshotSchema = z.strictObject({
+  snapshotId: opaqueId,
+  instrumentId,
+  sourceId: z.string().min(1).max(100),
+  sourceKind: z.enum(['coin-reference', 'solana-token', 'fixture']),
+  network: z.string().max(30).nullable(),
+  mint: z.string().max(64).nullable(),
+  pool: z.string().max(100).nullable(),
+  unitBasis: z.string().min(1).max(100),
+  unitBasisVersion: z.string().min(1).max(100),
+  currency: z.literal('USD'),
+  decimalPrice: positiveDecimal,
+  providerUpdatedAt: instant.nullable(),
+  lastTradeAt: instant.nullable(),
+  retrievedAt: instant,
+  validationStatus: z.enum(['unvalidated', 'validated', 'test-only-fixture']),
+  freshnessStatus: z.enum(['not-evaluated', 'test-only-fixture']),
+  policyVersion: z.string().min(1).max(100)
+});
+export type ReferenceSnapshot = z.infer<typeof snapshotSchema>;
+export type SnapshotSet = Partial<Record<InstrumentId, ReferenceSnapshot>>;
+
+// Deliberately separate from learner-owned private content. Strict response
+// schemas fail if a private field accidentally enters a financial projection.
+export const financialReceiptSchema = z.strictObject({
+  contractVersion: z.literal(CONTRACT_VERSION),
+  receiptId: opaqueId,
+  previewId: opaqueId,
+  roundId: opaqueId,
+  instrumentId,
+  action: z.enum(['buy', 'sell']),
+  amountUsd: positiveDecimal,
+  units: positiveDecimal,
+  acceptedPrice: positiveDecimal,
+  roundingResidualUsd: signedDecimalString,
+  basisRemovedUsd: decimalString,
+  realizedPnlUsd: signedDecimalString,
+  resultingCash: decimalString,
+  snapshot: snapshotSchema,
+  filledAt: instant,
+  policyVersion: z.string(),
+  simulated: z.literal(true),
+  modeledFeesAndSlippage: z.literal(false)
+});
+export type FinancialReceipt = z.infer<typeof financialReceiptSchema>;
+export const apiErrorSchema = z.strictObject({
+  code: z.string(), message: z.string(), requestId: z.string(), details: z.record(z.string(), z.unknown()).optional()
+});
+export const attribution = { label: 'Data provided by CoinGecko', url: 'https://www.coingecko.com/en/api' } as const;

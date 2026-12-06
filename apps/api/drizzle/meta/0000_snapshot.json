@@ -1,0 +1,1221 @@
+{
+  "id": "ce7d8933-b935-4873-9ab0-f7c92a4051f4",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.accounts": {
+      "name": "accounts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "issuer": {
+          "name": "issuer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subject": {
+          "name": "subject",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "account_external_identity": {
+          "name": "account_external_identity",
+          "nullsNotDistinct": false,
+          "columns": [
+            "issuer",
+            "subject"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.cash_journal": {
+      "name": "cash_journal",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "round_id": {
+          "name": "round_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fill_id": {
+          "name": "fill_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "delta_usd": {
+          "name": "delta_usd",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "journal_round_idx": {
+          "name": "journal_round_idx",
+          "columns": [
+            {
+              "expression": "round_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "journal_one_opening": {
+          "name": "journal_one_opening",
+          "columns": [
+            {
+              "expression": "round_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"cash_journal\".\"kind\" = 'opening'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cash_journal_round_id_rounds_id_fk": {
+          "name": "cash_journal_round_id_rounds_id_fk",
+          "tableFrom": "cash_journal",
+          "tableTo": "rounds",
+          "columnsFrom": [
+            "round_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "cash_journal_fill_id_fills_id_fk": {
+          "name": "cash_journal_fill_id_fills_id_fk",
+          "tableFrom": "cash_journal",
+          "tableTo": "fills",
+          "columnsFrom": [
+            "fill_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "cash_journal_fill_id_unique": {
+          "name": "cash_journal_fill_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "fill_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "journal_finite": {
+          "name": "journal_finite",
+          "value": "\"cash_journal\".\"delta_usd\" > '-Infinity'::numeric AND \"cash_journal\".\"delta_usd\" < 'Infinity'::numeric"
+        },
+        "journal_cause": {
+          "name": "journal_cause",
+          "value": "(\"cash_journal\".\"kind\" = 'opening' AND \"cash_journal\".\"fill_id\" IS NULL AND \"cash_journal\".\"delta_usd\" > 0) OR (\"cash_journal\".\"kind\" = 'buy' AND \"cash_journal\".\"fill_id\" IS NOT NULL AND \"cash_journal\".\"delta_usd\" < 0) OR (\"cash_journal\".\"kind\" = 'sell' AND \"cash_journal\".\"fill_id\" IS NOT NULL AND \"cash_journal\".\"delta_usd\" > 0)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.fills": {
+      "name": "fills",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "sequence": {
+          "name": "sequence",
+          "type": "bigserial",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "preview_id": {
+          "name": "preview_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "round_id": {
+          "name": "round_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "instrument_id": {
+          "name": "instrument_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "snapshot_id": {
+          "name": "snapshot_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount_usd": {
+          "name": "amount_usd",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "units": {
+          "name": "units",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "accepted_price": {
+          "name": "accepted_price",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rounding_residual_usd": {
+          "name": "rounding_residual_usd",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "basis_removed_usd": {
+          "name": "basis_removed_usd",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "realized_pnl_usd": {
+          "name": "realized_pnl_usd",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "resulting_cash": {
+          "name": "resulting_cash",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "policy_version": {
+          "name": "policy_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "filled_at": {
+          "name": "filled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "fill_history_idx": {
+          "name": "fill_history_idx",
+          "columns": [
+            {
+              "expression": "round_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sequence",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "fills_preview_id_trade_previews_id_fk": {
+          "name": "fills_preview_id_trade_previews_id_fk",
+          "tableFrom": "fills",
+          "tableTo": "trade_previews",
+          "columnsFrom": [
+            "preview_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fills_round_id_rounds_id_fk": {
+          "name": "fills_round_id_rounds_id_fk",
+          "tableFrom": "fills",
+          "tableTo": "rounds",
+          "columnsFrom": [
+            "round_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fills_owner_id_accounts_id_fk": {
+          "name": "fills_owner_id_accounts_id_fk",
+          "tableFrom": "fills",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fills_instrument_id_instruments_id_fk": {
+          "name": "fills_instrument_id_instruments_id_fk",
+          "tableFrom": "fills",
+          "tableTo": "instruments",
+          "columnsFrom": [
+            "instrument_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fills_snapshot_id_reference_snapshots_id_fk": {
+          "name": "fills_snapshot_id_reference_snapshots_id_fk",
+          "tableFrom": "fills",
+          "tableTo": "reference_snapshots",
+          "columnsFrom": [
+            "snapshot_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fill_round_owner": {
+          "name": "fill_round_owner",
+          "tableFrom": "fills",
+          "tableTo": "rounds",
+          "columnsFrom": [
+            "round_id",
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id",
+            "owner_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "fills_sequence_unique": {
+          "name": "fills_sequence_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "sequence"
+          ]
+        },
+        "fills_preview_id_unique": {
+          "name": "fills_preview_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "preview_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "fill_positive_inputs": {
+          "name": "fill_positive_inputs",
+          "value": "\"fills\".\"amount_usd\" > 0 AND \"fills\".\"amount_usd\" < 'Infinity'::numeric AND \"fills\".\"units\" > 0 AND \"fills\".\"units\" < 'Infinity'::numeric AND \"fills\".\"accepted_price\" > 0 AND \"fills\".\"accepted_price\" < 'Infinity'::numeric"
+        },
+        "fill_accounting_finite": {
+          "name": "fill_accounting_finite",
+          "value": "\"fills\".\"rounding_residual_usd\" > '-Infinity'::numeric AND \"fills\".\"rounding_residual_usd\" < 'Infinity'::numeric AND \"fills\".\"realized_pnl_usd\" > '-Infinity'::numeric AND \"fills\".\"realized_pnl_usd\" < 'Infinity'::numeric AND \"fills\".\"basis_removed_usd\" >= 0 AND \"fills\".\"basis_removed_usd\" < 'Infinity'::numeric AND \"fills\".\"resulting_cash\" >= 0 AND \"fills\".\"resulting_cash\" < 'Infinity'::numeric"
+        },
+        "fill_valid_action": {
+          "name": "fill_valid_action",
+          "value": "\"fills\".\"action\" IN ('buy', 'sell')"
+        },
+        "fill_notional_reconciles": {
+          "name": "fill_notional_reconciles",
+          "value": "\"fills\".\"amount_usd\" = \"fills\".\"units\" * \"fills\".\"accepted_price\" + \"fills\".\"rounding_residual_usd\""
+        },
+        "fill_no_favorable_rounding": {
+          "name": "fill_no_favorable_rounding",
+          "value": "(\"fills\".\"action\" = 'buy' AND \"fills\".\"rounding_residual_usd\" >= 0) OR (\"fills\".\"action\" = 'sell' AND \"fills\".\"rounding_residual_usd\" <= 0)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.idempotency": {
+      "name": "idempotency",
+      "schema": "",
+      "columns": {
+        "actor_id": {
+          "name": "actor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "operation": {
+          "name": "operation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "digest": {
+          "name": "digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "result_fill_id": {
+          "name": "result_fill_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "idempotency_actor_id_accounts_id_fk": {
+          "name": "idempotency_actor_id_accounts_id_fk",
+          "tableFrom": "idempotency",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "actor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "idempotency_result_fill_id_fills_id_fk": {
+          "name": "idempotency_result_fill_id_fills_id_fk",
+          "tableFrom": "idempotency",
+          "tableTo": "fills",
+          "columnsFrom": [
+            "result_fill_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "idempotency_actor_id_operation_key_pk": {
+          "name": "idempotency_actor_id_operation_key_pk",
+          "columns": [
+            "actor_id",
+            "operation",
+            "key"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.instruments": {
+      "name": "instruments",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "metadata": {
+          "name": "metadata",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "validation_status": {
+          "name": "validation_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'unvalidated'"
+        },
+        "trade_enabled": {
+          "name": "trade_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "no_unvalidated_trading": {
+          "name": "no_unvalidated_trading",
+          "value": "NOT \"instruments\".\"trade_enabled\" OR \"instruments\".\"validation_status\" = 'validated'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.learner_states": {
+      "name": "learner_states",
+      "schema": "",
+      "columns": {
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "active_round_id": {
+          "name": "active_round_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "learner_states_account_id_accounts_id_fk": {
+          "name": "learner_states_account_id_accounts_id_fk",
+          "tableFrom": "learner_states",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "learner_states_active_round_id_rounds_id_fk": {
+          "name": "learner_states_active_round_id_rounds_id_fk",
+          "tableFrom": "learner_states",
+          "tableTo": "rounds",
+          "columnsFrom": [
+            "active_round_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.learning_content": {
+      "name": "learning_content",
+      "schema": "",
+      "columns": {
+        "fill_id": {
+          "name": "fill_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "content": {
+          "name": "content",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "learning_content_fill_id_fills_id_fk": {
+          "name": "learning_content_fill_id_fills_id_fk",
+          "tableFrom": "learning_content",
+          "tableTo": "fills",
+          "columnsFrom": [
+            "fill_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "learning_content_owner_id_accounts_id_fk": {
+          "name": "learning_content_owner_id_accounts_id_fk",
+          "tableFrom": "learning_content",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.positions": {
+      "name": "positions",
+      "schema": "",
+      "columns": {
+        "round_id": {
+          "name": "round_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "instrument_id": {
+          "name": "instrument_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unit_basis_version": {
+          "name": "unit_basis_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "units": {
+          "name": "units",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "remaining_basis_usd": {
+          "name": "remaining_basis_usd",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "realized_pnl_usd": {
+          "name": "realized_pnl_usd",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "positions_round_id_rounds_id_fk": {
+          "name": "positions_round_id_rounds_id_fk",
+          "tableFrom": "positions",
+          "tableTo": "rounds",
+          "columnsFrom": [
+            "round_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "positions_instrument_id_instruments_id_fk": {
+          "name": "positions_instrument_id_instruments_id_fk",
+          "tableFrom": "positions",
+          "tableTo": "instruments",
+          "columnsFrom": [
+            "instrument_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "positions_round_id_instrument_id_pk": {
+          "name": "positions_round_id_instrument_id_pk",
+          "columns": [
+            "round_id",
+            "instrument_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "position_nonnegative_finite": {
+          "name": "position_nonnegative_finite",
+          "value": "\"positions\".\"units\" >= 0 AND \"positions\".\"units\" < 'Infinity'::numeric AND \"positions\".\"remaining_basis_usd\" >= 0 AND \"positions\".\"remaining_basis_usd\" < 'Infinity'::numeric AND \"positions\".\"realized_pnl_usd\" > '-Infinity'::numeric AND \"positions\".\"realized_pnl_usd\" < 'Infinity'::numeric"
+        },
+        "position_closed_basis": {
+          "name": "position_closed_basis",
+          "value": "\"positions\".\"units\" <> 0 OR \"positions\".\"remaining_basis_usd\" = 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.preview_learning": {
+      "name": "preview_learning",
+      "schema": "",
+      "columns": {
+        "preview_id": {
+          "name": "preview_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "content": {
+          "name": "content",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "preview_learning_preview_id_trade_previews_id_fk": {
+          "name": "preview_learning_preview_id_trade_previews_id_fk",
+          "tableFrom": "preview_learning",
+          "tableTo": "trade_previews",
+          "columnsFrom": [
+            "preview_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "preview_learning_owner_id_accounts_id_fk": {
+          "name": "preview_learning_owner_id_accounts_id_fk",
+          "tableFrom": "preview_learning",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.trade_previews": {
+      "name": "trade_previews",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "round_id": {
+          "name": "round_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "snapshot_id": {
+          "name": "snapshot_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "command": {
+          "name": "command",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "terms": {
+          "name": "terms",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "round_version": {
+          "name": "round_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rule_version": {
+          "name": "rule_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "learner_version": {
+          "name": "learner_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "policy_version": {
+          "name": "policy_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "consumed_at": {
+          "name": "consumed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "preview_round_idx": {
+          "name": "preview_round_idx",
+          "columns": [
+            {
+              "expression": "round_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "trade_previews_owner_id_accounts_id_fk": {
+          "name": "trade_previews_owner_id_accounts_id_fk",
+          "tableFrom": "trade_previews",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "trade_previews_round_id_rounds_id_fk": {
+          "name": "trade_previews_round_id_rounds_id_fk",
+          "tableFrom": "trade_previews",
+          "tableTo": "rounds",
+          "columnsFrom": [
+            "round_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "trade_previews_snapshot_id_reference_snapshots_id_fk": {
+          "name": "trade_previews_snapshot_id_reference_snapshots_id_fk",
+          "tableFrom": "trade_previews",
+          "tableTo": "reference_snapshots",
+          "columnsFrom": [
+            "snapshot_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "preview_round_owner": {
+          "name": "preview_round_owner",
+          "tableFrom": "trade_previews",
+          "tableTo": "rounds",
+          "columnsFrom": [
+            "round_id",
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id",
+            "owner_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "preview_time_order": {
+          "name": "preview_time_order",
+          "value": "\"trade_previews\".\"expires_at\" > \"trade_previews\".\"created_at\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.rounds": {
+      "name": "rounds",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "starting_cash": {
+          "name": "starting_cash",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cash": {
+          "name": "cash",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "paused": {
+          "name": "paused",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "state_version": {
+          "name": "state_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "rule_version": {
+          "name": "rule_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "rules": {
+          "name": "rules",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "policy_version": {
+          "name": "policy_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "round_owner_idx": {
+          "name": "round_owner_idx",
+          "columns": [
+            {
+              "expression": "owner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "rounds_owner_id_learner_states_account_id_fk": {
+          "name": "rounds_owner_id_learner_states_account_id_fk",
+          "tableFrom": "rounds",
+          "tableTo": "learner_states",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "account_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "round_owner_identity": {
+          "name": "round_owner_identity",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "owner_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "round_valid_start": {
+          "name": "round_valid_start",
+          "value": "\"rounds\".\"starting_cash\" > 0 AND \"rounds\".\"starting_cash\" < 'Infinity'::numeric"
+        },
+        "round_valid_cash": {
+          "name": "round_valid_cash",
+          "value": "\"rounds\".\"cash\" >= 0 AND \"rounds\".\"cash\" < 'Infinity'::numeric"
+        },
+        "round_valid_status": {
+          "name": "round_valid_status",
+          "value": "\"rounds\".\"status\" IN ('active', 'archived')"
+        },
+        "round_versions": {
+          "name": "round_versions",
+          "value": "\"rounds\".\"state_version\" >= 0 AND \"rounds\".\"rule_version\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.reference_snapshots": {
+      "name": "reference_snapshots",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "instrument_id": {
+          "name": "instrument_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "decimal_price": {
+          "name": "decimal_price",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "facts": {
+          "name": "facts",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "retrieved_at": {
+          "name": "retrieved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "reference_snapshots_instrument_id_instruments_id_fk": {
+          "name": "reference_snapshots_instrument_id_instruments_id_fk",
+          "tableFrom": "reference_snapshots",
+          "tableTo": "instruments",
+          "columnsFrom": [
+            "instrument_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "snapshot_positive_price": {
+          "name": "snapshot_positive_price",
+          "value": "\"reference_snapshots\".\"decimal_price\" > 0 AND \"reference_snapshots\".\"decimal_price\" < 'Infinity'::numeric"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

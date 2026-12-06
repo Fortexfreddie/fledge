@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - packages/*
+
+allowBuilds:
+  '@nestjs/core': false
+  '@parcel/watcher': true
+  '@scarf/scarf': false
+  esbuild: true

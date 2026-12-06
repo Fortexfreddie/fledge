@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "declaration": false,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "types": ["node", "jest"],
+    "paths": {
+      "@fledge/contracts": ["./packages/contracts/src/index.ts"],
+      "@fledge/simulation-core": ["./packages/simulation-core/src/index.ts"]
+    }
+  },
+  "include": ["packages/**/*.ts", "apps/api/**/*.ts"],
+  "exclude": ["**/dist", "**/node_modules"]
+}

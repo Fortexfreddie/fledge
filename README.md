@@ -1,6 +1,6 @@
 # Fledge — backend
 
-Runnable **NestJS + Fastify + TypeScript**, PostgreSQL/Drizzle persistence, shared simulation/contracts, CoinGecko integration, Supabase bearer verification, and a tested solo round lifecycle. **No frontend or approved live-reference fill capability is claimed.** Actual Supabase-project sign-in still needs project configuration/validation. All trading is paper bookkeeping; virtual USD is not USDC or redeemable money.
+Runnable **NestJS + Fastify + TypeScript**, PostgreSQL/Drizzle persistence, shared simulation/contracts, CoinGecko integration, backend-owned email/password authentication with HttpOnly cookie sessions, and a tested solo round lifecycle. **No frontend or approved live-reference fill capability is claimed.** Password recovery needs configured SMTP delivery. All trading is paper bookkeeping; virtual USD is not USDC or redeemable money.
 
 The product documents under `docs/` are preserved: [SRS](docs/SRS.md), [architecture](docs/BACKEND_ARCHITECTURE.md), and [implementation prompt](docs/BACKEND_IMPLEMENTATION_PROMPT.md). See [Phase 2 status](docs/PHASE2_STATUS.md), [historical Phase 1 status](docs/IMPLEMENTATION_STATUS.md), and [authenticated market-data evidence](docs/MARKET_DATA_VALIDATION.md).
 
@@ -10,7 +10,7 @@ The product documents under `docs/` are preserved: [SRS](docs/SRS.md), [architec
 - pnpm **12.3.4** (`packageManager`; use Corepack or install this exact version).
 - Nest **11.2.12**, Fastify **5.12.8**, Swagger **11.4.8**.
 - TypeScript **6.0.3**, Drizzle ORM **0.45.4** / Kit **0.31.11**, pg **8.23.1**, decimal.js **10.6.0**, Zod **4.6.7**, Jest **30.5.2** / ts-jest **29.4.15**.
-- jose **6.3.0** for verified Supabase asymmetric JWTs (native dynamic ESM import).
+- `@node-rs/argon2` **2.2.2** (Argon2id), `@fastify/cookie` **11.1.5**, Nodemailer **10.6.4**. No Supabase/JWT dependency.
 - Native PostgreSQL **18**; checks were run against the installed **18.1**. Use a supported, patched PostgreSQL version for any future deployment.
 
 Stable versions and peer ranges were checked against registry metadata. Nest 11 is deliberately pinned for the CommonJS workspace; Nest 12 is ESM-only and is not a drop-in upgrade here. Drizzle's advertised 1.0 beta is **not** used. `pnpm-lock.yaml` is included. Jest needs its VM-module flag for a transitive ESM dependency; the test commands already include it (Node prints an experimental VM warning).
@@ -58,21 +58,36 @@ Alternatively, use your **existing PostgreSQL server** through pgAdmin: create s
 | `PG_BIN` | Optional native PostgreSQL binary directory for the local helper. |
 | `HOST`, `PORT` | Defaults `127.0.0.1`, `3000`. |
 | `NODE_ENV`, `LOG_LEVEL` | Validated enums; defaults development/info. |
-| `ALLOWED_ORIGINS` | Comma-separated exact HTTP(S) origins. Empty means no browser origins. No wildcard, implicit credentials, or selected cookie session transport. |
+| `ALLOWED_ORIGINS` | Comma-separated exact frontend origins. Credentialed CORS and JSON mutations require this allowlist; no wildcard or Origin-less mutations. Production origins must use HTTPS. |
 | `COINGECKO_PRO_API_KEY` | Private Pro/Analyst key. Only sent in an upstream header. No automatic demo/keyless fallback. |
-| `SUPABASE_URL` | Exact HTTPS Supabase project origin, no trailing slash, path or credentials. Empty/unset denies private HTTP access. |
-| `SUPABASE_JWT_AUDIENCE` | Expected token audience, default `authenticated`. Signature/issuer/audience/expiry/algorithm/session claims are verified. |
+| `AUTH_SESSION_TTL_SECONDS` | Absolute session lifetime; default `604800` (7 days), allowed 300–2592000. No automatic sliding refresh. |
+| `AUTH_RESET_TTL_SECONDS` | Single-use password-reset lifetime; default `1800` (30 minutes), allowed 300–3600. |
+| `SMTP_URL` | Private SMTP connection URL. `smtps://` uses TLS; `smtp://` requires STARTTLS. URL-encode credentials. No insecure TLS bypass. |
+| `SMTP_FROM` | Recovery sender email address. |
+| `AUTH_RESET_URL` | Fixed frontend reset page without query/fragment/credentials. HTTPS except loopback development. The emailed token is placed in its URL fragment. |
 
-No configuration flag enables fixture trading or impersonation. Missing Supabase configuration **always denies protected HTTP requests**. Authentication and approved trading policies are independent gates: a valid signed-in token or working CoinGecko key does not approve numeric, freshness, source or unit policies. The explicitly labeled append-only local-defaults block is loaded as a fallback; pre-existing settings retain precedence. No helper prints private configuration. `scripts/append-local-env.cjs` was used once with permission to append non-secret settings without reading `.env`; do not run it repeatedly.
+Leave all three mail settings blank to disable recovery, or configure all three together. An unconfigured recovery endpoint returns a safe 503 for every address, not a pretend success. Sign-up/sign-in still work with migrated PostgreSQL and allowed origins.
 
-### Supabase Auth (authentication only; keep local PostgreSQL/pgAdmin)
+No configuration flag enables fixture trading or impersonation. Private routes require a live, unexpired database session. Authentication and approved trading policies are independent gates: a valid session or working CoinGecko key does not approve numeric, freshness, source or unit policies. Earlier private settings retain precedence over the labeled local-defaults block. No helper prints private configuration.
 
-1. Use your Supabase project's exact HTTPS origin for `SUPABASE_URL` in private `.env`. No Supabase service-role key, shared JWT secret, database migration to Supabase, or paid provisioning is needed by this API.
-2. Use Supabase's asymmetric **ES256 or RS256 signing keys**. Legacy HS256 and anonymous/service-role tokens are deliberately rejected. Browser sign-in and refresh tokens are managed by the future Supabase client, not custom password routes in this API.
-3. Send the user's access token as `Authorization: Bearer <access_token>`. `GET /api/v1/auth/me` verifies it, maps issuer/subject to one minimal internal account and stable learner-state row, and returns only internal account/selected-round IDs. Email, age, DOB, user metadata, and global learner/guardian roles are not stored/imported by this mapping.
-4. No auth cookies/query tokens are accepted or set. There is no cookie-session/CSRF bypass. Keep tokens out of URLs/logs and use HTTPS outside local development. The frontend and browser token-storage/XSS review remain separate work.
+### Backend authentication — no Supabase
 
-JWT verification derives the JWKS URL from the configured project, never token-supplied `jku`/`x5u`/issuer URLs. It checks signatures, algorithms, issuer/audience, required expiry/issued-at and UUID subject/session claims, plus signed-in/non-anonymous credential class. Supabase's `role` is not Fledge guidance authority. JWKS requests have a 2-second timeout, 32-KiB body bound, 5-minute local cache, 30-second refresh cooldown and coalescing. JWT clock tolerance is 5 seconds. Supabase's edge can additionally cache keys; restart the API to clear its local cache during urgent key revocation. Offline verification does **not** promise immediate logout/session-ban revocation: an issued token can remain valid until expiry. No real Supabase-project login has been claimed as tested.
+1. Apply migrations with `pnpm db:migrate`. Accounts, password hashes, session hashes and reset-token hashes live in PostgreSQL; pgAdmin/local database setup is unchanged.
+2. Call `POST /auth/sign-up` or `/auth/sign-in` with `{ email, password }`. Passwords must be 15–128 characters for sign-up/reset. No frontend SDK, bearer token, localStorage credential, refresh token or session-signing secret is needed.
+3. Send `credentials: 'include'` on frontend requests. The browser stores the HttpOnly session cookie. Mutations must use JSON and an allowed `Origin`; browsers set Origin automatically. `POST /auth/sign-out` uses `{}` and revokes the session. `GET /auth/me` restores the opaque account ID and selected round. `/api/v1/auth/*` aliases remain available.
+4. Use the **same site/hostname** for the frontend and API: e.g. `http://localhost:5173` with `http://localhost:3000`, not localhost mixed with `127.0.0.1`. Production needs HTTPS on both, a trusted deployment/proxy configuration, and the exact frontend origin in the allowlist. Production cookies use the `__Host-` prefix, `Secure`, `HttpOnly`, `SameSite=Lax`, `/` path and no Domain. Cross-site frontend/API deployments are intentionally unsupported.
+
+```ts
+await fetch('http://localhost:3000/auth/sign-in', {
+  method: 'POST', credentials: 'include',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ email, password })
+});
+```
+
+Recovery: `POST /auth/forgot-password` with `{ email }`; the frontend reset page reads the emailed fragment, clears it from the address bar, then sends `{ token, password }` to `POST /auth/reset-password`. A successful reset invalidates all sessions and reset links; sign in again. Mail is bounded asynchronous delivery, not a durable queue; request another link after a delivery failure/restart. Real email delivery and frontend integration are not yet validated.
+
+For an existing `.env`, the explicit, idempotent helper `node scripts/update-auth-env.cjs` removes obsolete `SUPABASE_*` lines and adds missing auth settings **without printing values or changing unrelated credential lines**. It was run for this migration; do not overwrite `.env` with the example. Old issuer/subject account records and financial ownership are retained, but are not automatically linked to new email accounts. See [authentication/security details](docs/AUTHENTICATION.md) for migration limitations and release checks.
 
 ## Checks
 
@@ -85,8 +100,8 @@ pnpm test:integration
 pnpm market:probe
 ```
 
-- `pnpm test`: deterministic accounting/contracts, mocked provider/cache/quota, Supabase signature/claim/JWKS verification with fictional keys, and Fastify HTTP tests. No external provider requests or database required.
-- `pnpm test:integration`: **real PostgreSQL**, migrations/upgrades, transaction/race/rollback/lifecycle tests and signed-JWT HTTP tests. New auth tests override only JWKS HTTP transport, not identity verification. Creates a random `fledge_test_<uuid>` schema and a migration journal **inside it**; excludes `public` from its search path; drops only that invocation's schema. No truncation/reset of the normal/public schema. Without `TEST_DATABASE_URL`, exits 2 with **BLOCKED**, not success.
+- `pnpm test`: deterministic accounting/contracts, mocked provider/cache/quota, real Argon2id hashing, cookie/CSRF/config/recovery safety, and Fastify HTTP tests. No real provider/mail requests or database required.
+- `pnpm test:integration`: **real PostgreSQL**, migrations/upgrades, transaction/race/rollback/lifecycle tests and actual password/cookie-session HTTP flows. Auth tests replace only email delivery and simulation runtime/time, not hashing, session checks, CSRF or guards. Creates a random `fledge_test_<uuid>` schema and a migration journal **inside it**; excludes `public` from its search path; drops only that invocation's schema. No truncation/reset of the normal/public schema. Without `TEST_DATABASE_URL`, exits 2 with **BLOCKED**, not success.
 - `pnpm db:generate`: generate the next Drizzle migration after a schema change. Review SQL before applying; keep test namespaces isolated. The initial migration deliberately uses search-path-relative FK references, allowing the exact checked-in SQL to run in the isolated schema.
 - `pnpm db:migrate`: apply checked-in SQL and insert missing candidate records as unvalidated/not trade-enabled. Safe to repeat. No account or fixture-price seeding in the normal database.
 
@@ -99,12 +114,15 @@ Default address: `http://127.0.0.1:3000`.
 | Route | Behavior |
 | --- | --- |
 | `GET /health/live` | Process liveness only. |
-| `GET /health/ready` | Checks Phase 2 schema dependencies; separately reports identity configuration, disabled fills, and provider configuration. Not an authenticated upstream-health or product-readiness claim. |
+| `GET /health/ready` | Checks lifecycle and auth schema dependencies; separately reports PostgreSQL-cookie identity, disabled fills, and provider configuration. Not an upstream-health or product-readiness claim. |
 | `GET /api/v1/openapi.json` | Generated OpenAPI document. No UI/static frontend is installed. |
 | `GET /api/v1/instruments` | All eight SRS candidates, precise IDs/mints/classifications, unvalidated capabilities, and attribution. |
 | `GET /api/v1/instruments/:id/price` | Bounded, cached real provider observation when configured; otherwise honest 503. Not trade-enabled. |
 | `GET /api/v1/instruments/:id/history` | Actual available source history, unfilled gaps, coverage, and unresolved compatibility. |
-| `GET /api/v1/auth/me` | Verified Supabase bearer only; minimal persistent account mapping. |
+| `POST /auth/sign-up`, `/auth/sign-in` | Email/password auth; set an HttpOnly cookie and return minimal account/selected-round state. |
+| `POST /auth/sign-out` | Revoke the presented session and clear its cookie; JSON `{}` required. |
+| `GET /auth/me` | Valid database session only; opaque account and selected-round IDs. |
+| `POST /auth/forgot-password`, `/auth/reset-password` | Generic recovery request and single-use reset; configured SMTP required to send mail. |
 | `POST /api/v1/rounds`, `GET /api/v1/rounds` | Owner-only creation/list. Create requires `Idempotency-Key` and approved numeric policy; list uses bounded `limit` and UUID `cursor`. |
 | `GET /api/v1/rounds/:roundId` | Owner's round/state/rules/units/basis and frozen archive facts; available without live prices. |
 | `GET /api/v1/rounds/:roundId/portfolio`, `.../history` | Explicit owner projections; history has bounded `limit` and opaque sequence `cursor`. |
@@ -151,4 +169,4 @@ An authenticated probe was performed December 6: all eight identity/price/reques
 
 All deterministic fixture policy values are centralized in [`packages/simulation-core/test/fixture-policy.ts`](packages/simulation-core/test/fixture-policy.ts). **They do not resolve OPEN-03/05.** There are no invented live defaults for freshness, precision, invitation expiry, approval lifetime, or corporate actions.
 
-The secured Phase 2 slice is implemented; **full Phase 2 acceptance remains blocked** on actual Supabase-project configuration/validation, reviewed numeric/reconciliation policies and source/unit/corporate-action/freshness approval. No live numeric policy is supplied: creation/reset, rules/resume, observations and live-reference trading remain gated where they require it. Verified owners can still restore facts, read history, manually pause and archive without live prices. Guardian flows, migration, private sharing, recaps, and release/privacy review remain later phases. No real-user release until OPEN-06 is resolved.
+The secured Phase 2 slice includes backend-owned authentication; **full Phase 2 acceptance remains blocked** on reviewed numeric/reconciliation policies and source/unit/corporate-action/freshness approval. No live numeric policy is supplied: creation/reset, rules/resume, observations and live-reference trading remain gated where they require it. Verified owners can still restore facts, read history, manually pause and archive without live prices. Guardian flows, guest migration, private sharing and recaps remain later phases. SMTP delivery, mailbox verification/abuse policy, frontend/browser testing, deployment hardening and retention/deletion/privacy review remain release work. No real-user release until OPEN-06 is resolved.

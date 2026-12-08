@@ -15,6 +15,13 @@
       "when": 1796585900371,
       "tag": "0001_solo_lifecycle",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796589845108,
+      "tag": "0002_local_auth",
+      "breakpoints": true
     }
   ]
 }

@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { calculateTrade, noRules } from '@fledge/simulation-core';
-import { accounts, cashJournal, fills, learningContent, observations, positions, rounds, ruleRevisions } from '../src/platform/schema';
+import { accountCredentials, accounts, cashJournal, fills, learningContent, observations, positions, rounds, ruleRevisions } from '../src/platform/schema';
 import { isolatedPostgres } from './support/postgres';
 import { FixtureClock, fixtureSnapshot, TEST_ONLY_FIXTURE_POLICY, trade } from './support/fixtures';
 
-test('actual Phase 1 -> Phase 2 migration preserves fill facts, private content, journal, units, cash and a latched pause', async () => {
+test('actual Phase 1 -> lifecycle/local-auth upgrade preserves fill facts, private content, journal, units, cash and a latched pause', async () => {
   const actor = randomUUID(), roundId = randomUUID(), previewId = randomUUID(), fillId = randomUUID();
   const clock = new FixtureClock(), now = clock.now(), snapshot = fixtureSnapshot();
   const rules = { ...noRules, lossThresholdUsd: '5' };
@@ -40,5 +40,7 @@ test('actual Phase 1 -> Phase 2 migration preserves fill facts, private content,
     expect(await pg.db.select().from(ruleRevisions).where(eq(ruleRevisions.roundId, roundId))).toHaveLength(0); // no invented history
     expect(await pg.db.select().from(observations).where(eq(observations.roundId, roundId))).toHaveLength(0);
     expect(await pg.db.select().from(accounts).where(eq(accounts.id, actor))).toHaveLength(1);
+    expect((await pg.db.select().from(accounts).where(eq(accounts.id, actor)))[0]).toMatchObject({ issuer: 'TEST-ONLY:legacy', subject: actor });
+    expect(await pg.db.select().from(accountCredentials).where(eq(accountCredentials.accountId, actor))).toHaveLength(0); // no guessed identity/password or automatic linking
   } finally { await pg.close(); }
 });

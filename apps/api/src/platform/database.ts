@@ -28,6 +28,7 @@ export class Database implements OnModuleDestroy {
     try {
       // Schema readiness, not merely a reachable PostgreSQL process.
       await this.pool.query('select r.pause_reason, r.archive_snapshot, c.id, o.id, v.version from rounds r, round_commands c, valuation_observations o, rule_revisions v limit 0');
+      await this.pool.query('select c.password_hash, s.token_hash, p.token_hash, l.resets_at from account_credentials c, auth_sessions s, password_resets p, auth_rate_limits l limit 0');
       return true;
     } catch { return false; }
   }

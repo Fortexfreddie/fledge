@@ -12,7 +12,7 @@ export class HealthController {
   live() { return { status: 'ok' }; }
   @Get('ready')
   async ready() {
-    const verifiedIdentity = this.config.value.SUPABASE_URL ? 'supabase-jwks-configured-not-validated' : 'not-configured';
+    const verifiedIdentity = 'postgresql-cookie-sessions';
     if (!(await this.database.ready())) throw new ApiError(503, 'NOT_READY', 'Database is unconfigured, unreachable, or migrations are not applied.', { database: 'unavailable', verifiedIdentity, liveReferenceFills: 'disabled' });
     return {
       status: 'ready', database: 'ready', verifiedIdentity, liveReferenceFills: 'disabled',

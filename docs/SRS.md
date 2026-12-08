@@ -116,7 +116,7 @@ The exact feed and unit basis for each instrument must be validated before tradi
 - CoinGecko API access and sufficient quotas for selected price/history endpoints.
 - Verified asset IDs and, for Solana tokens, exact mint addresses; ticker text alone is not authoritative.
 - Stable, documented pricing/unit conventions, including any corporate actions or rebases.
-- Device-local persistence for guests and authenticated private persistence for signed-in accounts. Providers and storage technology are intentionally undecided.
+- Device-local persistence for guests and authenticated private persistence for signed-in accounts. Implementation choices are recorded separately in [the architecture](BACKEND_ARCHITECTURE.md) and [authentication design](AUTHENTICATION.md); they do not change the guest-first requirement.
 
 The hackathon listing offers complimentary Analyst access through December 31, 2026, with a claim deadline of December 12, 2026, 23:59 UTC. The key must actually be obtained and tested. Continued service after complimentary access ends requires an access plan; free access is not assumed to be permanent.
 
@@ -271,7 +271,7 @@ Example: with $100 total value and no fees, a $20 purchase is a 20% position eve
 | --- | --- |
 | PRV-01 | Portfolios, rules, histories, invitations, approvals, and learning content must be private by default. Only owners and explicitly linked guardians with the stated permissions may access them. Check permissions for reads and changes, not only navigation visibility. |
 | PRV-02 | Guardian-visible trade history, receipts, requests, and recaps must omit private reason selections, notes, and reflections unless deliberately shared. Unlinking revokes in-app access; it does not promise to erase information a recipient already copied. |
-| PRV-03 | Do not request age, date of birth, school, address, wallet details, or unnecessary personal data for practice. Authentication data requirements must be minimized and disclosed once an authentication approach is selected; this document does not select one. |
+| PRV-03 | Do not request age, date of birth, school, address, wallet details, or unnecessary personal data for practice. Authentication data requirements must be minimized and disclosed. The separately approved backend authentication stores normalized email, an Argon2id password hash, hashed session/reset tokens and expiry metadata; guest practice still needs no email or account. See [authentication design](AUTHENTICATION.md); retention/deletion and real-user release remain OPEN-06. |
 | PRV-04 | Local/persistent saving limitations and sharing permissions must be explained clearly. Archiving through reset/unlink must not be described as deletion, nor should it preclude a future lawful deletion/retention policy. Exact retention/deletion rules remain OPEN-06. |
 
 ## 7. Non-functional requirements

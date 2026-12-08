@@ -7,7 +7,7 @@ import type { TradeCommand } from '@fledge/contracts';
 import { noRules } from '@fledge/simulation-core';
 import { AppModule } from '../src/app.module';
 import { configureApp, createAdapter } from '../src/bootstrap';
-import { AppConfig } from '../src/platform/config';
+import { AppConfig, parseConfig } from '../src/platform/config';
 import { Database } from '../src/platform/database';
 import { IdentityVerifier } from '../src/platform/identity';
 import { cashJournal, fills, idempotency, learnerStates, learningContent, positions, previews, rounds } from '../src/platform/schema';
@@ -291,7 +291,7 @@ describe('real PostgreSQL: fixture solo trading, isolation and transaction integ
   });
   test('Fastify injection: only TEST bootstrap provides identity/fixture policy, owner endpoints persist actual PostgreSQL state', async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(AppConfig).useValue(pg.config)
+      .overrideProvider(AppConfig).useValue({ value: parseConfig({ NODE_ENV: 'test', ALLOWED_ORIGINS: 'https://fledge.example' }) })
       .overrideProvider(Database).useValue({ requireDb: () => pg.db, ready: () => pg.database.ready() })
       .overrideProvider(IdentityVerifier).useValue({ verify: async () => ({ accountId: actor }) })
       .overrideProvider(TradingRuntime).useValue(runtime)
@@ -300,10 +300,11 @@ describe('real PostgreSQL: fixture solo trading, isolation and transaction integ
     await configureApp(app);
     try {
       const body = { ...trade('buy', '10') };
-      const p = await app.inject({ method: 'POST', url: `/api/v1/rounds/${roundId}/trade-previews`, payload: body });
+      const headers = { origin: 'https://fledge.example' };
+      const p = await app.inject({ method: 'POST', url: `/api/v1/rounds/${roundId}/trade-previews`, headers, payload: body });
       expect(p.statusCode).toBe(201);
       const id = p.json().previewId, key = randomUUID();
-      const request = { method: 'POST' as const, url: `/api/v1/trade-previews/${id}/confirm`, headers: { 'idempotency-key': key }, payload: { contractVersion: '1' } };
+      const request = { method: 'POST' as const, url: `/api/v1/trade-previews/${id}/confirm`, headers: { ...headers, 'idempotency-key': key }, payload: { contractVersion: '1' } };
       const filled = await app.inject(request), replay = await app.inject(request);
       expect(filled.statusCode).toBe(201); expect(replay.json()).toEqual(filled.json());
       expect(filled.json()).toMatchObject({ units: '2', resultingCash: '90' });

@@ -53,7 +53,7 @@ export async function isolatedPostgres(options?: { afterPhase1?: (database: Data
       database, db, config, schemaName,
       async actor() {
         const id = randomUUID();
-        await db.insert(accounts).values({ id, issuer: 'TEST-ONLY:fictional', subject: id, createdAt: new Date('2026-12-06T12:00:00Z') });
+        await db.insert(accounts).values({ id, createdAt: new Date('2026-12-06T12:00:00Z') });
         await db.insert(learnerStates).values({ accountId: id });
         return id;
       },

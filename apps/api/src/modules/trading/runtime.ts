@@ -8,7 +8,7 @@ export class Clock { now(): Date { return new Date(); } }
 
 /** Approved live execution policies are still unresolved. A test bootstrap
  * replaces this entire provider with fixture data/policies. No environment
- * variable or CoinGecko/Supabase credential approves/enables those policies.
+ * variable or authentication/CoinGecko credential approves/enables those policies.
  * CoinGecko's public data service is intentionally not wired to trading.
  */
 @Injectable()

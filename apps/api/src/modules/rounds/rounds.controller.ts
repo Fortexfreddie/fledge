@@ -1,12 +1,12 @@
 import { Body, Controller, Get, Headers, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiCookieAuth, ApiBody, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { archiveRoundSchema, observeRoundSchema, opaqueId, pauseRoundSchema, resetRoundSchema, resumeRoundSchema, reviseRulesSchema } from '@fledge/contracts';
 import { Actor, OwnerGuard, type VerifiedActor } from '../../platform/identity';
 import { openApiSchema, ZodPipe } from '../../platform/zod.pipe';
 import { RoundsService } from './rounds.service';
 
 @ApiTags('Own solo lifecycle and observations')
-@ApiBearerAuth()
+@ApiCookieAuth('session')
 @UseGuards(OwnerGuard)
 @Controller('api/v1/rounds')
 export class RoundsController {

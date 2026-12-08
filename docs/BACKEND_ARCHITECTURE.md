@@ -1,7 +1,9 @@
 # Fledge — Backend Architecture
 
-**Version:** 0.1  
-**Date:** December 5, 2026  
+**Version:** 0.2
+
+**Date:** December 6, 2026
+
 **Status:** Implementation baseline from the backend planning discussion; product-policy proposals and data-validation gates remain open  
 **Companion:** [Backend implementation prompt](BACKEND_IMPLEMENTATION_PROMPT.md)
 
@@ -15,7 +17,7 @@ Document precedence:
 2. This document supplies the backend implementation baseline without overriding the SRS.
 3. [PROJECT_PROPOSAL.md](PROJECT_PROPOSAL.md) supplies earlier context; the SRS supersedes its guardian-first onboarding and other explicitly refined requirements.
 
-The user's stated framework preference is **NestJS + Fastify + TypeScript**. PostgreSQL, Drizzle, decimal.js, REST, and the workspace structure below are the recommended architecture baseline for starting implementation. Authentication provider, session transport, hosting vendor, and open product-policy values are not yet selected.
+The user's stated framework preference is **NestJS + Fastify + TypeScript**. PostgreSQL, Drizzle, decimal.js, REST, and the workspace structure below are the architecture baseline. The separately approved December 6 auth decision is **backend-owned email/password authentication with PostgreSQL-backed HttpOnly cookie sessions**, replacing the earlier Supabase integration. See [authentication](AUTHENTICATION.md) for contracts, defaults, migration and security limitations. Hosting and open product-policy values remain unselected.
 
 The first coding phase may build and test policy-driven components using explicitly labeled fixtures. It must not turn fixture parameters into approved live-trading behavior. All trades remain simulated; there are no wallets, real funds, blockchain transactions, fees, slippage, leverage, shorting, or mid-round top-ups.
 
@@ -32,7 +34,7 @@ The first coding phase may build and test policy-driven components using explici
 | Database decimals | PostgreSQL `NUMERIC`, returned as strings | Preserve decimal values; exact scales remain OPEN-05 |
 | HTTP contracts | REST under `/api/v1`, documented with OpenAPI | Explicit request/response shapes and stable error codes |
 | Validation | Runtime schemas at boundaries; shared schemas where useful | TypeScript types alone are not validation; Zod is the baseline schema library |
-| Authentication | Managed provider behind a small verification boundary | Supabase Auth is a candidate, not an approved dependency; do not implement custom passwords |
+| Authentication | NestJS email/password auth behind the identity boundary | Argon2id; PostgreSQL session/reset hashes; HttpOnly cookies; JSON + exact-origin CSRF checks; transactional recovery email |
 | Cache | Bounded in-process market-data cache for one API instance | Add Redis only when shared quotas/cache or multiple replicas require it |
 | Tests | Jest, Fastify injection for HTTP tests, real PostgreSQL integration tests | Test business logic separately from routes and database behavior |
 | Workspace | pnpm workspaces | No Nx/Turborepo requirement for the initial project |
@@ -91,7 +93,7 @@ Do not create a frontend in the backend-start phase. Browser storage/IndexedDB i
 
 | Module | Owns | Important boundary |
 | --- | --- | --- |
-| Identity and access | Verified external identity, internal account mapping, actor context, authorization policies | Identity claims do not replace current ownership/pairing checks |
+| Identity and access | Email/password credentials, sessions, account recovery, actor context, authorization policies | An authenticated session does not replace current ownership/pairing checks |
 | Rounds | Starting cash, selected active round, archive/reset transitions | A new round is never a top-up or an investment return |
 | Market data | Instrument registry, source adapters, snapshots, history, validation status | No provider calls from controllers or the pure simulation package |
 | Trading | Previews, confirmations, original fills, cash journal, positions, accounting | All economic changes and approval consumption commit together |
@@ -107,7 +109,8 @@ This is a target record model, not an instruction to create every table in Phase
 
 | Records | Required information / constraints |
 | --- | --- |
-| Accounts and external identities | Internal ID; unique provider issuer/subject mapping; minimum necessary profile data; no age/DOB collection |
+| Accounts and credentials | Opaque internal ID; unique normalized email and Argon2id hash; no age/DOB collection; legacy identity columns preserved, not used for login |
+| Sessions, password resets and auth limits | Hashes of random session/reset tokens, absolute expiry, single-use resets, database-backed atomic attempt counters; no raw credentials in storage/logs |
 | Learner state | Stable row per learner to coordinate changes; selected round; relationship/state version |
 | Practice rounds | Owner, starting cash, cash projection, status, dates, state version, policy version, separate pause state |
 | Instruments and source definitions | Verified identity, classification, mint/network where applicable, source/unit basis, validation/trade eligibility |
@@ -234,9 +237,10 @@ A still-valid accepted preview fills at its accepted price. If it is expired or 
 
 ### Identity and access
 
-- Use a verified identity boundary and map external issuer/subject to an internal account. Do not trust caller-supplied actor IDs, role headers, or merely decoded JWT contents.
-- The eventual managed-auth integration verifies signatures, issuer/audience, expiry, and allowed algorithms. Session transport, cookie/CSRF handling where applicable, and allowed origins must be chosen together before protected browser use.
-- Until configured, protected HTTP operations deny access. Test identity overrides exist only in the test bootstrap; no environment-enabled production bypass or public "act as user" endpoint.
+- Use a verified identity boundary backed by an unexpired PostgreSQL session. Do not trust bearer/query credentials, caller-supplied account IDs or role headers.
+- Backend sign-up/sign-in use Argon2id password hashes and set a fresh HttpOnly session cookie; the frontend only uses credentialed fetch. Production uses a Secure `__Host-` cookie with SameSite=Lax. JSON mutations require an exact allowed Origin, including sign-in/sign-out/recovery. Same-site frontend/API deployment is required.
+- Sign-out revokes the session; a single-use password reset revokes all sessions. Sign-in/reset serialize on the credential row and recheck hash/expiry after waits. Recovery email uses a fixed configured frontend URL; only token hashes persist. See [AUTHENTICATION.md](AUTHENTICATION.md) for limits, mail delivery and rollout checks.
+- Without a valid session and migrated PostgreSQL, protected HTTP operations deny access. Test identity overrides exist only in the test bootstrap; no environment-enabled production bypass or public "act as user" endpoint. Legacy external accounts are not automatically linked to email sign-ups.
 - Authorization is based on owner plus current accepted relationship and operation. A person need not be forced into one global learner-or-guardian role.
 - Guardians can read only permitted linked financial data and perform permitted guidance operations; never place trades. Siblings and unrelated accounts have no access.
 - Evaluate mutable pairing/round authority from current database state, not long-lived role claims. Revocation and unlinking must take effect through the same transaction protocol as trading.
@@ -264,7 +268,7 @@ Private reason choices, notes, and reflections are separate from guardian-visibl
 | Exception expiry | 24 hours | OPEN-04; not an approved runtime default |
 | Rule revision versus unused approval | Invalidate unused approvals and require re-review | OPEN-04; explicit conservative proposal, not existing SRS wording |
 | Preview/source freshness | Per-source policy based on observed endpoint behavior | OPEN-03; no arbitrary universal 30-second/one-minute claim |
-| Auth, retention, deletion, launch geography | Not selected | OPEN-06; fictional demonstration accounts only until reviewed |
+| Auth release hardening, retention, deletion, launch geography | Email/password + cookie transport selected; release/privacy decisions still open | OPEN-06; fictional demonstration accounts only until reviewed |
 
 Keep agreed values in validated, versioned policy configuration. Missing required live policy disables the affected capability with an explicit reason; it must not select a fixture default. Archive/reset/unlink permissions must not be bypassed through imports or alternate endpoints.
 
@@ -281,6 +285,7 @@ The following is a target surface, not a list of endpoints to stub as successful
 | Surface | Examples | Access |
 | --- | --- | --- |
 | Operational | `/health/live`, `/health/ready` | Minimal operational data; no secrets or fake capability claims |
+| Authentication | `/auth/sign-up`, `/auth/sign-in`, `/auth/sign-out`, `/auth/me`, `/auth/forgot-password`, `/auth/reset-password` | Unversioned paths plus `/api/v1/auth/*` aliases; exact-origin JSON mutations; valid cookie required for `me` |
 | Catalog/market data | `GET /instruments`, `GET /instruments/:id/price`, `GET /instruments/:id/history` | Anonymous, bounded, cached, rate-limited |
 | Own practice | Round creation/list/detail, portfolio/history queries, preview/confirm, own solo rule controls | Verified owner and applicable round permissions |
 | Portfolio observations | Explicit refresh/valuation command | Owner or permitted linked guardian; synchronize pause observations with round mutations |
@@ -313,8 +318,8 @@ Recaps query real saved fills and valuation observations within the current roun
 - Gracefully stop accepting work and close database/provider resources. Do not interrupt a transaction and then return success.
 - Keep database transactions short; fetch upstream data outside locks. Track pool saturation, lock wait time, query count, p95 request latency, provider latency/429s, cache hit rate, and event-loop delay.
 - No RPS, latency, or concurrency guarantee is accepted until measured under the actual deployment and workload. HTTP adapter benchmarks do not establish end-to-end capacity.
-- In-process cache/rate limits are a single-instance choice. Before adding replicas, coordinate market refresh/quota and distributed request limits, potentially with Redis. Redis is never authoritative for balances, fills, or approval consumption.
-- Defer queues, separate workers, websockets, read replicas, and more complex infrastructure until a measured or product requirement justifies them. Use ordinary in-app refresh/polling initially. No email/push pipeline is required by this MVP.
+- General request/account limits and market cache remain process-local; auth-attempt counters and sessions are PostgreSQL-backed across instances. Before adding replicas, coordinate market refresh/quota and general request limits, potentially with Redis. Redis is never authoritative for balances, fills, or approval consumption.
+- Defer durable queues, separate workers, websockets, read replicas, and more complex infrastructure until justified. Transactional password recovery uses bounded asynchronous SMTP delivery; it is not a durable outbox. Scheduled recap/product emails and push notifications remain excluded.
 - No browser-direct access to private tables in this architecture. If a future deployment adds such access, database row-level policies and equivalent authorization tests are a separate required design, not an assumed property of managed hosting.
 
 ## 13. Implementation sequence and gates
@@ -331,7 +336,7 @@ The success case is: under a labeled test policy, create a solo round, preview/c
 
 ### Phase 2 — Secured signed-in solo practice and approved live-data behavior
 
-Select/integrate managed authentication and session transport. Close applicable OPEN-01/02/03/05 decisions for enabled instruments. Enable real-reference previews/fills only with approved policies, verified sources, and complete server-side authorization. Add own round lifecycle and portfolio observation/pause behavior.
+Integrate the approved backend-owned password/cookie authentication and validate its browser/recovery/deployment behavior. Close applicable OPEN-01/02/03/05 decisions for enabled instruments. Enable real-reference previews/fills only with approved policies, verified sources, and complete server-side authorization. Add own round lifecycle and portfolio observation/pause behavior.
 
 ### Phase 3 — Guardian guidance
 

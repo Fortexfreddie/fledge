@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Headers, Param, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiHeader, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiCookieAuth, ApiBody, ApiHeader, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { confirmSchema, createRoundSchema, financialReceiptSchema, opaqueId, roundListQuerySchema, tradeCommandSchema } from '@fledge/contracts';
 import { Actor, OwnerGuard, type VerifiedActor } from '../../platform/identity';
 import { ApiError } from '../../platform/errors';
@@ -8,7 +8,7 @@ import { TradingService } from './trading.service';
 import { RoundsService } from '../rounds/rounds.service';
 
 @ApiTags('Own solo practice — protected and live-policy gated')
-@ApiBearerAuth()
+@ApiCookieAuth('session')
 @UseGuards(OwnerGuard)
 @Controller('api/v1')
 export class TradingController {

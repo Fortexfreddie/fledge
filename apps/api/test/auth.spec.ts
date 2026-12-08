@@ -1,105 +1,141 @@
-import { SupabaseTokenVerifier, SupabaseJwksTransport } from '../src/platform/supabase-jwt';
-import { fictionalSupabase } from './support/supabase';
+import { randomUUID } from 'node:crypto';
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import { Logger } from '@nestjs/common';
+import nodemailer from 'nodemailer';
 import { AppConfig, parseConfig } from '../src/platform/config';
 import { ActorLimiter } from '../src/platform/actor-limiter';
+import { PasswordHasher } from '../src/modules/auth/passwords';
+import { RecoveryMailer } from '../src/modules/auth/recovery-mailer';
+import { BrowserMutationGuard, emailSchema, hashToken, newToken, passwordSchema, sessionCookieName, sessionToken, setSessionCookie } from '../src/modules/auth/security';
 import { FixtureClock } from './support/fixtures';
-import { randomUUID } from 'node:crypto';
 import { parseEnvironmentContent } from '../../../scripts/env.cjs';
+import { updateAuthEnvironment } from '../../../scripts/update-auth-env.cjs';
 
-describe('Supabase asymmetric bearer verification — fictional signed tokens, mocked JWKS only', () => {
-  let fixture: Awaited<ReturnType<typeof fictionalSupabase>>, verifier: SupabaseTokenVerifier;
-  beforeAll(async () => { fixture = await fictionalSupabase(); });
-  beforeEach(() => {
-    fixture.transport.calls = []; fixture.transport.error = null;
-    verifier = new SupabaseTokenVerifier(fixture.config, fixture.transport, fixture.clock);
+const config: AppConfig = { value: parseConfig({ NODE_ENV: 'test', ALLOWED_ORIGINS: 'https://fledge.example' }) };
+const password = 'FICTIONAL-only password 123!';
+const request = (headers: Record<string, string | undefined> = {}, cookies: Record<string, string> = {}) => ({ method: 'POST', headers, cookies }) as unknown as FastifyRequest;
+
+describe('local password security', () => {
+  const hasher = new PasswordHasher();
+  beforeAll(async () => { await hasher.onModuleInit(); });
+  test('Argon2id hashes use independent salts and the explicit memory/time policy', async () => {
+    const first = await hasher.hash(password), second = await hasher.hash(password);
+    expect(first).toMatch(/^\$argon2id\$v=19\$m=65536,t=3,p=1\$/);
+    expect(first).not.toBe(second); expect(first).not.toContain(password);
+    expect(await hasher.verify(password, first)).toBe(true);
+    expect(await hasher.verify(`${password}wrong`, first)).toBe(false);
   });
-  test('valid ES256 signature verifies exact issuer/audience and returns only minimal identity', async () => {
-    const result = await verifier.verify(await fixture.token({ email: 'fictional-private@example.invalid', user_metadata: { role: 'guardian' } }));
-    expect(result).toEqual({ issuer: `${fixture.project}/auth/v1`, subject: fixture.subject });
-    expect(JSON.stringify(result)).not.toMatch(/email|private|guardian|session/);
+  test('unknown accounts still perform password verification without authenticating', async () => {
+    expect(await hasher.verify(password)).toBe(false);
   });
-  test('RS256 is also accepted, not HS256/none or algorithm confusion', async () => {
-    const rsa = await fictionalSupabase('RS256');
-    await expect(new SupabaseTokenVerifier(rsa.config, rsa.transport, rsa.clock).verify(await rsa.token())).resolves.toMatchObject({ subject: rsa.subject });
-    const secret = new TextEncoder().encode('TEST-ONLY shared secret is not accepted');
-    const token = await new fixture.jose.SignJWT({ sub: fixture.subject }).setProtectedHeader({ alg: 'HS256', typ: 'JWT' }).sign(secret);
-    await expect(verifier.verify(token)).rejects.toMatchObject({ status: 401, code: 'INVALID_AUTH_TOKEN' });
+  test('native password work has a bounded concurrent memory budget', async () => {
+    const running = Array.from({ length: 4 }, () => hasher.hash(password));
+    await expect(hasher.hash(password)).rejects.toMatchObject({ status: 503, code: 'AUTH_CAPACITY' });
+    await Promise.all(running);
   });
-  test.each([
-    ['issuer', { iss: 'https://attacker.example/auth/v1' }], ['audience', { aud: 'other-project' }],
-    ['expired', { exp: Math.floor(Date.parse('2026-12-06T11:00:00Z') / 1000) }],
-    ['future not-before', { nbf: Math.floor(Date.parse('2026-12-07T12:00:00Z') / 1000) }],
-    ['future issued-at', { iat: Math.floor(Date.parse('2026-12-07T12:00:00Z') / 1000) }],
-    ['missing expiry', { exp: undefined }], ['missing subject', { sub: undefined }],
-    ['invalid subject', { sub: 'caller-chosen-owner' }], ['service role', { role: 'service_role' }],
-    ['anonymous role', { role: 'anon' }], ['anonymous session', { is_anonymous: true }],
-    ['missing session', { session_id: undefined }], ['malformed session', { session_id: 'not-a-session' }]
-  ])('rejects %s claims without revealing token contents', async (_label, overrides) => {
-    await expect(verifier.verify(await fixture.token(overrides))).rejects.toMatchObject({ status: 401, code: 'INVALID_AUTH_TOKEN' });
-  });
-  test('wrong signature is rejected even when kid matches', async () => {
-    const attacker = await fictionalSupabase();
-    const token = await attacker.token({ iss: `${fixture.project}/auth/v1` });
-    await expect(verifier.verify(token)).rejects.toMatchObject({ status: 401 });
-  });
-  test('unknown kid cannot continuously refresh/hijack the trusted key URL', async () => {
-    await verifier.verify(await fixture.token());
-    const wrong = await fixture.token({}, { kid: 'unknown', jku: 'https://attacker.example/jwks', x5u: 'https://attacker.example/certificate' });
-    for (let i = 0; i < 4; i++) await expect(verifier.verify(wrong)).rejects.toMatchObject({ status: 401 });
-    expect(fixture.transport.calls).toEqual([`${fixture.project}/auth/v1/.well-known/jwks.json`]);
-  });
-  test('parallel requests coalesce JWKS retrieval and cached verification', async () => {
-    const token = await fixture.token();
-    const results = await Promise.all(Array.from({ length: 6 }, () => verifier.verify(token)));
-    expect(results.every((v) => v.subject === fixture.subject)).toBe(true);
-    expect(fixture.transport.calls).toHaveLength(1);
-  });
-  test('JWKS outage fails closed with a safe availability error', async () => {
-    fixture.transport.error = new TypeError('private endpoint and token must not escape');
-    try { await verifier.verify(await fixture.token()); throw new Error('Expected denial'); }
-    catch (error) {
-      expect(error).toMatchObject({ status: 503, code: 'AUTH_PROVIDER_UNAVAILABLE' });
-      expect(String(error)).not.toContain('private');
-    }
-  });
-  test.each(['broken', 'a.b.c', 'x'.repeat(9000)])('malformed/bounded token rejects before network', async (token) => {
-    await expect(verifier.verify(token)).rejects.toMatchObject({ status: 401 });
-  });
-  test('unconfigured verifier never accepts tokens, including in development', async () => {
-    const config: AppConfig = { value: parseConfig({ NODE_ENV: 'development', SUPABASE_URL: '' }) };
-    await expect(new SupabaseTokenVerifier(config, fixture.transport, fixture.clock).verify(await fixture.token())).rejects.toMatchObject({ code: 'AUTH_REQUIRED' });
-    expect(fixture.transport.calls).toHaveLength(0);
-  });
-  test.each(['http://project.supabase.co', 'https://project.supabase.co/', 'https://project.supabase.co/path', 'https://user:secret@project.supabase.co', 'https://project.supabase.co?key=secret'])('rejects unsafe project origin %s', (origin) => {
-    expect(() => parseConfig({ SUPABASE_URL: origin })).toThrow('SUPABASE_URL');
-  });
-  test('JWKS response size is bounded without logging response body', async () => {
-    const fetcher = jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('private'.repeat(5000)));
-    try { await expect(new SupabaseJwksTransport().fetch('https://fixture.example', {})).rejects.toMatchObject({ code: 'AUTH_PROVIDER_UNAVAILABLE' }); }
-    finally { fetcher.mockRestore(); }
+  test('email is normalized but passwords are not trimmed, silently truncated or composition-limited', () => {
+    expect(emailSchema.parse('  Learner@Example.invalid  ')).toBe('learner@example.invalid');
+    expect(passwordSchema.parse('  a long passphrase  ')).toBe('  a long passphrase  ');
+    expect(passwordSchema.safeParse('short').success).toBe(false);
+    expect(passwordSchema.safeParse('x'.repeat(129)).success).toBe(false);
+    expect(passwordSchema.safeParse('🙂'.repeat(8)).success).toBe(false);
+    expect(passwordSchema.safeParse('🙂'.repeat(15)).success).toBe(true);
   });
 });
 
-describe('authenticated actor request limits', () => {
-  test('append-only local defaults never replace pre-existing configuration; test uses fictional content, not .env', () => {
-    const parsed = parseEnvironmentContent([
-      'DATABASE_URL=postgresql://fictional-existing-host/development',
-      'EXAMPLE_TEST_SECRET=TEST-ONLY-placeholder',
-      '# Fledge local / Phase 2 settings (append-only; existing values take precedence)',
-      'DATABASE_URL=postgresql://local-fallback/development',
-      'SUPABASE_URL=',
-      'SUPABASE_JWT_AUDIENCE=authenticated'
-    ].join('\n'));
-    expect(parsed.DATABASE_URL).toBe('postgresql://fictional-existing-host/development');
-    expect(parsed.EXAMPLE_TEST_SECRET).toBe('TEST-ONLY-placeholder');
-    expect(parsed.SUPABASE_JWT_AUDIENCE).toBe('authenticated');
+describe('cookie transport and CSRF boundary', () => {
+  test('random session/reset tokens are 256 bits; only hashes are persistence keys', () => {
+    const first = newToken(), second = newToken();
+    expect(Buffer.from(first, 'base64url')).toHaveLength(32);
+    expect(first).not.toBe(second); expect(hashToken(first)).toMatch(/^[a-f0-9]{64}$/);
+    expect(hashToken(first)).not.toContain(first);
   });
-  test('per-account limits cannot be bypassed by changing IP or other actor headers', () => {
+  test('only the configured session cookie is read, never bearer or query credentials', () => {
+    const token = newToken();
+    expect(sessionToken(request({ authorization: `Bearer ${token}` }, { access_token: token }), config)).toBeUndefined();
+    expect(sessionToken(request({ cookie: `fledge_session=${token}` }, { fledge_session: token }), config)).toBe(token);
+    expect(() => sessionToken(request({ cookie: `fledge_session=${token}; fledge_session=${token}` }, { fledge_session: token }), config)).toThrow(expect.objectContaining({ status: 401 }));
+    expect(() => sessionToken(request({}, { fledge_session: 'malformed' }), config)).toThrow(expect.objectContaining({ status: 401 }));
+  });
+  test('production cookies are host-only Secure/HttpOnly/SameSite and clearing uses the same attributes', () => {
+    const production: AppConfig = { value: parseConfig({ NODE_ENV: 'production' }) };
+    const reply = { setCookie: jest.fn(), clearCookie: jest.fn() };
+    setSessionCookie(reply as unknown as FastifyReply, production, 'fictional-token');
+    expect(sessionCookieName(production)).toBe('__Host-fledge_session');
+    expect(reply.setCookie).toHaveBeenCalledWith('__Host-fledge_session', 'fictional-token', { path: '/', httpOnly: true, secure: true, sameSite: 'lax', maxAge: 604800 });
+    setSessionCookie(reply as unknown as FastifyReply, production);
+    expect(reply.clearCookie).toHaveBeenCalledWith('__Host-fledge_session', { path: '/', httpOnly: true, secure: true, sameSite: 'lax' });
+  });
+  test.each([
+    {}, { origin: 'null', 'content-type': 'application/json' },
+    { origin: 'https://attacker.example', 'content-type': 'application/json' },
+    { origin: 'https://fledge.example', 'content-type': 'application/json', 'sec-fetch-site': 'cross-site' }
+  ])('unsafe requests require an explicit allowed Origin: %p', (headers) => {
+    expect(() => new BrowserMutationGuard(config).assert(request(headers))).toThrow(expect.objectContaining({ status: 403 }));
+  });
+  test('allowed origins still cannot use simple form/text requests; JSON mutations and reads work', () => {
+    const guard = new BrowserMutationGuard(config);
+    expect(() => guard.assert(request({ origin: 'https://fledge.example', 'content-type': 'text/plain' }))).toThrow(expect.objectContaining({ status: 415 }));
+    expect(() => guard.assert(request({ origin: 'https://fledge.example', 'content-type': 'application/json; charset=utf-8' }))).not.toThrow();
+    expect(() => guard.assert({ method: 'GET', headers: {} } as FastifyRequest)).not.toThrow();
+  });
+});
+
+describe('configuration, recovery transport and limits', () => {
+  test('env cleanup preserves unrelated credential bytes and existing auth settings; repeat runs are a no-op', () => {
+    const fixture = '# unrelated comment\r\nCOINGECKO_PRO_API_KEY="TEST-ONLY-not-a-real-key"\r\nSUPABASE_URL=https://obsolete.invalid\r\nexport SUPABASE_SERVICE_ROLE_KEY=TEST-ONLY-obsolete\r\nAUTH_SESSION_TTL_SECONDS=3600\r\nDATABASE_URL=postgresql://fictional-local/development\r\n';
+    const updated = updateAuthEnvironment(fixture);
+    expect(updated).not.toContain('SUPABASE_');
+    expect(updated).toContain('# unrelated comment\r\nCOINGECKO_PRO_API_KEY="TEST-ONLY-not-a-real-key"\r\n');
+    expect(updated).toContain('AUTH_SESSION_TTL_SECONDS=3600\r\n');
+    expect(updated).toContain('DATABASE_URL=postgresql://fictional-local/development\r\n');
+    expect(updated).toContain('SMTP_URL=\r\n');
+    expect(updateAuthEnvironment(updated)).toBe(updated);
+  });
+  test('auth settings are bounded and production requires HTTPS browser origins', () => {
+    expect(() => parseConfig({ AUTH_SESSION_TTL_SECONDS: '0' })).toThrow('AUTH_SESSION_TTL_SECONDS');
+    expect(() => parseConfig({ AUTH_RESET_TTL_SECONDS: '99999' })).toThrow('AUTH_RESET_TTL_SECONDS');
+    expect(() => parseConfig({ NODE_ENV: 'production', ALLOWED_ORIGINS: 'http://fledge.example' })).toThrow('ALLOWED_ORIGINS');
+    expect(() => parseConfig({ SMTP_URL: 'smtps://fixture.invalid' })).toThrow('configure SMTP_URL');
+    expect(() => parseConfig({ SMTP_URL: 'smtps://fixture.invalid?tls=false' })).toThrow('SMTP_URL');
+    expect(parseConfig({ SMTP_URL: '', SMTP_FROM: '', AUTH_RESET_URL: '' }).SMTP_URL).toBeUndefined();
+  });
+  test('unconfigured recovery is unavailable, not a fake success or token disclosure', () => {
+    expect(() => new RecoveryMailer(config).assertAvailable()).toThrow(expect.objectContaining({ status: 503, code: 'AUTH_RECOVERY_UNAVAILABLE' }));
+  });
+  test('recovery links keep tokens in fragments and SMTP enforces TLS without file/URL loading', async () => {
+    const sendMail = jest.fn().mockResolvedValue({}), close = jest.fn();
+    const create = jest.spyOn(nodemailer, 'createTransport').mockReturnValue({ sendMail, close } as never);
+    const mailConfig: AppConfig = { value: parseConfig({ SMTP_URL: 'smtp://fictional:TEST-ONLY@mail.example.invalid:587', SMTP_FROM: 'auth@example.invalid', AUTH_RESET_URL: 'https://fledge.example/reset-password' }) };
+    const mailer = new RecoveryMailer(mailConfig), token = newToken();
+    try {
+      mailer.enqueue('learner@example.invalid', token); await mailer.onModuleDestroy();
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({ secure: false, requireTLS: true, tls: { minVersion: 'TLSv1.2', rejectUnauthorized: true }, disableFileAccess: true, disableUrlAccess: true }));
+      expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({ to: 'learner@example.invalid', text: expect.stringContaining(`https://fledge.example/reset-password#token=${token}`) }));
+      expect(close).toHaveBeenCalled();
+    } finally { create.mockRestore(); }
+  });
+  test('delivery errors never log SMTP credentials, mailbox addresses or reset links', async () => {
+    const create = jest.spyOn(nodemailer, 'createTransport').mockReturnValue({ sendMail: jest.fn().mockRejectedValue(new Error('PRIVATE-mailbox-token-password')), close: jest.fn() } as never);
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+    const mailer = new RecoveryMailer({ value: parseConfig({ SMTP_URL: 'smtps://mail.example.invalid', SMTP_FROM: 'auth@example.invalid', AUTH_RESET_URL: 'https://fledge.example/reset-password' }) });
+    try {
+      mailer.enqueue('private@example.invalid', newToken()); await mailer.onModuleDestroy();
+      expect(warn).toHaveBeenCalledWith({ code: 'RECOVERY_DELIVERY_FAILED' });
+      expect(JSON.stringify(warn.mock.calls)).not.toContain('PRIVATE');
+    } finally { create.mockRestore(); warn.mockRestore(); }
+  });
+  test('append-only defaults preserve earlier configuration; fixture content only, never the private .env', () => {
+    const parsed = parseEnvironmentContent('DATABASE_URL=postgresql://fictional-existing/development\nEXAMPLE_TEST_SECRET=TEST-ONLY-placeholder\n# Fledge local / Phase 2 settings (append-only; existing values take precedence)\nDATABASE_URL=postgresql://local-fallback/development\nAUTH_SESSION_TTL_SECONDS=604800');
+    expect(parsed.DATABASE_URL).toBe('postgresql://fictional-existing/development');
+    expect(parsed.EXAMPLE_TEST_SECRET).toBe('TEST-ONLY-placeholder');
+    expect(parsed.AUTH_SESSION_TTL_SECONDS).toBe('604800');
+  });
+  test('per-account request limits cannot be bypassed by changing IP/actor headers', () => {
     const clock = new FixtureClock(), limiter = new ActorLimiter(clock), account = randomUUID();
     for (let i = 0; i < 120; i++) limiter.accept(account);
     expect(() => limiter.accept(account)).toThrow(expect.objectContaining({ status: 429 }));
-    expect(() => limiter.accept(randomUUID())).not.toThrow();
-    clock.millis += 60000;
+    expect(() => limiter.accept(randomUUID())).not.toThrow(); clock.millis += 60000;
     expect(() => limiter.accept(account)).not.toThrow();
   });
 });

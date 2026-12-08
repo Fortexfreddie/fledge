@@ -13,10 +13,12 @@ appendFileSync(resolve(__dirname, '..', '.env'), [
   'NODE_ENV=development',
   'LOG_LEVEL=info',
   'ALLOWED_ORIGINS=http://localhost:5173',
-  '# Add your exact HTTPS Supabase project origin here (no trailing slash).',
-  '# No service-role key, shared JWT secret, or password belongs in this API.',
-  'SUPABASE_URL=',
-  'SUPABASE_JWT_AUDIENCE=authenticated',
+  'AUTH_SESSION_TTL_SECONDS=604800',
+  'AUTH_RESET_TTL_SECONDS=1800',
+  '# Optional recovery: configure all three together; SMTP must support TLS.',
+  'SMTP_URL=',
+  'SMTP_FROM=',
+  'AUTH_RESET_URL=',
   ''
 ].join('\n'), { encoding: 'utf8', mode: 0o600 });
-console.log('Appended non-secret local/Supabase settings without reading .env. Existing credential lines were not read, printed, or replaced. Existing settings keep precedence.');
+console.log('Appended non-secret local/authentication settings without reading .env. Existing settings keep precedence; no private values were printed.');

@@ -74,13 +74,20 @@ describe('Fastify public foundation and deny-by-default private HTTP', () => {
     expect(response.statusCode).toBe(200);
     const document = response.json();
     expect(document.paths['/api/v1/rounds'].post.security).toBeDefined();
+    expect(document.paths['/api/v1/rounds'].post.security).toEqual([{ session: [] }]);
+    expect(document.components.securitySchemes.session).toMatchObject({ type: 'apiKey', in: 'cookie', name: 'fledge_session' });
+    for (const path of ['sign-up', 'sign-in', 'sign-out', 'forgot-password', 'reset-password']) {
+      expect(document.paths[`/auth/${path}`].post.requestBody).toBeDefined();
+      expect(document.paths[`/api/v1/auth/${path}`].post.requestBody).toBeDefined();
+    }
+    expect(document.components.securitySchemes.bearer).toBeUndefined();
     expect(document.paths['/api/v1/rounds/{roundId}/trade-previews'].post.requestBody).toBeDefined();
     expect(document.info.description).toContain('disabled');
   });
-  test('browser origins are explicit; cookies/session transport not invented', async () => {
+  test('browser origins are explicit and credentialed CORS is restricted to them', async () => {
     const allowed = await app.inject({ url: '/health/live', headers: { origin: 'https://fledge.example' } });
     expect(allowed.headers['access-control-allow-origin']).toBe('https://fledge.example');
-    expect(allowed.headers['access-control-allow-credentials']).toBeUndefined();
+    expect(allowed.headers['access-control-allow-credentials']).toBe('true');
     const denied = await app.inject({ url: '/health/live', headers: { origin: 'https://unrelated.example' } });
     expect(denied.statusCode).toBe(403);
   });

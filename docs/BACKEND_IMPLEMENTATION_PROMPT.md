@@ -2,6 +2,8 @@
 
 Use this prompt in a coding session opened at the Fledge workspace root. It authorizes backend implementation when submitted as an instruction; documenting this prompt does not itself mean implementation has started.
 
+**Historical Phase 1 prompt:** the foundation and secured solo slice now exist. The separately approved December 6 authentication change supersedes this prompt's original managed-auth deferral: see [AUTHENTICATION.md](AUTHENTICATION.md), [PHASE2_STATUS.md](PHASE2_STATUS.md) and the current architecture. Do not reintroduce Supabase or remove the implemented password/cookie flow by replaying old Phase 1 instructions.
+
 ---
 
 Start implementing the Fledge backend. **Build Phase 1 of `BACKEND_ARCHITECTURE.md`, not the entire MVP in one pass.** Do not stop after producing a plan: implement, test, and report the result.
@@ -39,7 +41,7 @@ Verify stable package/version compatibility rather than guessing current major v
 - Validate configuration and provide a safe `.env.example`; ignore real environment files, build output, and local secret material.
 - Add minimal liveness/readiness routes, request IDs, safe structured logging, bounded requests, safe errors, and explicit allowed-origin configuration.
 - Add PostgreSQL connection lifecycle, Drizzle schema/migrations, and reproducible local database setup, such as a small Docker Compose service.
-- Include a verified-identity interface and deny-by-default protection for private operations. A managed authentication provider and browser session transport remain unselected; do not invent custom passwords or a production development-auth bypass.
+- Include a verified-identity interface and deny-by-default protection for private operations. The original Phase 1 deferred auth selection; the approved current implementation uses backend-owned passwords and PostgreSQL cookie sessions. Never add a production development-auth bypass.
 - Inject test actors only through test bootstrap/provider overrides. Never trust an arbitrary actor/role header or caller-supplied owner ID as authentication.
 
 ### B. Shared simulation and contracts
@@ -90,12 +92,12 @@ The slice can be exercised through service/integration tests and HTTP tests usin
 
 ## Explicitly defer
 
-- Managed-auth vendor/session selection and a production signed-in flow until its design is agreed; retain the identity integration boundary now.
+- In the original Phase 1, authentication selection was deferred. That decision is now resolved separately by the backend-owned password/cookie implementation; retain its identity integration boundary and security tests.
 - Guardian pairing, invitations, approvals, guided round lifecycle, and their full database model until Phase 3. Shared rule calculations and future-safe authority boundaries belong in this phase; fake working guidance does not.
 - The proposed 72-hour invitation expiry, 24-hour exception expiry, and approval invalidation on rule revision remain OPEN-04 proposals, not approved defaults.
 - Guest import implementation, browser-local storage, recaps/reflection/sharing endpoints, and the remaining MVP workflows until their documented phases.
 - Real-user deployment/research until OPEN-06 is resolved. Use fictional test profiles.
-- All real funds, wallets, blockchain transactions, USDC balances, borrowing, fees/slippage, top-ups, automatic execution, email/push, and other SRS exclusions.
+- All real funds, wallets, blockchain transactions, USDC balances, borrowing, fees/slippage, top-ups, automatic execution, scheduled recap/product email and push, and other SRS exclusions. Separately approved transactional password-recovery email is not a recap/notification feature.
 
 Deferring these is delivery sequencing, not removing them from the MVP. Do not scaffold dozens of empty services/controllers or claim full backend completion.
 

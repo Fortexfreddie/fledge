@@ -7,3 +7,6 @@ allowBuilds:
   '@parcel/watcher': true
   '@scarf/scarf': false
   esbuild: true
+
+minimumReleaseAgeExclude:
+  - nodemailer@10.6.4

@@ -6,8 +6,38 @@ import type { TradeCalculation, Valuation } from '@fledge/simulation-core';
 const time = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
 export const accounts = pgTable('accounts', {
-  id: uuid('id').primaryKey(), issuer: text('issuer').notNull(), subject: text('subject').notNull(), createdAt: time('created_at').notNull()
+  // Nullable legacy identity columns preserve existing ownership during upgrade.
+  // They are never used to authenticate or automatically link local accounts.
+  id: uuid('id').primaryKey(), issuer: text('issuer'), subject: text('subject'), createdAt: time('created_at').notNull()
 }, (t) => [unique('account_external_identity').on(t.issuer, t.subject)]);
+
+export const accountCredentials = pgTable('account_credentials', {
+  accountId: uuid('account_id').primaryKey().references(() => accounts.id, { onDelete: 'cascade' }),
+  email: text('email').notNull().unique(), passwordHash: text('password_hash').notNull(),
+  createdAt: time('created_at').notNull(), updatedAt: time('updated_at').notNull()
+}, (t) => [check('credential_email_normalized', sql`${t.email} = lower(trim(${t.email}))`)]);
+
+export const authSessions = pgTable('auth_sessions', {
+  tokenHash: text('token_hash').primaryKey(), accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  createdAt: time('created_at').notNull(), expiresAt: time('expires_at').notNull()
+}, (t) => [
+  index('session_account_idx').on(t.accountId), index('session_expiry_idx').on(t.expiresAt),
+  check('session_hash_format', sql`${t.tokenHash} ~ '^[a-f0-9]{64}$'`),
+  check('session_time_order', sql`${t.expiresAt} > ${t.createdAt}`)
+]);
+
+export const passwordResets = pgTable('password_resets', {
+  tokenHash: text('token_hash').primaryKey(), accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  createdAt: time('created_at').notNull(), expiresAt: time('expires_at').notNull()
+}, (t) => [
+  unique('reset_one_per_account').on(t.accountId), index('reset_expiry_idx').on(t.expiresAt),
+  check('reset_hash_format', sql`${t.tokenHash} ~ '^[a-f0-9]{64}$'`),
+  check('reset_time_order', sql`${t.expiresAt} > ${t.createdAt}`)
+]);
+
+export const authRateLimits = pgTable('auth_rate_limits', {
+  bucket: text('bucket').primaryKey(), attempts: integer('attempts').notNull(), resetsAt: time('resets_at').notNull()
+}, (t) => [index('auth_limit_expiry_idx').on(t.resetsAt), check('auth_limit_positive', sql`${t.attempts} > 0`)]);
 
 export const learnerStates = pgTable('learner_states', {
   accountId: uuid('account_id').primaryKey().references(() => accounts.id),

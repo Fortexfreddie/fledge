@@ -23,19 +23,20 @@ describe('CoinGecko source adapters with deterministic mocked HTTP only', () => 
     expect(url).not.toContain('SECRET');
     expect(options?.headers).toMatchObject({ 'x-cg-pro-api-key': 'TEST-ONLY-SECRET' });
   });
-  test('token route uses the exact SRS mint and never invents a pool/time', async () => {
-    const fetcher = mockFetch(JSON.stringify({ data: { attributes: { token_prices: { [tesla.mint!]: '351.1200000000000000001' } } } }));
+  test.each([undefined, null])('requests last-trade time for the exact mint and preserves unknown time (%s)', async (lastTradeTimestamp) => {
+    const fetcher = mockFetch(JSON.stringify({ data: { attributes: { token_prices: { [tesla.mint!]: '351.1200000000000000001' }, last_trade_timestamp: lastTradeTimestamp } } }));
     const adapter = new SolanaTokenAdapter(new ProviderClient({ key: 'test', fetch: fetcher }), () => current);
     const snapshot = await adapter.price(tesla);
-    expect(fetcher.mock.calls[0]?.[0]).toContain(`/onchain/simple/networks/solana/token_price/${tesla.mint}`);
+    const url = new URL(String(fetcher.mock.calls[0]?.[0]));
+    expect(url.pathname).toBe(`/api/v3/onchain/simple/networks/solana/token_price/${tesla.mint}`);
+    expect(url.searchParams.get('include_last_trade_timestamp')).toBe('true');
     expect(snapshot).toMatchObject({ mint: tesla.mint, decimalPrice: '351.1200000000000000001', providerUpdatedAt: null, lastTradeAt: null, pool: null, unitBasis: 'raw-token', sourceId: 'coingecko:solana-provider-routed-token' });
     expect(snapshot.retrievedAt).toBe(current.toISOString());
   });
-  test('last-trade time is preserved under its real meaning, not relabeled update time', async () => {
-    const fetcher = mockFetch(JSON.stringify({ data: { attributes: { token_prices: { [tesla.mint!]: '350' }, last_trade_timestamp: { [tesla.mint!]: '1796558390' } } } }));
+  test('records the provider last-trade time separately from retrieval and update times', async () => {
+    const fetcher = mockFetch(JSON.stringify({ data: { attributes: { token_prices: { [tesla.mint!]: '350' }, last_trade_timestamp: { [tesla.mint!]: 1796558390 } } } }));
     const s = await new SolanaTokenAdapter(new ProviderClient({ key: 'test', fetch: fetcher }), () => current).price(tesla);
-    expect(s.lastTradeAt).not.toBeNull();
-    expect(s.providerUpdatedAt).toBeNull();
+    expect(s).toMatchObject({ lastTradeAt: '2026-12-06T11:59:50.000Z', providerUpdatedAt: null, retrievedAt: current.toISOString() });
   });
   test.each(['0', '-1', 'null', '"NaN"', '"Infinity"', '1e100000'])('rejects invalid price %s without substitution', async (usd) => {
     const fetcher = mockFetch(`{"bitcoin":{"usd":${usd}}}`);
@@ -110,6 +111,32 @@ describe('bounded provider failure/cache/quota behavior', () => {
     await expect(new ProviderClient({ key: 'test', fetch: fetcher, sleep }).get('/simple/price')).rejects.toMatchObject({ code: 'UPSTREAM_RATE_LIMITED' });
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(sleep).not.toHaveBeenCalled();
+  });
+  test('a later concurrent rate limit cannot shorten an outstanding cooldown', async () => {
+    let now = 0;
+    const send: ((response: Response) => void)[] = [];
+    const fetcher = mockFetch('{}')
+      .mockImplementationOnce(() => new Promise<Response>((resolve) => send.push(resolve)))
+      .mockImplementationOnce(() => new Promise<Response>((resolve) => send.push(resolve)));
+    const client = new ProviderClient({ key: 'test', fetch: fetcher, now: () => now });
+    const first = expect(client.get('/first')).rejects.toMatchObject({ code: 'UPSTREAM_RATE_LIMITED' });
+    const second = expect(client.get('/second')).rejects.toMatchObject({ code: 'UPSTREAM_RATE_LIMITED' });
+    await Promise.resolve();
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    send[0]!(new Response(null, { status: 429, headers: { 'retry-after': '120' } }));
+    await first;
+
+    now = 30_000;
+    send[1]!(new Response(null, { status: 429, headers: { 'retry-after': '60' } }));
+    await second;
+
+    now = 90_000;
+    await expect(client.get('/later')).rejects.toMatchObject({ code: 'UPSTREAM_RATE_LIMITED' });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+
+    now = 120_000;
+    await expect(client.get('/later')).resolves.toEqual({});
+    expect(fetcher).toHaveBeenCalledTimes(3);
   });
   test('non-JSON, oversized and denied responses are safe unavailable results', async () => {
     for (const [text, status, code, bytes] of [

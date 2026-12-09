@@ -22,11 +22,11 @@ Coin-reference update times were `19:45:34Z` for BTC/ETH and `19:45:44Z` for SOL
 ## Sources and remaining gates
 
 - BTC/ETH/SOL: documented `/simple/price` with last-update inclusion and `/coins/{id}/market_chart`. SOL is explicitly a native-SOL aggregate reference, never silently wrapped SOL.
-- Five Solana tokens: exact SRS mint via `/onchain/simple/networks/solana/token_price/{mint}`. This is provider-routed pricing; no fixed pool identity was invented.
+- Five Solana tokens use the exact SRS mint via `/onchain/simple/networks/solana/token_price/{mint}` with provider-routed pricing. The recorded requests omitted `include_last_trade_timestamp`. The adapter now sends `include_last_trade_timestamp=true` and preserves an absent timestamp as `null`. The updated request is covered by mocked tests. [CoinGecko token price endpoint](https://docs.coingecko.com/reference/onchain-simple-price)
 - Token history: `/onchain/networks/solana/tokens/{mint}/ohlcv/day`, USD, 30-point bound, empty intervals disabled, returned base mint cross-checked. This source selects the most liquid pool, which is not automatically the routed price source.
 - **OPEN-01:** selected identity/price/history/access checks passed this run. Price/history source compatibility and final catalog acceptance remain subject to review.
 - **OPEN-02:** raw-token/share normalization, corporate actions, splits/rebases and adjustment treatment were **not** verified by this probe. No affected instrument is enabled.
-- **OPEN-03:** five missing timestamp checks failed; the three supplied update times still need observed cadence and an agreed per-source policy. A retrieval timestamp or single successful request cannot close this gate. No alternate feed or invented timestamp was substituted.
+- **OPEN-03** remains open. Five timestamp checks failed on the original requests. Repeat the live probe with last-trade timestamps requested and measure cadence for each proposed source before agreeing its freshness policy. Retrieval time is recorded separately.
 - **OPEN-05:** numeric precision, minimum trades, rounding/residual and close/dust policy remain unapproved. Fixture values were not promoted.
 - **OPEN-08:** no continuing access plan, judging availability or post-complimentary access guarantee was established.
 

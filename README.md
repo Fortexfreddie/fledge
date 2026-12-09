@@ -53,20 +53,23 @@ Alternatively, use your **existing PostgreSQL server** through pgAdmin: create s
 
 | Variable | Meaning |
 | --- | --- |
-| `DATABASE_URL` | Private PostgreSQL connection string; optional for public-only startup. Readiness is 503 until configured, reachable, and migrated. |
+| `DATABASE_URL` | Private PostgreSQL connection string, required for production API startup. Readiness is 503 until PostgreSQL is configured, reachable, and migrated. |
 | `TEST_DATABASE_URL` | Explicit isolated integration target. Never inferred from `DATABASE_URL`. |
 | `PG_BIN` | Optional native PostgreSQL binary directory for the local helper. |
 | `HOST`, `PORT` | Defaults `127.0.0.1`, `3000`. |
 | `NODE_ENV`, `LOG_LEVEL` | Validated enums; defaults development/info. |
-| `ALLOWED_ORIGINS` | Comma-separated exact frontend origins. Credentialed CORS and JSON mutations require this allowlist; no wildcard or Origin-less mutations. Production origins must use HTTPS. |
+| `ALLOWED_ORIGINS` | Comma-separated exact frontend origins for credentialed CORS and JSON mutations. Production API startup requires at least one HTTPS origin. |
+| `TRUSTED_PROXY_CIDRS` | Optional comma-separated IP addresses or CIDRs of reverse proxies you control. Leave blank for direct connections. |
 | `COINGECKO_PRO_API_KEY` | Private Pro/Analyst key. Only sent in an upstream header. No automatic demo/keyless fallback. |
 | `AUTH_SESSION_TTL_SECONDS` | Absolute session lifetime; default `604800` (7 days), allowed 300–2592000. No automatic sliding refresh. |
 | `AUTH_RESET_TTL_SECONDS` | Single-use password-reset lifetime; default `1800` (30 minutes), allowed 300–3600. |
 | `SMTP_URL` | Private SMTP connection URL. `smtps://` uses TLS; `smtp://` requires STARTTLS. URL-encode credentials. No insecure TLS bypass. |
 | `SMTP_FROM` | Recovery sender email address. |
-| `AUTH_RESET_URL` | Fixed frontend reset page without query/fragment/credentials. HTTPS except loopback development. The emailed token is placed in its URL fragment. |
+| `AUTH_RESET_URL` | Fixed frontend reset page without query/fragment/credentials. HTTPS except loopback development. In production its origin must be in `ALLOWED_ORIGINS`. The emailed token is placed in its URL fragment. |
 
 Leave all three mail settings blank to disable recovery, or configure all three together. An unconfigured recovery endpoint returns a safe 503 for every address, not a pretend success. Sign-up/sign-in still work with migrated PostgreSQL and allowed origins.
+
+For a same-site HTTPS deployment behind an ingress, configure `TRUSTED_PROXY_CIDRS` with the actual proxy addresses or narrow network ranges and restrict API ingress to those proxies. Configure the edge to sanitize forwarded headers and set the client address. Verify through the actual edge that separate clients reach separate IP rate-limit buckets. Use a least-privileged `DATABASE_URL` for the running API and run migrations with a separate role.
 
 No configuration flag enables fixture trading or impersonation. Private routes require a live, unexpired database session. Authentication and approved trading policies are independent gates: a valid session or working CoinGecko key does not approve numeric, freshness, source or unit policies. Earlier private settings retain precedence over the labeled local-defaults block. No helper prints private configuration.
 
@@ -90,6 +93,8 @@ Recovery: `POST /auth/forgot-password` with `{ email }`; the frontend reset page
 For an existing `.env`, the explicit, idempotent helper `node scripts/update-auth-env.cjs` removes obsolete `SUPABASE_*` lines and adds missing auth settings **without printing values or changing unrelated credential lines**. It was run for this migration; do not overwrite `.env` with the example. Old issuer/subject account records and financial ownership are retained, but are not automatically linked to new email accounts. See [authentication/security details](docs/AUTHENTICATION.md) for migration limitations and release checks.
 
 ## Checks
+
+See [production test scenarios](docs/PRODUCTION_TEST_SCENARIOS.md) for the backend and frontend QA handoff, including the trade cases that use test fixtures and the checks to run against your deployed browser, proxy and SMTP setup.
 
 ```powershell
 pnpm build
@@ -139,14 +144,14 @@ Amounts/units/prices are **decimal strings**, timestamps are UTC ISO instants, r
 
 GET portfolio for an archived round never reprices it or calls a live feed: current totals/returns are null and the frozen archive separately exposes actually available last-known observation coverage. Archived holdings are not marked as sold or worth zero. Rules history predating recorded revisions is not reconstructed. Explicitly disabling a loss threshold can permit resume with incomplete data, but buys still require complete valuation and eligible prices.
 
-Errors have safe stable codes and a generated request ID. There is a 60 requests/minute/IP instance-wide bound and an additional 120 requests/minute/account bound with bounded storage. Requests are limited to 32 KiB; timeouts are bounded and forwarded proxies are not trusted. Configure a deliberate trusted-proxy strategy before deploying behind one.
+Errors have safe stable codes and a generated request ID. There is a 60 requests/minute/IP instance-wide bound and an additional 120 requests/minute/account bound with bounded storage. Requests are limited to 32 KiB. Forwarded client addresses are trusted only through configured proxy addresses or CIDRs.
 
 ## CoinGecko / Solana integration
 
 Official endpoint documentation was consulted for:
 
 - [`/simple/price`](https://docs.coingecko.com/reference/simple-price) and [`/coins/{id}/market_chart`](https://docs.coingecko.com/reference/coins-id-market-chart) for BTC, ETH, and an explicitly labeled native-SOL coin reference (not wrapped SOL).
-- [`/onchain/simple/networks/solana/token_price/{mint}`](https://docs.coingecko.com/reference/onchain-simple-price) for the three xStocks, JUP, and RAY using the exact SRS mints. This is a **provider-routed token source**, not an invented fixed pool.
+- The exact-mint price request for the three xStocks, JUP and RAY uses a provider-routed source and requests available last-trade timestamps. [CoinGecko token price endpoint](https://docs.coingecko.com/reference/onchain-simple-price)
 - [`/onchain/networks/solana/tokens/{mint}/ohlcv/day`](https://docs.coingecko.com/reference/token-ohlcv-token-address) for actual token history from the provider-selected most liquid pool. Empty intervals are explicitly not filled. Price/history pool/unit compatibility remains unverified.
 
 All data responses carry CoinGecko attribution. Clients must render it wherever data is shown, following the [attribution guide](https://brand.coingecko.com/resources/attribution-guide). Tokenized equity exposure is not direct share ownership. Nothing here sends a Solana transaction or connects a wallet. No screenshots/UI/demo or organizer acceptance is claimed in this backend-only phase.
@@ -163,7 +168,7 @@ pnpm market:probe --live
 
 Without **both** `--live` and a key, all eight authenticated checks are **not checked**, with no requests. With them, the probe makes at most three sequential endpoint checks per candidate (identity/price/history), each subject to the bounded client retry. It reports passed/failed/not checked/needs manual verification, never prints keys or response bodies, and never enables trading. One returned price cannot validate corporate actions, future quotas, source update cadence, or API continuity.
 
-An authenticated probe was performed December 6: all eight identity/price/requested-history checks passed; five Solana token-price responses lacked both provider-update and last-trade timestamps. See the [validation record](docs/MARKET_DATA_VALIDATION.md). Timestamp failures now affect aggregate status/exit code; successful coverage cannot hide them.
+In the December 6 authenticated probe, all eight identity, price and requested-history checks passed. Five Solana token-price responses lacked a timestamp. The adapter now explicitly requests last-trade timestamps. Coverage with that option still needs a live probe. [Validation record](docs/MARKET_DATA_VALIDATION.md)
 
 ## Policies and next phase
 

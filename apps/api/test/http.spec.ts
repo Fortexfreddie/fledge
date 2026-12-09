@@ -3,7 +3,7 @@ import { Test } from '@nestjs/testing';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { AppModule } from '../src/app.module';
 import { configureApp, createAdapter } from '../src/bootstrap';
-import { AppConfig, parseConfig } from '../src/platform/config';
+import { AppConfig, parseApiConfig, parseConfig } from '../src/platform/config';
 import { TradingRuntime } from '../src/modules/trading/runtime';
 import { safeError } from '../src/platform/errors';
 
@@ -109,5 +109,56 @@ describe('Fastify public foundation and deny-by-default private HTTP', () => {
     let lastStatus = 0;
     for (let i = 0; i < 65; i++) lastStatus = (await app.inject('/health/live')).statusCode;
     expect(lastStatus).toBe(429);
+  });
+});
+
+describe('Production startup and trusted ingress', () => {
+  const production = { NODE_ENV: 'production', DATABASE_URL: 'postgresql://db.example.invalid/fledge', ALLOWED_ORIGINS: 'https://fledge.example' };
+
+  test('requires an explicit HTTPS browser origin and database for the production API', () => {
+    expect(() => parseApiConfig({ ...production, ALLOWED_ORIGINS: ' , ' })).toThrow('ALLOWED_ORIGINS');
+    expect(() => parseApiConfig({ ...production, ALLOWED_ORIGINS: 'http://fledge.example' })).toThrow('ALLOWED_ORIGINS');
+    expect(() => parseApiConfig({ ...production, DATABASE_URL: undefined })).toThrow('DATABASE_URL');
+    expect(parseApiConfig(production).allowedOrigins).toEqual(['https://fledge.example']);
+    expect(parseApiConfig({ NODE_ENV: 'development' }).allowedOrigins).toEqual([]);
+    expect(parseConfig({ NODE_ENV: 'production', DATABASE_URL: production.DATABASE_URL }).DATABASE_URL).toBe(production.DATABASE_URL);
+  });
+
+  test('requires the configured browser reset page to use an allowed production origin', () => {
+    const recovery = { ...production, SMTP_URL: 'smtps://mail.example.invalid', SMTP_FROM: 'help@example.invalid' };
+    expect(() => parseApiConfig({ ...recovery, AUTH_RESET_URL: 'https://unrelated.example/reset-password' })).toThrow('AUTH_RESET_URL');
+    expect(parseApiConfig({ ...recovery, AUTH_RESET_URL: 'https://fledge.example/reset-password' }).AUTH_RESET_URL).toBe('https://fledge.example/reset-password');
+  });
+
+  test.each(['true', '1', 'proxy.example.invalid', '0.0.0.0/0', '::/0', '192.0.2.0/33', '2001:db8::/129'])('rejects an invalid or unrestricted trusted proxy setting %s', (value) => {
+    expect(() => parseApiConfig({ ...production, TRUSTED_PROXY_CIDRS: value })).toThrow('TRUSTED_PROXY_CIDRS');
+  });
+
+  test('resolves client IPs through configured proxy ranges and keeps direct peers authoritative', async () => {
+    const config = parseApiConfig({ ...production, LOG_LEVEL: 'silent', TRUSTED_PROXY_CIDRS: ' 192.0.2.0/28, 2001:db8::1 ' });
+    const fastify = createAdapter(config.LOG_LEVEL, config.trustedProxyCidrs).getInstance();
+    fastify.get('/client-ip', (request) => ({ ip: request.ip }));
+    try {
+      const headers = { 'x-forwarded-for': '198.51.100.2' };
+      const ipv4 = await fastify.inject({ url: '/client-ip', remoteAddress: '192.0.2.5', headers });
+      const ipv6 = await fastify.inject({ url: '/client-ip', remoteAddress: '2001:db8::1', headers });
+      const direct = await fastify.inject({ url: '/client-ip', remoteAddress: '192.0.2.20', headers });
+      expect(ipv4.json()).toEqual({ ip: '198.51.100.2' });
+      expect(ipv6.json()).toEqual({ ip: '198.51.100.2' });
+      expect(direct.json()).toEqual({ ip: '192.0.2.20' });
+    } finally { await fastify.close(); }
+  });
+
+  test('rate limits clients separately behind the same trusted proxy', async () => {
+    const value = parseConfig({ NODE_ENV: 'test', TRUSTED_PROXY_CIDRS: '192.0.2.5' });
+    const module = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(AppConfig).useValue({ value }).compile();
+    const proxiedApp = module.createNestApplication<NestFastifyApplication>(createAdapter('silent', value.trustedProxyCidrs), { logger: false });
+    try {
+      await configureApp(proxiedApp);
+      const readCatalog = (ip: string) => proxiedApp.inject({ url: '/api/v1/instruments', remoteAddress: '192.0.2.5', headers: { 'x-forwarded-for': ip } });
+      for (let attempt = 0; attempt < 60; attempt++) await readCatalog('198.51.100.2');
+      expect((await readCatalog('198.51.100.2')).statusCode).toBe(429);
+      expect((await readCatalog('198.51.100.3')).statusCode).toBe(200);
+    } finally { await proxiedApp.close(); }
   });
 });

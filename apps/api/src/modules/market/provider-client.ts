@@ -54,11 +54,12 @@ export class ProviderClient {
             redirect: 'error', signal: controller.signal
           });
           if (response.status === 429) {
+            const now = this.now();
             const raw = response.headers.get('retry-after');
             const seconds = raw && /^\d+$/.test(raw) ? Math.min(Number(raw), 3600) : null;
-            const dateMs = raw && seconds === null ? Date.parse(raw) - this.now() : NaN;
+            const dateMs = raw && seconds === null ? Date.parse(raw) - now : NaN;
             const wait = seconds !== null ? seconds * 1000 : Number.isFinite(dateMs) ? Math.max(0, Math.min(dateMs, 3600000)) : 1000;
-            this.cooldownUntil = this.now() + Math.max(wait, 100);
+            this.cooldownUntil = Math.max(this.cooldownUntil, now + Math.max(wait, 100));
             await response.body?.cancel();
             if (attempt === 0 && wait <= 1000) retryMs = Math.max(wait, 100);
             else throw new ApiError(503, 'UPSTREAM_RATE_LIMITED', 'CoinGecko quota is unavailable. Retry later.');

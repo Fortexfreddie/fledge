@@ -312,7 +312,7 @@ Recaps query real saved fills and valuation observations within the current roun
 
 - Start with one long-running API deployment and PostgreSQL in a nearby region. Separate migrations from normal API startup and use a least-privileged runtime database role.
 - Validate configuration at startup; never print connection strings, keys, authorization headers, invitation tokens, or private learning content. Check in only a safe `.env.example`.
-- Apply explicit allowed origins, request timeouts, payload/numeric/import bounds, pagination bounds, and anonymous/authenticated rate limits. Configure trusted proxies deliberately; do not accept arbitrary forwarded IPs as trusted.
+- Apply explicit allowed origins, request timeouts, payload/numeric/import bounds, pagination bounds, and anonymous/authenticated rate limits. Production API startup requires `DATABASE_URL` and an exact HTTPS origin in `ALLOWED_ORIGINS`. Configure trusted ingress addresses or CIDRs with `TRUSTED_PROXY_CIDRS` and verify client IP handling at the edge.
 - Use structured JSON logs through a single Nest/Fastify-compatible logger. Request IDs, operation timings, upstream status, and safe entity references are useful; sensitive bodies are not.
 - Liveness reports process health. Readiness reports required configured dependencies. Provider outages and disabled live-trade capabilities must be visible separately; an unavailable feed must never produce a successful fill or a fake healthy trading status.
 - Gracefully stop accepting work and close database/provider resources. Do not interrupt a transaction and then return success.

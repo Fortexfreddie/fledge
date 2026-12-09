@@ -89,10 +89,10 @@ export class CoinReferenceAdapter extends Adapter {
 export class SolanaTokenAdapter extends Adapter {
   async price(instrument: CandidateInstrument) {
     if (instrument.sourcePattern !== 'solana-token' || !instrument.mint || instrument.network !== 'solana') throw invalid();
-    const data = object(await this.client.get(`/onchain/simple/networks/solana/token_price/${instrument.mint}`));
+    const data = object(await this.client.get(`/onchain/simple/networks/solana/token_price/${instrument.mint}?include_last_trade_timestamp=true`));
     const attrs = object(object(data.data).attributes);
     const prices = object(attrs.token_prices);
-    const times = attrs.last_trade_timestamp === undefined ? {} : object(attrs.last_trade_timestamp);
+    const times = object(attrs.last_trade_timestamp ?? {});
     return this.snapshot(instrument, price(prices[instrument.mint]), 'coingecko:solana-provider-routed-token', null, timestamp(times[instrument.mint]));
   }
   async history(instrument: CandidateInstrument) {

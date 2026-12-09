@@ -9,14 +9,14 @@ import cookie from '@fastify/cookie';
 import { randomUUID } from 'node:crypto';
 import { LogController } from 'fastify';
 import { AppModule } from './app.module';
-import { AppConfig, loadEnvironment, parseConfig } from './platform/config';
+import { AppConfig, loadEnvironment, parseApiConfig } from './platform/config';
 import { ApiError, SafeExceptionFilter } from './platform/errors';
 import { sessionCookieName } from './modules/auth/security';
 
-export function createAdapter(logLevel: string = 'silent') {
+export function createAdapter(logLevel = 'silent', trustedProxyCidrs: string[] = []) {
   return new FastifyAdapter({
     bodyLimit: 32768, requestTimeout: 10000, connectionTimeout: 10000,
-    trustProxy: false, requestIdHeader: false, genReqId: () => randomUUID(),
+    trustProxy: trustedProxyCidrs.length ? trustedProxyCidrs : false, requestIdHeader: false, genReqId: () => randomUUID(),
     logController: new LogController({ disableRequestLogging: true }),
     logger: {
       level: logLevel,
@@ -62,8 +62,8 @@ export async function configureApp(app: NestFastifyApplication) {
 
 export async function bootstrap() {
   loadEnvironment();
-  const config = parseConfig(process.env);
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule, createAdapter(config.LOG_LEVEL), { logger: false });
+  const config = parseApiConfig(process.env);
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule, createAdapter(config.LOG_LEVEL, config.trustedProxyCidrs), { logger: false });
   await configureApp(app);
   app.enableShutdownHooks();
   await app.listen(config.PORT, config.HOST);

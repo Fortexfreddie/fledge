@@ -1,4 +1,4 @@
-import { archiveRoundSchema, decimalString, financialReceiptSchema, observeRoundSchema, privateBuyContentSchema, resetRoundSchema, resumeRoundSchema, tradeCommandSchema } from '../src';
+import { archiveRoundSchema, decimalString, financialReceiptSchema, historyQuerySchema, observeRoundSchema, privateBuyContentSchema, resetRoundSchema, resumeRoundSchema, tradeCommandSchema } from '../src';
 import { fixtureSnapshot, trade } from '../../simulation-core/test/fixtures';
 import { randomUUID } from 'node:crypto';
 
@@ -14,6 +14,14 @@ describe('bounded decimal-string and privacy contracts', () => {
   });
   test.each([1, NaN, Infinity, 'NaN', 'Infinity', '-0', '1e-8', ' 1', '01', '9'.repeat(97)])('rejects invalid decimal %s', (v) => { expect(decimalString.safeParse(v).success).toBe(false); });
   test('fractional input stays a string', () => { expect(decimalString.parse('0.000000000000000000000001')).toBe('0.000000000000000000000001'); });
+  test('history cursors accept the full PostgreSQL bigint range used by sequence IDs', () => {
+    for (const cursor of ['0', '00000000000000000001', '9223372036854775807']) {
+      expect(historyQuerySchema.parse({ cursor }).cursor).toBe(cursor);
+    }
+    for (const cursor of ['9223372036854775808', '99999999999999999999', '-1', 'abc', '1'.repeat(21)]) {
+      expect(historyQuerySchema.safeParse({ cursor }).success).toBe(false);
+    }
+  });
   test('buy reason is required, sell does not accept private buy content', () => {
     expect(tradeCommandSchema.safeParse({ ...trade('buy', '1'), privateContent: undefined }).success).toBe(false);
     expect(tradeCommandSchema.safeParse(trade('sell', '1')).success).toBe(true);

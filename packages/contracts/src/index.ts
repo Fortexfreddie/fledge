@@ -58,9 +58,11 @@ export const roundListQuerySchema = z.strictObject({
   cursor: z.uuid().optional()
 });
 export const idempotencyKeySchema = z.string().min(8).max(128).regex(/^[A-Za-z0-9_.:-]+$/);
+const historyCursor = z.string().regex(/^\d{1,20}$/, { abort: true })
+  .refine((value) => BigInt(value) <= 9_223_372_036_854_775_807n, 'Cursor exceeds the PostgreSQL bigint range');
 export const historyQuerySchema = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).default(25),
-  cursor: z.string().regex(/^\d{1,20}$/).optional()
+  cursor: historyCursor.optional()
 });
 
 export const snapshotSchema = z.strictObject({

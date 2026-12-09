@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
+import nodemailer from 'nodemailer';
 import { AppModule } from '../src/app.module';
 import { configureApp, createAdapter } from '../src/bootstrap';
 import { AppConfig, parseConfig } from '../src/platform/config';
@@ -26,18 +27,22 @@ function deferred() { let resolve!: () => void; const promise = new Promise<void
 describe('real PostgreSQL + Fastify + local passwords and cookie sessions', () => {
   let pg: IsolatedPostgres, app: NestFastifyApplication, gatedApp: NestFastifyApplication;
   let clock: FixtureClock, headers: { cookie: string; origin: string }, accountId: string, email: string, ip: string, nextIp = 1;
-  const mailer = { assertAvailable: jest.fn(), enqueue: jest.fn() };
+  const sendMail = jest.fn<Promise<void>, [{ text: string }]>();
+  let transport: jest.SpyInstance;
   const inject = (options: InjectOptions, instance = app) => instance.inject({ remoteAddress: ip, ...options });
   const post = (url: string, payload: Record<string, unknown>, extra: Record<string, string> = {}) => inject({ method: 'POST', url, headers: { ...headers, ...extra }, payload });
 
   beforeAll(async () => {
     pg = await isolatedPostgres(); clock = new FixtureClock();
+    transport = jest.spyOn(nodemailer, 'createTransport').mockReturnValue({ sendMail, close: jest.fn() } as never);
     const runtime = new FixtureRuntime(); runtime.setPrice('bitcoin', '5');
     async function application(useFixtureRuntime: boolean) {
       let builder = Test.createTestingModule({ imports: [AppModule] })
-        .overrideProvider(AppConfig).useValue({ value: parseConfig({ NODE_ENV: 'test', DATABASE_URL: pg.config.value.DATABASE_URL, ALLOWED_ORIGINS: origin }) })
+        .overrideProvider(AppConfig).useValue({ value: parseConfig({
+          NODE_ENV: 'test', DATABASE_URL: pg.config.value.DATABASE_URL, ALLOWED_ORIGINS: origin,
+          SMTP_URL: 'smtps://mail.example.invalid', SMTP_FROM: 'fledge@example.invalid', AUTH_RESET_URL: origin + '/reset'
+        }) })
         .overrideProvider(Database).useValue({ requireDb: () => pg.db, ready: () => pg.database.ready() })
-        .overrideProvider(RecoveryMailer).useValue(mailer)
         .overrideProvider(Clock).useValue(clock);
       if (useFixtureRuntime) builder = builder.overrideProvider(TradingRuntime).useValue(runtime);
       // Neither password hashing, session verification, CSRF nor the guard is mocked.
@@ -47,11 +52,14 @@ describe('real PostgreSQL + Fastify + local passwords and cookie sessions', () =
     }
     app = await application(true); gatedApp = await application(false);
   });
-  afterAll(async () => { await app?.close(); await gatedApp?.close(); await pg?.close(); });
+  afterAll(async () => {
+    try { await app?.close(); await gatedApp?.close(); await pg?.close(); }
+    finally { transport?.mockRestore(); }
+  });
   beforeEach(async () => {
     clock.millis = Date.parse('2026-12-06T12:00:00Z'); ip = `192.0.2.${nextIp++}`;
     email = `fictional-${randomUUID()}@example.invalid`;
-    mailer.assertAvailable.mockReset(); mailer.enqueue.mockReset();
+    sendMail.mockReset().mockResolvedValue(undefined);
     const response = await inject({ method: 'POST', url: '/auth/sign-up', headers: { origin }, payload: { email, password } });
     expect(response.statusCode).toBe(201); accountId = response.json().accountId;
     headers = { cookie: cookieOf(response), origin };
@@ -60,9 +68,14 @@ describe('real PostgreSQL + Fastify + local passwords and cookie sessions', () =
     const response = await post('/api/v1/rounds', { contractVersion: '1', startingCash: '100' }, { 'idempotency-key': randomUUID() });
     expect(response.statusCode).toBe(201); return response.json().result.round.roundId as string;
   }
+  function deliveredToken() {
+    const token = sendMail.mock.lastCall?.[0].text.match(/#token=([a-zA-Z0-9_-]{43})\s/)?.[1];
+    if (!token) throw new Error('Expected a reset link in the test email');
+    return token;
+  }
   async function resetToken() {
     expect((await post('/auth/forgot-password', { email })).statusCode).toBe(202);
-    return mailer.enqueue.mock.calls.at(-1)![1] as string;
+    return deliveredToken();
   }
 
   test('sign-up stores an Argon2id hash, opaque account/state, and only a hash of the HttpOnly cookie', async () => {
@@ -172,11 +185,27 @@ describe('real PostgreSQL + Fastify + local passwords and cookie sessions', () =
     const known = await post('/auth/forgot-password', { email });
     const unknown = await post('/auth/forgot-password', { email: `missing-${randomUUID()}@example.invalid` });
     expect(known.statusCode).toBe(202); expect(unknown.statusCode).toBe(202); expect(known.json()).toEqual(unknown.json());
-    expect(mailer.enqueue).toHaveBeenCalledTimes(1);
-    const token = mailer.enqueue.mock.calls[0]![1] as string;
+    expect(sendMail).toHaveBeenCalledTimes(1);
+    const token = deliveredToken();
     const resets = await pg.db.select().from(passwordResets).where(eq(passwordResets.accountId, accountId));
     expect(resets).toHaveLength(1); expect(resets[0]!.tokenHash).toBe(hashToken(token));
     expect(known.body).not.toContain(token); expect(JSON.stringify(resets)).not.toContain(token);
+  });
+  test('a full recovery queue preserves the previously delivered link and returns the same error for unknown accounts', async () => {
+    const original = await resetToken();
+    const issue = deferred(), mailer = app.get(RecoveryMailer);
+    const held = Array.from({ length: 20 }, () => mailer.enqueue(email, async () => { await issue.promise; return undefined; }));
+    try {
+      const known = await post('/auth/forgot-password', { email });
+      const unknown = await post('/auth/forgot-password', { email: `missing-${randomUUID()}@example.invalid` });
+      expect(known.statusCode).toBe(503); expect(unknown.statusCode).toBe(503);
+      expect(known.json()).toMatchObject({ code: 'AUTH_RECOVERY_UNAVAILABLE', message: unknown.json().message });
+      expect(sendMail).toHaveBeenCalledTimes(1);
+      expect((await post('/auth/reset-password', { token: original, password: nextPassword })).statusCode).toBe(204);
+    } finally {
+      issue.resolve();
+      await Promise.all(held);
+    }
   });
   test('new recovery requests invalidate prior links without changing the password or active sessions', async () => {
     const first = await resetToken(), second = await resetToken();

@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { Logger } from '@nestjs/common';
 import nodemailer from 'nodemailer';
 import { AppConfig, parseConfig } from '../src/platform/config';
 import { ActorLimiter } from '../src/platform/actor-limiter';
@@ -82,6 +81,8 @@ describe('cookie transport and CSRF boundary', () => {
 });
 
 describe('configuration, recovery transport and limits', () => {
+  const warn = jest.fn();
+  const adapter = { httpAdapter: { getInstance: () => ({ log: { warn } }) } } as unknown as ConstructorParameters<typeof RecoveryMailer>[1];
   test('env cleanup preserves unrelated credential bytes and existing auth settings; repeat runs are a no-op', () => {
     const fixture = '# unrelated comment\r\nCOINGECKO_PRO_API_KEY="TEST-ONLY-not-a-real-key"\r\nSUPABASE_URL=https://obsolete.invalid\r\nexport SUPABASE_SERVICE_ROLE_KEY=TEST-ONLY-obsolete\r\nAUTH_SESSION_TTL_SECONDS=3600\r\nDATABASE_URL=postgresql://fictional-local/development\r\n';
     const updated = updateAuthEnvironment(fixture);
@@ -100,30 +101,81 @@ describe('configuration, recovery transport and limits', () => {
     expect(() => parseConfig({ SMTP_URL: 'smtps://fixture.invalid?tls=false' })).toThrow('SMTP_URL');
     expect(parseConfig({ SMTP_URL: '', SMTP_FROM: '', AUTH_RESET_URL: '' }).SMTP_URL).toBeUndefined();
   });
-  test('unconfigured recovery is unavailable, not a fake success or token disclosure', () => {
-    expect(() => new RecoveryMailer(config).assertAvailable()).toThrow(expect.objectContaining({ status: 503, code: 'AUTH_RECOVERY_UNAVAILABLE' }));
+  test('unconfigured recovery rejects the request before issuing a token', async () => {
+    const issue = jest.fn(async () => newToken());
+    await expect(new RecoveryMailer(config, adapter).enqueue('learner@example.invalid', issue)).rejects.toMatchObject({ status: 503, code: 'AUTH_RECOVERY_UNAVAILABLE' });
+    expect(issue).not.toHaveBeenCalled();
   });
   test('recovery links keep tokens in fragments and SMTP enforces TLS without file/URL loading', async () => {
     const sendMail = jest.fn().mockResolvedValue({}), close = jest.fn();
     const create = jest.spyOn(nodemailer, 'createTransport').mockReturnValue({ sendMail, close } as never);
     const mailConfig: AppConfig = { value: parseConfig({ SMTP_URL: 'smtp://fictional:TEST-ONLY@mail.example.invalid:587', SMTP_FROM: 'auth@example.invalid', AUTH_RESET_URL: 'https://fledge.example/reset-password' }) };
-    const mailer = new RecoveryMailer(mailConfig), token = newToken();
+    const mailer = new RecoveryMailer(mailConfig, adapter), token = newToken();
     try {
-      mailer.enqueue('learner@example.invalid', token); await mailer.onModuleDestroy();
+      await mailer.enqueue('learner@example.invalid', async () => token); await mailer.onModuleDestroy();
       expect(create).toHaveBeenCalledWith(expect.objectContaining({ secure: false, requireTLS: true, tls: { minVersion: 'TLSv1.2', rejectUnauthorized: true }, disableFileAccess: true, disableUrlAccess: true }));
       expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({ to: 'learner@example.invalid', text: expect.stringContaining(`https://fledge.example/reset-password#token=${token}`) }));
       expect(close).toHaveBeenCalled();
     } finally { create.mockRestore(); }
   });
+  test('a failed token write and an unknown account release capacity while slow SMTP still holds a slot', async () => {
+    let release!: () => void;
+    const wait = new Promise<void>((done) => { release = done; });
+    const sendMail = jest.fn().mockReturnValue(wait);
+    const transport = jest.spyOn(nodemailer, 'createTransport').mockReturnValue({ sendMail, close: jest.fn() } as never);
+    const mailer = new RecoveryMailer({ value: parseConfig({ SMTP_URL: 'smtps://mail.example.invalid', SMTP_FROM: 'auth@example.invalid', AUTH_RESET_URL: 'https://fledge.example/reset-password' }) }, adapter);
+    const email = 'learner@example.invalid';
+    const held = Array.from({ length: 19 }, () => mailer.enqueue(email, async () => { await wait; return undefined; }));
+    try {
+      const failure = new Error('token write failed');
+      await expect(mailer.enqueue(email, async () => { throw failure; })).rejects.toBe(failure);
+      await mailer.enqueue(email, async () => undefined);
+      expect(sendMail).not.toHaveBeenCalled();
+      await mailer.enqueue(email, async () => newToken());
+      expect(sendMail).toHaveBeenCalledTimes(1);
+      const issue = jest.fn(async () => newToken());
+      await expect(mailer.enqueue(email, issue)).rejects.toMatchObject({ status: 503, code: 'AUTH_RECOVERY_UNAVAILABLE' });
+      expect(issue).not.toHaveBeenCalled();
+    } finally {
+      release();
+      await Promise.all(held);
+      await mailer.onModuleDestroy();
+      transport.mockRestore();
+    }
+  });
   test('delivery errors never log SMTP credentials, mailbox addresses or reset links', async () => {
     const create = jest.spyOn(nodemailer, 'createTransport').mockReturnValue({ sendMail: jest.fn().mockRejectedValue(new Error('PRIVATE-mailbox-token-password')), close: jest.fn() } as never);
-    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
-    const mailer = new RecoveryMailer({ value: parseConfig({ SMTP_URL: 'smtps://mail.example.invalid', SMTP_FROM: 'auth@example.invalid', AUTH_RESET_URL: 'https://fledge.example/reset-password' }) });
+    warn.mockClear();
+    const mailer = new RecoveryMailer({ value: parseConfig({ SMTP_URL: 'smtps://mail.example.invalid', SMTP_FROM: 'auth@example.invalid', AUTH_RESET_URL: 'https://fledge.example/reset-password' }) }, adapter);
     try {
-      mailer.enqueue('private@example.invalid', newToken()); await mailer.onModuleDestroy();
-      expect(warn).toHaveBeenCalledWith({ code: 'RECOVERY_DELIVERY_FAILED' });
+      await mailer.enqueue('private@example.invalid', async () => newToken()); await mailer.onModuleDestroy();
+      expect(warn).toHaveBeenCalledWith({ code: 'RECOVERY_DELIVERY_FAILED' }, 'Recovery email delivery failed');
       expect(JSON.stringify(warn.mock.calls)).not.toContain('PRIVATE');
-    } finally { create.mockRestore(); warn.mockRestore(); }
+    } finally { create.mockRestore(); }
+  });
+  test('shutdown finishes reserved work and rejects new requests before issuing reset tokens', async () => {
+    let release!: () => void;
+    const wait = new Promise<void>((done) => { release = done; });
+    const close = jest.fn(), sendMail = jest.fn().mockResolvedValue(undefined);
+    const transport = jest.spyOn(nodemailer, 'createTransport').mockReturnValue({ sendMail, close } as never);
+    const mailer = new RecoveryMailer({ value: parseConfig({ SMTP_URL: 'smtps://mail.example.invalid', SMTP_FROM: 'auth@example.invalid', AUTH_RESET_URL: 'https://fledge.example/reset-password' }) }, adapter);
+    const email = 'learner@example.invalid';
+    const first = mailer.enqueue(email, async () => { await wait; return newToken(); });
+    const draining = mailer.onModuleDestroy();
+    try {
+      const second = jest.fn(async () => newToken());
+      await expect(mailer.enqueue(email, second)).rejects.toMatchObject({ status: 503, code: 'AUTH_RECOVERY_UNAVAILABLE' });
+      expect(second).not.toHaveBeenCalled();
+      expect(close).not.toHaveBeenCalled();
+      release();
+      await draining;
+      expect(sendMail).toHaveBeenCalledTimes(1);
+      expect(close).toHaveBeenCalledTimes(1);
+    } finally {
+      release();
+      await Promise.all([first, draining]);
+      transport.mockRestore();
+    }
   });
   test('append-only defaults preserve earlier configuration; fixture content only, never the private .env', () => {
     const parsed = parseEnvironmentContent('DATABASE_URL=postgresql://fictional-existing/development\nEXAMPLE_TEST_SECRET=TEST-ONLY-placeholder\n# Fledge local / Phase 2 settings (append-only; existing values take precedence)\nDATABASE_URL=postgresql://local-fallback/development\nAUTH_SESSION_TTL_SECONDS=604800');

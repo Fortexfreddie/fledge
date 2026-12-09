@@ -63,18 +63,20 @@ export class AuthService {
   }
 
   async forgotPassword(email: string) {
-    this.mailer.assertAvailable(); // Same availability result for unknown emails.
-    const db = this.database.requireDb(), token = newToken();
-    const [candidate] = await db.select({ accountId: accountCredentials.accountId }).from(accountCredentials).where(eq(accountCredentials.email, email));
-    if (!candidate) return;
-    await db.transaction(async (tx) => {
-      await tx.select().from(accountCredentials).where(eq(accountCredentials.accountId, candidate.accountId)).for('update');
-      const now = this.clock.now();
-      await tx.delete(passwordResets).where(lt(passwordResets.expiresAt, now));
-      await tx.delete(passwordResets).where(eq(passwordResets.accountId, candidate.accountId));
-      await tx.insert(passwordResets).values({ tokenHash: hashToken(token), accountId: candidate.accountId, createdAt: now, expiresAt: new Date(now.getTime() + this.config.value.AUTH_RESET_TTL_SECONDS * 1000) });
+    await this.mailer.enqueue(email, async () => {
+      const db = this.database.requireDb();
+      const [candidate] = await db.select({ accountId: accountCredentials.accountId }).from(accountCredentials).where(eq(accountCredentials.email, email));
+      if (!candidate) return;
+      const token = newToken();
+      await db.transaction(async (tx) => {
+        await tx.select().from(accountCredentials).where(eq(accountCredentials.accountId, candidate.accountId)).for('update');
+        const now = this.clock.now();
+        await tx.delete(passwordResets).where(lt(passwordResets.expiresAt, now));
+        await tx.delete(passwordResets).where(eq(passwordResets.accountId, candidate.accountId));
+        await tx.insert(passwordResets).values({ tokenHash: hashToken(token), accountId: candidate.accountId, createdAt: now, expiresAt: new Date(now.getTime() + this.config.value.AUTH_RESET_TTL_SECONDS * 1000) });
+      });
+      return token;
     });
-    this.mailer.enqueue(email, token);
   }
 
   async resetPassword(token: string, password: string) {

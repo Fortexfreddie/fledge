@@ -46,6 +46,22 @@ describe('real PostgreSQL: secured solo lifecycle, truthful observations and rac
     await expect(gated.create(other, { contractVersion: '1', startingCash: '100' }, randomUUID())).rejects.toMatchObject({ code: 'LIVE_TRADING_DISABLED' });
     expect((await service.list(other, {})).rounds).toHaveLength(0);
   });
+  test('round pages preserve the selected ID on an empty page and report coherent status across a reset', async () => {
+    expect(await service.list(await pg.actor(), {})).toMatchObject({ activeRoundId: null, rounds: [], nextCursor: null });
+    const command = await input({ confirmed: true, startingCash: '25' });
+    const [duringReset] = await Promise.all([service.list(actor, {}), service.reset(actor, roundId, command, randomUUID())]);
+    expect(duringReset.rounds.filter((r) => r.status === 'active').map((r) => r.roundId)).toEqual([duringReset.activeRoundId]);
+
+    const first = await service.list(actor, { limit: 1 });
+    const second = await service.list(actor, { limit: 1, cursor: first.nextCursor });
+    expect(first.rounds).toHaveLength(1);
+    expect(second.rounds).toHaveLength(1);
+    expect(first.nextCursor).toBe(first.rounds[0]!.roundId);
+    expect(second.nextCursor).toBeNull();
+    expect(first.activeRoundId).toBe(second.activeRoundId);
+    const lastId = second.rounds[0]!.roundId;
+    expect(await service.list(actor, { cursor: lastId })).toMatchObject({ activeRoundId: first.activeRoundId, rounds: [], nextCursor: null });
+  });
   test('manual pause is explicit, latched and invalidates open previews, but a valid sell remains possible', async () => {
     await fill();
     const p = await trading.createPreview(actor, roundId, trade('buy', '1'));

@@ -118,10 +118,18 @@ export class RoundsService {
   }
   async list(actorId: string, rawQuery: unknown) {
     const query = roundListQuerySchema.parse(rawQuery);
-    const rows = await this.database.requireDb().select().from(rounds).where(and(eq(rounds.ownerId, actorId), query.cursor ? gt(rounds.id, query.cursor) : undefined)).orderBy(asc(rounds.id)).limit(query.limit + 1);
-    const [state] = await this.database.requireDb().select({ activeRoundId: learnerStates.activeRoundId }).from(learnerStates).where(eq(learnerStates.accountId, actorId));
-    const page = rows.slice(0, query.limit);
-    return { contractVersion: '1', activeRoundId: state?.activeRoundId ?? null, rounds: page.map(financialRound), nextCursor: rows.length > query.limit ? page.at(-1)?.id ?? null : null };
+    const rows = await this.database.requireDb()
+      .select({ activeRoundId: learnerStates.activeRoundId, round: rounds })
+      .from(learnerStates)
+      .leftJoin(rounds, and(eq(rounds.ownerId, learnerStates.accountId), query.cursor ? gt(rounds.id, query.cursor) : undefined))
+      .where(eq(learnerStates.accountId, actorId))
+      .orderBy(asc(rounds.id))
+      .limit(query.limit + 1);
+    const page = rows.slice(0, query.limit).flatMap(({ round }) => round ? [financialRound(round)] : []);
+    return {
+      contractVersion: '1', activeRoundId: rows[0]?.activeRoundId ?? null, rounds: page,
+      nextCursor: rows.length > query.limit ? page.at(-1)?.roundId ?? null : null
+    };
   }
   async detail(actorId: string, roundId: string) {
     return this.database.requireDb().transaction(async (tx) => {

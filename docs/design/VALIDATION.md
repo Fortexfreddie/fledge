@@ -1,35 +1,50 @@
 # Design package validation
 
-Date: December 7, 2026. Scope: the documentation and offline visual reference, not connected product acceptance.
+Date: December 9, 2026. Scope: the implemented example UI and its matching offline reference after the backend authentication pull. This supersedes the initial blue-reference record from December 7.
 
 ## Completed checks
 
 | Check | Observed result |
 | --- | --- |
-| DESIGN.md structure | YAML parses; the six required sections appear in order |
-| Token references | All component references resolve; only supported component properties are used |
-| Token parity | All 17 colors, spacing, radii, and font-size tokens match preview.css |
-| Extension metadata | JSON parses; all six examples refer to declared components |
-| Local references | Markdown links, HTML links, SVG references, and anchors resolve |
-| Gamut | All declared colors are within sRGB gamut |
-| Contrast | Nine declared text/control pairings pass their stated minimum; exact ratios are in DESIGN.md |
-| Desktop and phone reflow | No horizontal overflow at browser widths 1440, 1024, 768, 640, 390, and 320px |
-| Enlarged text | No horizontal overflow at 200% root text size at 390 and 320px |
-| Keyboard entry | A real Tab event focuses the skip link and shows the 3px outline |
-| Contextual learning | Enter opens the native learning disclosure |
-| Reduced motion | Emulated reduced motion produces a zero-duration primary-button transition |
-| Field labeling | The example amount input has an associated visible label |
-| Offline behavior | No external HTTP requests or browser runtime errors observed |
+| DESIGN.md frontmatter | YAML parses; 20 colors, five radii, eight spacing values, and six typography sizes match runtime tokens |
+| Reference token parity | Generated preview.css begins with the exact runtime token stylesheet; all 44 custom properties are retained |
+| Component references | All frontmatter token references resolve; supporting JSON and six component examples parse |
+| Local assets | Referenced files and 11 bundled font files resolve; both font licenses are included |
+| Local documentation links | Relative file targets in the design specification and supporting documents resolve |
+| Palette | Eleven declared text/control contrast pairings meet their stated threshold |
+| Production UI layouts | Nine routes at 1440, 1024, 768, 640, 390, and 320px, plus 200% text at 390 and 320px: 72 checks, no horizontal overflow |
+| Production UI interactions | All 25 checks passed, including search/filter/reset, route focus, knowledge checks, persistence, deletion, corrupt storage, and failed-save draft preservation |
+| Offline reference layouts | Eight viewport/text-size checks passed, including 320px and 200% text |
+| Keyboard and motion | Visible 3px skip-link focus, working app focus restoration, and zero CSS transition duration with reduced motion |
+| Reference limitations | No script, active form, external HTTP request, or uncaught error; reference navigation anchors resolve |
+| Fonts and screenshots | Geist is actually rendered; current desktop and phone app captures were visually inspected |
 
-The browser checks used locally installed headless Chrome. Requested device widths include a browser scrollbar; actual content widths were slightly narrower. The enlarged-text check doubles the root text size rather than simulating a particular OS text-size setting.
+The browser checks used locally installed headless Chrome against the production preview. The offline reference was also opened directly through a file URL. Enlarged-text checks double the root font size; they do not simulate every browser zoom or OS text-size setting.
 
-Snapshots were generated after the layout checks and inspected visually:
+## Measured contrast
 
-- [Desktop Home](home-desktop.png): full example screen at 1440px browser width.
-- [Phone viewport](home-mobile.png): 390 by 1000px, with fixed bottom navigation.
+| Foreground / background | Ratio |
+| --- | --- |
+| Ink / canvas | 13.97:1 |
+| Muted / surface | 5.45:1 |
+| Muted / surface-muted | 4.84:1 |
+| White / primary | 6.87:1 |
+| Primary / primary-soft | 5.90:1 |
+| Positive / positive-soft | 5.90:1 |
+| Negative / negative-soft | 5.86:1 |
+| Warning / warning-soft | 6.00:1 |
+| Border-strong / white | 3.33:1 |
+| Feature-muted / feature | 8.70:1 |
+| White / feature | 13.99:1 |
 
-## Limits and next implementation checks
+Normal text pairs use a 4.5:1 minimum. Essential control boundaries use 3:1. These values apply to the declared solid pairs, not arbitrary opacity or overlay combinations.
 
-This is not a complete WCAG conformance audit, a screen-reader test, a real touch-device session, or verification of every possible focus path. Financial behavior, authentication, saving, guardian permissions, and provider freshness were not exercised. No database integration tests or quota-consuming market probe was needed for this design package.
+## Reference generation
 
-When building the connected interface, verify the actual end-to-end journeys, full keyboard order, screen-reader announcements, real-device behavior, semantic financial tables, long amounts, localization, and all relevant state transitions. Test browser zoom separately from enlarged text. The backend limits in [PHASE2_STATUS.md](../PHASE2_STATUS.md) still apply.
+The [HTML reference](preview.html), [stylesheet](preview.css), [desktop capture](home-desktop.png), and [phone capture](home-mobile.png) derive from the actual application. Navigation leads to reference notes and forms are disabled. This static page does not implement accounts, saving, market requests, or trading.
+
+After building `apps/web`, capture the current Home DOM with navigation links changed to `#reference-notes`, form controls disabled, and transient inline animation styles removed. Place that DOM and the two app screenshots under `.local/web-review/` as `home-dom.html`, `home-desktop.png`, and `home-mobile.png`. Run `node scripts/update-design-reference.cjs` to regenerate the reference, local font assets, license files, and screenshots. Repeat the relevant browser and token checks after regeneration.
+
+## Limits
+
+These checks are not a full WCAG audit, screen-reader session, real-phone test, production security review, or connected product acceptance. Authentication endpoints were reviewed for integration requirements; no real account, recovery email, provider request, database migration, or paid market probe was performed for this UI continuation. See [frontend status](../FRONTEND_STATUS.md) for unit/build checks and current toolchain limits, and [backend status](../PHASE2_STATUS.md) for existing integration gates.

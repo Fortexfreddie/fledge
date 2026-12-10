@@ -48,7 +48,7 @@ function Layout() {
         </NavLink>)}
       </nav>
       <div className="sidebar-bottom">
-        <Link className="sidebar-note" to="/learn"><span className="sidebar-note-icon"><Icon name="plant" /></span><strong>Grow at your own pace.</strong><span>A little understanding goes a long way.</span><span className="sidebar-note-link">Find your next idea<Icon name="arrow" /></span></Link>
+        <Link className="sidebar-note" to="/learn"><span className="sidebar-note-icon"><Icon name="plant" /></span><strong>Grow at your own pace.</strong><span>A little understanding goes a long way.</span><span className="sidebar-note-progress"><span className="progress-track" aria-hidden="true"><span className="progress-fill" style={{ width: `${(state.completedLessonIds.length / 3) * 100}%` }} /></span><span className="caption">{state.completedLessonIds.length} of 3 ideas explored</span></span><span className="sidebar-note-link">Find your next idea<Icon name="arrow" /></span></Link>
         <NavLink className="guest-link" to="/your-space"><span className="guest-avatar" aria-hidden="true">F</span><span><strong>Your space</strong><small>Saved on this device</small></span><Icon name="chevron" /></NavLink>
       </div>
     </aside>

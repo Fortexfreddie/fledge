@@ -35,7 +35,7 @@ Open [docs/design/preview.html](docs/design/preview.html) directly in a browser 
 ## Versions
 
 - Node **24.21.0 LTS** (`.node-version`; supported runtime range 24.x from 24.21).
-- pnpm **12.3.4** (`packageManager`; use Corepack or install this exact version).
+- pnpm **12.28.0** (`packageManager`; use Corepack or install this exact version).
 - Nest **11.2.12**, Fastify **5.12.8**, Swagger **11.4.8**.
 - TypeScript **6.0.3**, Drizzle ORM **0.45.4** / Kit **0.31.11**, pg **8.23.1**, decimal.js **10.6.0**, Zod **4.6.7**, Jest **30.5.2** / ts-jest **29.4.15**.
 - `@node-rs/argon2` **2.2.2** (Argon2id), `@fastify/cookie` **11.1.5**, Nodemailer **10.6.4**. No Supabase/JWT dependency.

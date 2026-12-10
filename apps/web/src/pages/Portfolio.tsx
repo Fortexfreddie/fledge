@@ -15,7 +15,7 @@ export function Portfolio() {
         if (!asset) return null;
         return <Link className="holding-row" key={holding.instrumentId} to={`/explore/${holding.instrumentId}`}><AssetAvatar asset={asset} /><div className="asset-identity"><strong>{asset.name}</strong><span className="caption">{asset.symbol} &middot; {holding.allocation}% of portfolio</span></div><strong className="number">{formatUsd(holding.value)}</strong><Icon name="chevron" /></Link>;
       })}<div className="holding-row cash-row"><span className="asset-avatar asset-avatar-cash" aria-hidden="true">$</span><div className="asset-identity"><strong>Available cash</strong><span className="caption">Virtual USD &middot; 70% of portfolio</span></div><strong className="number">{formatUsd('70.00')}</strong><span className="row-icon-spacer" /></div></div>
-      <p className="caption panel-footnote">The example total is {formatUsd('100.00')}: {formatUsd('70.00')} cash and {formatUsd('30.00')} holdings. No real trades have been placed.</p>
+      <p className="caption panel-footnote">The example total is {formatUsd('100.00')}: {formatUsd('70.00')} cash and {formatUsd('30.00')} holdings. These example holding values are separate from the example prices in Explore. No real trades have been placed.</p>
     </section>
     <aside className="gentle-reminder"><Icon name="leaf" /><p><strong>You can pause here.</strong> Getting to know your portfolio is a useful step on its own.</p></aside>
   </>;

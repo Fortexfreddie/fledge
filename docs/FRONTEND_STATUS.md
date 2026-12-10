@@ -1,6 +1,6 @@
 # Consumer interface status
 
-Implemented and visually revised December 7, 2026. This record describes the interface in `apps/web`; backend Phase 2 records retain their original scope. The revision follows the user's requested design-taste-frontend-v1 direction.
+Implemented and visually revised December 7, 2026; checked against the pulled backend on December 9, 2026. This record describes the interface in `apps/web`; backend Phase 2 records retain their original scope. The revision follows the user's requested design-taste-frontend-v1 direction.
 
 ## Built
 
@@ -20,17 +20,23 @@ The interface makes no backend or market-data requests. All financial figures ar
 
 Accounts, guest round creation/migration, server portfolios, live market data, trade preview/confirmation, guardian controls, sharing, history/reset, and weekly recaps are not connected. Existing backend gates and all disabled instruments remain untouched. Authentication configuration alone does not enable trading. See [Phase 2 status](PHASE2_STATUS.md).
 
+The pulled backend replaces Supabase with email/password authentication and PostgreSQL-backed HttpOnly cookie sessions. Future frontend integration uses JSON with `credentials: 'include'`, matching browser/API hostnames, and an allowed Origin. It must not store credentials or session tokens in local storage. Sign-up, sign-in, restoration, sign-out, and recovery contracts are documented in [AUTHENTICATION.md](AUTHENTICATION.md); the current example does not call them.
+
+The pulled lockfile named `@node-rs/argon2` in the API importer but omitted its package and snapshot records. Those records and the platform binaries were regenerated at the existing 2.2.2 pin; no authentication implementation or schema was changed.
+
 ## Validation performed
 
 - `pnpm lint`: passed, including the new TypeScript/TSX files.
 - `pnpm typecheck`: passed for the existing workspace, frontend, and frontend tests.
-- `pnpm test`: 119 existing Jest tests and 10 new frontend model tests passed.
-- The frontend production build passed. Browser validation used the development server with the installed Chrome browser.
+- `pnpm test`: 107 Jest tests from the pulled backend and 10 frontend model tests passed on December 9. The changed backend suite count supersedes the earlier 119-test record.
+- The frontend production build passed. Browser validation used its production preview and the installed Chrome browser.
 - Nine routes checked at 1440, 1024, 768, 640, 390, and 320 CSS pixels, plus 200% text size at 390 and 320: **72 layout checks**, with no horizontal overflow, one page heading per route, and labeled form fields.
 - **25 browser checks** passed: search/filter/reset, route focus, disabled trading, quiz selection/incorrect/correct states, lesson-state reset, completion persistence, empty reflection validation, saving/reloading/deleting reflections, deletion confirmation/cancellation focus, corrupt-storage recovery, failed-write draft preservation, skip-link keyboard use, reduced motion, and absence of uncaught errors or external requests.
-- Desktop and phone Home screenshots were visually inspected. Local screenshots and the raw browser report are under the ignored `.local/web-review/` directory.
+- Desktop and phone Home screenshots were visually inspected and saved in `docs/design/`. The static reference was regenerated from the application DOM and production stylesheet, with bundled local fonts and their licenses. Eight offline layout checks plus keyboard, reduced-motion, inert-form, font, and network checks passed. Raw browser reports are under the ignored `.local/web-review/` directory.
 
 The workspace host used Node 24.18.0 and pnpm 12.3.4 for these checks. The repository's supported toolchain remains Node 24.21.x or later within 24.x, as specified in the root package manifest; this interface change does not change that requirement. Real phone hardware, full assistive-technology testing, live API integration, and production-host rewrites were not validated by these checks.
+
+The local manifest's pre-existing `packageManager` edit selects pnpm 12.28.0 while `engines.pnpm` still pins 12.3.4. Validation invoked the pinned version with `pnpm with 12.3.4 run <script>`; the existing manifest edit is preserved. The production build also reports a 541kB main JavaScript chunk (about 170kB compressed); route/library splitting remains a performance improvement, not a failed build.
 
 ## Continue from here
 

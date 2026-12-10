@@ -35,6 +35,10 @@ Only actual completed knowledge checks and explicitly saved reflections persist,
 
 Guest round setup, accounts, live market data, server-backed portfolios, trading previews/confirmations, round history/reset, guardian pairing, migration, and sharing remain integration work. Preserve the backend's existing trading gates. Do not turn a local calculation or example quote into an executable trade.
 
+The backend now owns email/password authentication with HttpOnly cookie sessions. When adding account flows, follow [AUTHENTICATION.md](../../docs/AUTHENTICATION.md): send JSON with `credentials: 'include'`, use allowed same-site browser/API origins, and keep session tokens out of local storage. The current example remains independent of those endpoints.
+
+The offline design reference is generated from captured application markup and the production stylesheet with `node scripts/update-design-reference.cjs`; capture prerequisites and validation are documented in [the design validation record](../../docs/design/VALIDATION.md).
+
 ## Accessibility and layout
 
 The shell uses a 228px navigation rail from 1024px and labeled bottom navigation below it, with safe-area padding. Featured content becomes one column below 768px. At wide sizes, the market list sits beside learning and reflection. Components wrap at narrow widths and enlarged text sizes. Focus follows route changes; a visible skip link, labeled inputs, native radios, live save/error feedback, text equivalents for allocation, and reduced-motion/forced-colors styles are included. Decorative illustration motion stops offscreen or when reduced motion is requested. Validate new screens at 320px and at 200% text size.

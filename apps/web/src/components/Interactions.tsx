@@ -21,7 +21,7 @@ export function TactileLink({ to, className, children }: { to: string; className
 
   return <MotionLink to={to} className={className}
     style={reducedMotion ? undefined : { x: translatedX, y: translatedY }}
-    whileTap={reducedMotion ? undefined : { scale: 0.98 }}
+    whileTap={reducedMotion ? undefined : { scale: 0.96 }}
     onPointerMove={event => {
       if (reducedMotion || event.pointerType !== 'mouse') return;
       const bounds = event.currentTarget.getBoundingClientRect();

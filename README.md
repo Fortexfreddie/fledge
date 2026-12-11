@@ -1,9 +1,48 @@
 # Fledge
 
+<<<<<<< HEAD
 Fledge helps a teenager and a parent practise one investing decision together. A learner starts with $100 of virtual cash and buys $20 of RAY. When the price rises, can they still buy $5 more without exceeding an agreed 25% limit? The learner can choose a smaller buy, keep the cash, or ask for a one-time exception. The adult can approve or decline. Only the learner can confirm the paper buy.
 the issue is most teens just practice theory or they jump straight into the market, real markets without understanding what they are doing
 
 **Built for CoinGecko Long Tail, Consumer Apps, from December 1, 2026 onward.** A teen and parent can now sign in separately and work through a two-day RAY concentration lesson with verified Solana pool data. The parent proposes an allocation limit and shares an invitation. Once the teen accepts, the parent has a dashboard for that learner’s paper portfolio and requests. The teen sees how the price move changes their buying room, then decides whether to spend. Judges can also try both sides without creating accounts. [Family API](docs/FAMILY_API.md) · [RAY lesson](apps/api/src/modules/replay) · [Product research](docs/HACKATHON_RESEARCH.md) · [Consumer Apps listing](https://superteam.fun/earn/listing/long-tail-consumer-apps-with-coingecko-data/)
+=======
+Fledge is a practice-investing and learning app for teenage and young adult beginners. The **React + TypeScript frontend** includes responsive Home, Explore, asset detail, Portfolio, Learn, and Your space screens. It currently runs in an explicit example mode with fictional financial data and device-local learning progress and reflections.
+
+The **NestJS + Fastify backend** includes PostgreSQL/Drizzle persistence, shared simulation/contracts, CoinGecko integration, Supabase bearer verification, and a tested solo round lifecycle. The frontend is not connected to these services yet. Actual Supabase-project sign-in still needs project configuration/validation, and live-reference trading remains disabled. All trading is paper bookkeeping; virtual USD is not USDC or redeemable money.
+
+The product documents under `docs/` are preserved: [SRS](docs/SRS.md), [architecture](docs/BACKEND_ARCHITECTURE.md), and [implementation prompt](docs/BACKEND_IMPLEMENTATION_PROMPT.md). See [Phase 2 status](docs/PHASE2_STATUS.md), [historical Phase 1 status](docs/IMPLEMENTATION_STATUS.md), and [authenticated market-data evidence](docs/MARKET_DATA_VALIDATION.md).
+
+## Run the interface
+
+After installing workspace dependencies with `pnpm install --frozen-lockfile`, run:
+
+```powershell
+pnpm dev:web
+```
+
+Open `http://127.0.0.1:5173`. The example works without an API, database, credentials, or market-data requests. Search and filter all eight assets, explore the example portfolio, complete three short lessons, and save or delete reflections in this browser. No account is required. Browser storage is local to this device and is not a secure account or a backup.
+
+Use `pnpm build:web` for a production build and `pnpm preview:web` to preview it at `http://127.0.0.1:4173`. The build is written to `apps/web/dist`. A static host must rewrite application routes to `index.html`. See [frontend status and validation](docs/FRONTEND_STATUS.md) and [frontend development notes](apps/web/README.md).
+
+`pnpm build`, `pnpm typecheck`, `pnpm lint`, and `pnpm test` cover the frontend alongside the existing workspace. `pnpm dev` continues to start the API; use a second terminal for `pnpm dev:web`.
+
+## Interface design guide
+
+The Fledge interface direction combines friendly learning guidance with readable market information. Start with [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md), and [AGENTS.md](AGENTS.md). See the [reference notes](docs/design/REFERENCES.md) for sources and rationale.
+
+Open [docs/design/preview.html](docs/design/preview.html) directly in a browser for the responsive Home example, annotated pattern board, and state examples. It works offline with no installation or API keys. All displayed financial data is fictional; this reference is not a connected frontend or a working trading demo. Rendered [desktop](docs/design/home-desktop.png) and [phone](docs/design/home-mobile.png) snapshots and the [validation record](docs/design/VALIDATION.md) are included.
+
+## Versions
+
+- Node **24.21.0 LTS** (`.node-version`; supported runtime range 24.x from 24.21).
+- pnpm **12.3.4** (`packageManager`; use Corepack or install this exact version).
+- Nest **11.2.12**, Fastify **5.12.8**, Swagger **11.4.8**.
+- TypeScript **6.0.3**, Drizzle ORM **0.45.4** / Kit **0.31.11**, pg **8.23.1**, decimal.js **10.6.0**, Zod **4.6.7**, Jest **30.5.2** / ts-jest **29.4.15**.
+- `@node-rs/argon2` **2.2.2** (Argon2id), `@fastify/cookie` **11.1.5**, Nodemailer **10.6.4**. No Supabase/JWT dependency.
+- Native PostgreSQL **18**; checks were run against the installed **18.1**. Use a supported, patched PostgreSQL version for any future deployment.
+
+Stable versions and peer ranges were checked against registry metadata. Nest 11 is deliberately pinned for the CommonJS workspace; Nest 12 is ESM-only and is not a drop-in upgrade here. Drizzle's advertised 1.0 beta is **not** used. `pnpm-lock.yaml` is included. Jest needs its VM-module flag for a transitive ESM dependency; the test commands already include it (Node prints an experimental VM warning).
+>>>>>>> 19c30da (fix: fixed the merge conflicts)
 
 ## Install and start — no Docker
 
@@ -70,11 +109,27 @@ The exercise follows the RAY side of one indexed Raydium RAY/USDC pool on Solana
 
 | Command | What it checks |
 | --- | --- |
-| `pnpm typecheck` and `pnpm lint` | Build and type-check the API and shared packages, then run static checks. |
-| `pnpm test` | Deterministic accounting, contracts, replay, mocked provider failures, authentication and HTTP behavior. |
-| `pnpm test:integration` | Exercise migrations, persistence, transactions, retry handling and scope checks in isolated PostgreSQL test schemas. |
-| `pnpm test:e2e` | Use real HTTP and isolated PostgreSQL for teen and parent signup, session recovery, family consent, shared decisions, privacy, expired invitations and unlinking. Also covers the presenter replay. [Family scenarios](apps/api/test/family.e2e.integration.spec.ts) · [Account scenarios](apps/api/test/personas.e2e.integration.spec.ts) |
-| `pnpm market:probe --live` | Check current catalog identity, price and history using the configured private key. Omitting `--live` lists the checks without contacting CoinGecko. |
+| `GET /health/live` | Process liveness only. |
+| `GET /health/ready` | Checks Phase 2 schema dependencies; separately reports identity configuration, disabled fills, and provider configuration. Not an authenticated upstream-health or product-readiness claim. |
+| `GET /api/v1/openapi.json` | Generated OpenAPI document. The API does not serve the frontend; run or host `apps/web` separately. |
+| `GET /api/v1/instruments` | All eight SRS candidates, precise IDs/mints/classifications, unvalidated capabilities, and attribution. |
+| `GET /api/v1/instruments/:id/price` | Bounded, cached real provider observation when configured; otherwise honest 503. Not trade-enabled. |
+| `GET /api/v1/instruments/:id/history` | Actual available source history, unfilled gaps, coverage, and unresolved compatibility. |
+| `POST /auth/sign-up`, `/auth/sign-in` | Email/password auth; set an HttpOnly cookie and return minimal account/selected-round state. |
+| `POST /auth/sign-out` | Revoke the presented session and clear its cookie; JSON `{}` required. |
+| `GET /auth/me` | Valid database session only; opaque account and selected-round IDs. |
+| `POST /auth/forgot-password`, `/auth/reset-password` | Generic recovery request and single-use reset; configured SMTP required to send mail. |
+| `POST /api/v1/rounds`, `GET /api/v1/rounds` | Owner-only creation/list. Create requires `Idempotency-Key` and approved numeric policy; list uses bounded `limit` and UUID `cursor`. |
+| `GET /api/v1/rounds/:roundId` | Owner's round/state/rules/units/basis and frozen archive facts; available without live prices. |
+| `GET /api/v1/rounds/:roundId/portfolio`, `.../history` | Explicit owner projections; history has bounded `limit` and opaque sequence `cursor`. |
+| `POST /api/v1/rounds/:roundId/trade-previews` | Protected preview; no economic mutation. |
+| `POST /api/v1/trade-previews/:previewId/confirm` | Protected accepted-term confirmation with `Idempotency-Key`. |
+| `GET /api/v1/receipts/:receiptId` | Protected financial receipt; private reasons/notes excluded. |
+| `POST /api/v1/rounds/:roundId/observe` | Explicitly persist an actual complete/incomplete observation; latch newly reached loss pause atomically. |
+| `GET /api/v1/rounds/:roundId/observations` | Cursor-paginated actual saved observations, timestamps and reference facts. No invented history. |
+| `PATCH /api/v1/rounds/:roundId/rules`, `GET .../rule-history` | Versioned prospective solo rules and actually recorded revisions only. |
+| `POST /api/v1/rounds/:roundId/pause`, `.../resume` | Explicit manual pause/reviewed resume. An unchanged still-breached loss threshold cannot be cleared. |
+| `POST /api/v1/rounds/:roundId/archive`, `.../reset` | Explicit confirmation; preserve old holdings/history without liquidation. Reset creates distinct chosen cash/baseline. |
 
 ![Terminal showing eight passing end-to-end tests for signed-in families, account recovery and the presenter replay](docs/media/account-e2e.png)
 

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Fledge interface reference: friendly learning guidance and clear market information. Offline fictional data only.">
+    <title>Fledge - Interface reference</title>
+    <link rel="stylesheet" href="preview.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <svg class="symbol-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="bird" viewBox="0 0 48 48">
+        <path fill="currentColor" d="M8 29c0-10 7-18 17-18 8 0 14 6 14 14 0 10-7 15-18 15H8l6-8-6-3Z"/>
+        <path fill="var(--color-primary-soft)" d="M14 23c8-2 15 1 17 9-8 2-15-1-17-9Z"/>
+        <path fill="currentColor" d="m38 21 8 5-9 3Z"/>
+        <circle cx="30" cy="21" r="2" fill="var(--color-surface)"/>
+      </symbol>
+      <symbol id="home-icon" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H3Z"/><path d="M9 20v-7h6v7"/></symbol>
+      <symbol id="explore-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6Z"/></symbol>
+      <symbol id="portfolio-icon" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V3h8v4M3 12h18m-11 0v3h4v-3"/></symbol>
+      <symbol id="learn-icon" viewBox="0 0 24 24"><path d="M12 6c-3-3-6-3-10-2v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-4-1-7-1-10 2Zm0 0v15"/></symbol>
+      <symbol id="arrow-icon" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+      <symbol id="lock-icon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4m-4 5v2"/></symbol>
+    </svg>
+
+    <aside class="document-toolbar" aria-label="Design reference tools">
+      <div><strong>Fledge / Design reference</strong><span>Offline. Fictional data.</span></div>
+      <nav aria-label="Reference sections">
+        <a href="#patterns">Pattern board</a>
+        <a href="#states">States &amp; controls</a>
+        <a href="../../DESIGN.md">Design spec</a>
+      </nav>
+    </aside>
+
+    <header class="app-header">
+      <a class="wordmark" href="#home" aria-label="Fledge Home">
+        <svg class="brand-bird" aria-hidden="true"><use href="#bird"/></svg><span>fledge</span>
+      </a>
+      <nav class="app-nav" aria-label="Example screen sections">
+        <a href="#home" aria-current="location"><svg class="icon" aria-hidden="true"><use href="#home-icon"/></svg><span>Home</span></a>
+        <a href="#explore"><svg class="icon" aria-hidden="true"><use href="#explore-icon"/></svg><span>Explore</span></a>
+        <a href="#portfolio"><svg class="icon" aria-hidden="true"><use href="#portfolio-icon"/></svg><span>Portfolio</span></a>
+        <a href="#learn"><svg class="icon" aria-hidden="true"><use href="#learn-icon"/></svg><span>Learn</span></a>
+      </nav>
+      <span class="chip">Example round</span>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section id="home" class="home-screen" aria-labelledby="home-title">
+        <div class="page-intro">
+          <p class="eyebrow">Your practice space</p>
+          <h1 id="home-title">Room to learn.</h1>
+          <p>Make sense of your portfolio, one decision at a time.</p>
+        </div>
+
+        <div class="home-grid">
+          <section class="panel portfolio-panel" id="portfolio" aria-labelledby="portfolio-title">
+            <div class="panel-heading"><h2 id="portfolio-title">Practice portfolio</h2><span class="chip">Virtual USD</span></div>
+            <p class="portfolio-amount number">$100.00</p>
+            <p class="round-change"><strong class="number">$0.00 (0.00%)</strong> change since round start</p>
+            <dl class="balance-pair">
+              <div><dt>Available cash</dt><dd class="number">$70.00</dd></div>
+              <div><dt>Holdings value</dt><dd class="number">$30.00</dd></div>
+            </dl>
+            <div class="allocation-track" aria-hidden="true"><span class="allocation-cash"></span><span class="allocation-stock"></span><span class="allocation-sol"></span></div>
+            <ul class="allocation-legend" aria-label="Portfolio allocation">
+              <li><span class="swatch cash"></span>Cash <strong class="number">70%</strong></li>
+              <li><span class="swatch stock"></span>TSLAX <strong class="number">20%</strong></li>
+              <li><span class="swatch sol"></span>SOL <strong class="number">10%</strong></li>
+            </ul>
+            <div class="portfolio-actions"><a class="button button-primary" href="#learn">Understand allocation<svg class="icon" aria-hidden="true"><use href="#arrow-icon"/></svg></a></div>
+            <p class="caption">Fictional portfolio. Practice money has no cash value.</p>
+          </section>
+
+          <section class="panel learning-panel" id="learn" aria-labelledby="learn-title">
+            <div class="learning-heading"><svg class="guide-bird" aria-hidden="true"><use href="#bird"/></svg><span class="eyebrow">A useful next step</span></div>
+            <h2 id="learn-title">One portfolio.<br>Different pieces.</h2>
+            <p>Cash counts too. In this example, 20% of your portfolio is in one asset.</p>
+            <details class="learning-disclosure">
+              <summary>What is allocation?</summary>
+              <p>Allocation describes how your portfolio is divided. Here, $20 of a $100 portfolio is in Tesla xStock: 20%.</p>
+              <p>A larger share in one asset means its price changes can have a larger effect on the total.</p>
+            </details>
+            <p class="caption">Learn at your own pace.</p>
+          </section>
+
+          <section class="panel market-panel" id="explore" aria-labelledby="explore-title">
+            <div class="panel-heading"><div><h2 id="explore-title">A few assets to explore</h2><p class="caption">Start with the name. Understand what it represents.</p></div><span class="chip">Fictional data</span></div>
+            <table class="asset-table">
+              <caption class="visually-hidden">Illustrative prices only. These are not current market quotes.</caption>
+              <thead><tr><th scope="col">Asset</th><th scope="col">Example price</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><span class="asset-name"><span class="asset-monogram" aria-hidden="true">T</span><span><strong>Tesla xStock <span class="ticker">TSLAX</span></strong><small>Tokenized equity exposure</small></span></span></th><td><strong class="number">$10.00</strong><small>2 units held</small></td></tr>
+                <tr><th scope="row"><span class="asset-name"><span class="asset-monogram" aria-hidden="true">S</span><span><strong>Solana <span class="ticker">SOL</span></strong><small>Native SOL reference</small></span></span></th><td><strong class="number">$5.00</strong><small>2 units held</small></td></tr>
+                <tr><th scope="row"><span class="asset-name"><span class="asset-monogram" aria-hidden="true">N</span><span><strong>NVIDIA xStock <span class="ticker">NVDAX</span></strong><small>Tokenized equity exposure</small></span></span></th><td><strong class="number">$20.00</strong><small>No holding</small></td></tr>
+              </tbody>
+            </table>
+            <div class="availability-note"><strong>Practice trading is unavailable in this reference.</strong><p>These prices are invented for the layout. The page does not fetch market data or place trades.</p></div>
+            <button class="button button-disabled" type="button" disabled aria-describedby="trade-note">Preview practice purchase</button>
+            <p class="caption" id="trade-note">The connected app must follow the server's trading availability.</p>
+          </section>
+
+          <section class="reflection-section" aria-labelledby="reflection-title">
+            <p class="eyebrow">Looking back</p>
+            <h2 id="reflection-title">The reason matters, too.</h2>
+            <p>You can revisit a decision without making a new trade.</p>
+            <div class="private-label"><svg class="icon" aria-hidden="true"><use href="#lock-icon"/></svg><span>Private to you</span></div>
+            <blockquote><p>&ldquo;I wanted to see how owning a small part changes the whole portfolio.&rdquo;</p></blockquote>
+            <p class="caption">Fictional purchase reason. Nothing on this page is saved.</p>
+            <a class="text-link" href="#reflection-pattern">See the reflection pattern<svg class="icon" aria-hidden="true"><use href="#arrow-icon"/></svg></a>
+          </section>
+        </div>
+        <footer class="example-footer"><p>Room to learn. Freedom to grow.</p><p>Design example only &middot; No real funds &middot; No connected account</p></footer>
+      </section>
+
+      <section id="patterns" class="reference-section" aria-labelledby="patterns-title">
+        <p class="eyebrow">Annotated pattern board</p>
+        <h2 id="patterns-title">One visual language, two useful influences.</h2>
+        <p class="section-description">Original pattern studies, not screenshots or copies of the reference products.</p>
+        <div class="pattern-grid">
+          <article class="pattern-study"><span class="study-index">01 / Learning guidance</span><h3>Borrow the encouragement.</h3><div class="mini-learning"><strong>What does this number mean?</strong><p>Explain one concept beside the decision it helps.</p><span class="study-action">One clear next step &rarr;</span></div><p class="annotation"><strong>Duolingo influence:</strong> clear guidance and immediate feedback. Fledge recognizes understanding, with no rewards for frequent trades.</p></article>
+          <article class="pattern-study"><span class="study-index">02 / Market organization</span><h3>Keep information readable.</h3><div class="mini-market"><div><strong>Asset name</strong><span class="number">$10.00</span></div><div><span>Type and symbol</span><span>Price status</span></div><div><strong>Next asset</strong><span class="number">$5.00</span></div></div><p class="annotation"><strong>CoinGecko influence:</strong> aligned rows and clear numbers. Fledge shows fewer columns and explains the asset type.</p></article>
+          <article class="pattern-study" id="reflection-pattern"><span class="study-index">03 / Fledge's identity</span><h3>Give decisions context.</h3><div class="mini-learning"><strong>What would you notice next time?</strong><p>A private reflection can be useful even when the portfolio has not changed.</p><span class="private-label"><svg class="icon" aria-hidden="true"><use href="#lock-icon"/></svg>Private by default</span></div><p class="annotation"><strong>Fledge decision:</strong> a calm blue, shared typography, an original bird, and learning beside the portfolio.</p></article>
+        </div>
+      </section>
+
+      <section id="states" class="reference-section" aria-labelledby="states-title">
+        <p class="eyebrow">State and component reference</p>
+        <h2 id="states-title">Make uncertainty visible.</h2>
+        <p class="section-description">Independent state examples. These are not events in the fictional portfolio above.</p>
+        <div class="state-grid">
+          <article class="state-example"><span class="status status-warning">Incomplete value</span><h3>Total unavailable</h3><p>Cash and held units are known. A missing price means the total cannot be calculated.</p><p class="caption">Keep known facts visible. Do not turn missing data into a loss.</p></article>
+          <article class="state-example"><span class="status status-warning">Review needed</span><h3>New buys are paused.</h3><p>Eligible sells remain available. A price recovery does not automatically resume buying.</p><p class="caption">The server determines which actions are eligible.</p></article>
+          <article class="state-example"><span class="status">Preview expired</span><h3>Check a new preview.</h3><p>The original price is no longer available for confirmation. Show updated terms before asking again.</p><p class="caption">Do not silently reprice an accepted decision.</p></article>
+          <article class="state-example"><span class="status status-error">Price unavailable</span><h3>No current price to show.</h3><p>Keep the asset's identity and saved trade history visible while data is unavailable.</p><p class="caption">A failed request must not silently switch to fictional data.</p></article>
+        </div>
+        <div class="component-strip">
+          <div><h3>Controls</h3><div class="control-examples"><a class="button button-primary" href="#home">Back to example<svg class="icon" aria-hidden="true"><use href="#arrow-icon"/></svg></a><a class="button button-secondary" href="REFERENCES.md">Reference notes</a><button class="button button-disabled" type="button" disabled>Trading unavailable</button></div></div>
+          <div><label for="example-amount">Practice amount <span class="caption">Virtual USD</span></label><input id="example-amount" type="text" inputmode="decimal" value="10.00" aria-describedby="amount-help"><p class="caption" id="amount-help">Field styling only. Editing does not submit or save.</p></div>
+        </div>
+        <p class="reference-end">Read <a href="../../DESIGN.md">DESIGN.md</a> for the complete layout, component, accessibility, and integration rules.</p>
+      </section>
+    </main>
+  </body>
+</html>

@@ -69,14 +69,7 @@ export class ProviderClient {
             await response.body?.cancel();
             throw new ApiError(503, response.status === 401 || response.status === 403 ? 'PROVIDER_ACCESS_DENIED' : 'PROVIDER_UNAVAILABLE', 'The selected CoinGecko endpoint is unavailable for this access plan.');
           } else {
-            const text = await boundedText(response, this.options.maxResponseBytes ?? 524288);
-            try {
-              return parse(text, (key, value) => {
-                if (key === '__proto__' || key === 'constructor' || key === 'prototype') throw new Error('Unsafe provider key');
-                return value;
-              }, (numberText) => numberText);
-            }
-            catch { throw new ApiError(503, 'INVALID_PROVIDER_RESPONSE', 'CoinGecko returned unsupported data.'); }
+            return await readMarketJson(response, this.options.maxResponseBytes ?? 524288);
           }
         } catch (error) {
           if (error instanceof ApiError) throw error;
@@ -87,6 +80,18 @@ export class ProviderClient {
       throw new ApiError(503, 'PROVIDER_UNAVAILABLE', 'CoinGecko request could not be completed.');
     } finally { this.release(); }
   }
+}
+
+/** Preserve upstream decimal lexemes without accepting an unbounded body. */
+export async function readMarketJson(response: Response, limit: number): Promise<unknown> {
+  const text = await boundedText(response, limit);
+  try {
+    return parse(text, (key, value) => {
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') throw new Error('Unsafe provider key');
+      return value;
+    }, (numberText) => numberText);
+  }
+  catch { throw new ApiError(503, 'INVALID_PROVIDER_RESPONSE', 'CoinGecko returned unsupported data.'); }
 }
 
 async function boundedText(response: Response, limit: number): Promise<string> {

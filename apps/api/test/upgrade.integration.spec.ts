@@ -39,8 +39,9 @@ test('actual Phase 1 -> lifecycle/local-auth upgrade preserves fill facts, priva
     expect(await pg.db.select().from(learningContent).where(eq(learningContent.fillId, fillId))).toMatchObject([{ content: command.privateContent }]);
     expect(await pg.db.select().from(ruleRevisions).where(eq(ruleRevisions.roundId, roundId))).toHaveLength(0); // no invented history
     expect(await pg.db.select().from(observations).where(eq(observations.roundId, roundId))).toHaveLength(0);
-    expect(await pg.db.select().from(accounts).where(eq(accounts.id, actor))).toHaveLength(1);
-    expect((await pg.db.select().from(accounts).where(eq(accounts.id, actor)))[0]).toMatchObject({ issuer: 'TEST-ONLY:legacy', subject: actor });
+    expect(await pg.db.select().from(accounts).where(eq(accounts.id, actor))).toMatchObject([
+      { issuer: 'TEST-ONLY:legacy', subject: actor, role: 'teen' }
+    ]);
     expect(await pg.db.select().from(accountCredentials).where(eq(accountCredentials.accountId, actor))).toHaveLength(0); // no guessed identity/password or automatic linking
   } finally { await pg.close(); }
 });

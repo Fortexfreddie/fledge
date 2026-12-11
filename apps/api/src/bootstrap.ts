@@ -11,6 +11,7 @@ import { LogController } from 'fastify';
 import { AppModule } from './app.module';
 import { AppConfig, loadEnvironment, parseApiConfig } from './platform/config';
 import { ApiError, SafeExceptionFilter } from './platform/errors';
+import { errorResponseSchema } from './platform/api-error-response';
 import { sessionCookieName } from './modules/auth/security';
 
 export function createAdapter(logLevel = 'silent', trustedProxyCidrs: string[] = []) {
@@ -36,7 +37,7 @@ export async function configureApp(app: NestFastifyApplication) {
       if (!origin || config.allowedOrigins.includes(origin)) callback(null, true);
       else callback(new ApiError(403, 'ORIGIN_NOT_ALLOWED', 'Browser origin is not allowed.'), false);
     },
-    credentials: true, methods: ['GET', 'POST', 'PATCH', 'OPTIONS'], allowedHeaders: ['Content-Type', 'Idempotency-Key']
+    credentials: true, methods: ['GET', 'POST', 'PATCH', 'OPTIONS'], allowedHeaders: ['Content-Type', 'Idempotency-Key', 'Authorization']
   });
   await app.register(rateLimit, {
     max: 60, timeWindow: 60000, cache: 1000,
@@ -53,8 +54,10 @@ export async function configureApp(app: NestFastifyApplication) {
     request.log.info({ requestId: request.id, method: request.method, route: request.routeOptions.url, statusCode: reply.statusCode, elapsedMs: reply.elapsedTime }, 'Request completed');
   });
   const document = SwaggerModule.createDocument(app, new DocumentBuilder()
-    .setTitle('Fledge API').setDescription('Paper simulation only. PostgreSQL-backed HttpOnly cookie sessions; JSON mutations require an explicitly allowed Origin. Source/numeric/freshness approval remains required: live-reference fills are disabled. No fees/slippage or real execution.')
-    .setVersion('1').addCookieAuth(sessionCookieName(app.get(AppConfig)), { type: 'apiKey', in: 'cookie' }, 'session').build());
+    .setTitle('Fledge API').setDescription('Paper investing with two recorded Solana pool closes. Signed-in teens and parents use HttpOnly cookies for family invitations, the parent dashboard and a shared RAY lesson. The public presenter replay uses separate session-scoped role tokens. Live-reference fills are disabled.')
+    .setVersion('1').addGlobalResponse({ status: 500, description: 'INTERNAL_ERROR. The response includes a request ID.', schema: errorResponseSchema })
+    .addCookieAuth(sessionCookieName(app.get(AppConfig)), { type: 'apiKey', in: 'cookie' }, 'session')
+    .addBearerAuth({ type: 'http', scheme: 'bearer', description: 'Access to one fictional role in one historical replay.' }, 'replayRole').build());
   fastify.get('/api/v1/openapi.json', async () => document);
   await app.init();
   await fastify.ready();

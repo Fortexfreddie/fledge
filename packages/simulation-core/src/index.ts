@@ -1,7 +1,7 @@
 import Decimal from 'decimal.js';
 import {
-  decimalString, positiveDecimal, rulesSchema, snapshotSchema, tradeCommandSchema,
-  type InstrumentId, type ReferenceSnapshot, type Rules, type SnapshotSet, type TradeCommand
+  decimalString, historicalReplaySnapshotSchema, positiveDecimal, rulesSchema, snapshotSchema, tradeCommandSchema,
+  type InstrumentId, type Rules, type SimulationSnapshot, type SnapshotSet, type TradeCommand
 } from '@fledge/contracts';
 
 export class SimulationError extends Error {
@@ -10,7 +10,7 @@ export class SimulationError extends Error {
 
 export interface NumericPolicy {
   version: string;
-  scope: 'test-only-fixture' | 'approved-live';
+  scope: 'test-only-fixture' | 'approved-live' | 'historical-replay';
   usdScale: number;
   priceScale: number;
   percentScale: number;
@@ -62,15 +62,22 @@ export function validateRules(rules: Rules, policy: NumericPolicy): Rules {
   }
   return parsed;
 }
-export function snapshotEligibility(snapshot: ReferenceSnapshot | undefined, nowMs: number, policy: ExecutionPolicy): string | null {
-  if (!snapshot || !snapshotSchema.safeParse(snapshot).success) return 'PRICE_UNAVAILABLE';
+export function snapshotEligibility(snapshot: SimulationSnapshot | undefined, nowMs: number, policy: ExecutionPolicy): string | null {
+  if (!snapshot) return 'PRICE_UNAVAILABLE';
+  const replay = snapshot.sourceKind === 'historical-replay';
+  if (replay !== (policy.numeric.scope === 'historical-replay')) return 'SOURCE_NOT_VALIDATED';
+  const schema = replay ? historicalReplaySnapshotSchema : snapshotSchema;
+  if (!schema.safeParse(snapshot).success) return 'PRICE_UNAVAILABLE';
   const D = arithmetic(policy.numeric);
   if (new D(snapshot.decimalPrice).gt(policy.numeric.maxPrice) || new D(snapshot.decimalPrice).decimalPlaces() > policy.numeric.priceScale) return 'PRICE_UNAVAILABLE';
-  if (snapshot.validationStatus !== policy.numeric.scope || snapshot.policyVersion !== policy.freshness.version) {
-    // approved-live uses the distinct registry status 'validated'.
-    if (!(policy.numeric.scope === 'approved-live' && snapshot.validationStatus === 'validated' && snapshot.policyVersion === policy.freshness.version)) return 'SOURCE_NOT_VALIDATED';
+  if (snapshot.policyVersion !== policy.freshness.version) return 'SOURCE_NOT_VALIDATED';
+  if (replay) {
+    // A replay is evaluated at its own completed candle's boundary. Capturing
+    // the historical source later does not turn the close into a live quote.
+    return Date.parse(snapshot.periodEnd) === nowMs ? null : 'PRICE_STALE';
   }
-  if (policy.numeric.scope === 'test-only-fixture' && snapshot.sourceKind !== 'fixture') return 'SOURCE_NOT_VALIDATED';
+  const expectedStatus = policy.numeric.scope === 'approved-live' ? 'validated' : 'test-only-fixture';
+  if (snapshot.validationStatus !== expectedStatus || (snapshot.sourceKind === 'fixture') !== (policy.numeric.scope === 'test-only-fixture')) return 'SOURCE_NOT_VALIDATED';
   const providerTime = snapshot.providerUpdatedAt ?? snapshot.lastTradeAt;
   if (!providerTime || !Number.isFinite(nowMs)) return 'PRICE_UNAVAILABLE';
   const providerAge = nowMs - Date.parse(providerTime);
@@ -78,7 +85,7 @@ export function snapshotEligibility(snapshot: ReferenceSnapshot | undefined, now
   if (providerAge < 0 || retrievalAge < 0 || providerAge > policy.freshness.maxProviderAgeMs || retrievalAge > policy.freshness.maxRetrievalAgeMs) return 'PRICE_STALE';
   return null;
 }
-export function requireSnapshot(snapshot: ReferenceSnapshot | undefined, nowMs: number, policy: ExecutionPolicy): ReferenceSnapshot {
+export function requireSnapshot<T extends SimulationSnapshot>(snapshot: T | undefined, nowMs: number, policy: ExecutionPolicy): T {
   const error = snapshotEligibility(snapshot, nowMs, policy);
   if (error || !snapshot) throw new SimulationError(error ?? 'PRICE_UNAVAILABLE', 'An eligible reference price is required.');
   return snapshot;
@@ -88,7 +95,7 @@ export type Valuation =
   | { status: 'complete'; cash: string; holdingsValue: string; totalValue: string; unrealizedPnlUsd: string; realizedPnlUsd: string; roundPnlUsd: string; returnPercent: string; holdings: { instrumentId: InstrumentId; valueUsd: string; allocationPercent: string }[] }
   | { status: 'incomplete'; cash: string; missingInstruments: InstrumentId[]; totalValue: null; roundPnlUsd: null; returnPercent: null };
 
-export function valuePortfolio(portfolio: Portfolio, snapshots: SnapshotSet, nowMs: number, policy: ExecutionPolicy): Valuation {
+export function valuePortfolio(portfolio: Portfolio, snapshots: SnapshotSet<SimulationSnapshot>, nowMs: number, policy: ExecutionPolicy): Valuation {
   const D = arithmetic(policy.numeric);
   const missing: InstrumentId[] = [];
   let holdingValue = new D(0), basis = new D(0), realized = new D(0);
@@ -129,7 +136,7 @@ export interface TradeCalculation {
   resultingAllocationPercent: string | null; rulesChecked: string[];
 }
 
-export function calculateTrade(portfolio: Portfolio, command: TradeCommand, accepted: ReferenceSnapshot, valuationSnapshots: SnapshotSet, rules: Rules, nowMs: number, policy: ExecutionPolicy): TradeCalculation {
+export function calculateTrade(portfolio: Portfolio, command: TradeCommand, accepted: SimulationSnapshot, valuationSnapshots: SnapshotSet<SimulationSnapshot>, rules: Rules, nowMs: number, policy: ExecutionPolicy): TradeCalculation {
   tradeCommandSchema.parse(command);
   validateRules(rules, policy.numeric);
   const amount = validateAmount(command.amountUsd, policy.numeric);

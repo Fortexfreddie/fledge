@@ -19,9 +19,23 @@ import { AuthLimiter } from './modules/auth/auth-limiter';
 import { PasswordHasher } from './modules/auth/passwords';
 import { RecoveryMailer } from './modules/auth/recovery-mailer';
 import { BrowserMutationGuard } from './modules/auth/security';
+import { ReplayController } from './modules/replay/replay.controller';
+import { ReplaySourceService } from './modules/replay/replay-source.service';
+import { ReplayStore } from './modules/replay/replay.store';
+import { FamilyController, ParentDashboardController } from './modules/family/family.controller';
+import { FamilyService } from './modules/family/family.service';
+import { GuidedLessonController } from './modules/family/guided-lesson.controller';
+import { GuidedLessonService } from './modules/family/guided-lesson.service';
 
 @Module({
-  controllers: [HealthController, MarketController, TradingController, AccountController, RoundsController, AuthController],
-  providers: [AppConfig, Database, IdentityVerifier, OwnerGuard, MarketService, Clock, TradingRuntime, TradingService, AccountsService, ActorLimiter, RoundsService, AuthService, AuthLimiter, PasswordHasher, RecoveryMailer, BrowserMutationGuard]
+  controllers: [
+    HealthController, MarketController, TradingController, AccountController, RoundsController, AuthController, ReplayController,
+    FamilyController, ParentDashboardController, GuidedLessonController
+  ],
+  providers: [
+    AppConfig, Database, IdentityVerifier, OwnerGuard, MarketService, Clock, TradingRuntime, TradingService, AccountsService,
+    ActorLimiter, RoundsService, AuthService, AuthLimiter, PasswordHasher, RecoveryMailer, BrowserMutationGuard, ReplayStore,
+    ReplaySourceService, FamilyService, GuidedLessonService
+  ]
 })
 export class AppModule {}

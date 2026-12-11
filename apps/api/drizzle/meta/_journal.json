@@ -22,6 +22,20 @@
       "when": 1796589845108,
       "tag": "0002_local_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796962205488,
+      "tag": "0003_fictional_replay",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796966245094,
+      "tag": "0004_account_families",
+      "breakpoints": true
     }
   ]
 }

@@ -76,9 +76,48 @@ describe('Fastify public foundation and deny-by-default private HTTP', () => {
     expect(document.paths['/api/v1/rounds'].post.security).toBeDefined();
     expect(document.paths['/api/v1/rounds'].post.security).toEqual([{ session: [] }]);
     expect(document.components.securitySchemes.session).toMatchObject({ type: 'apiKey', in: 'cookie', name: 'fledge_session' });
+    for (const [path, method] of [
+      ['/api/v1/parent/dashboard', 'get'], ['/api/v1/family', 'get'], ['/api/v1/family/invitations', 'post'],
+      ['/api/v1/family/invitations/preview', 'post'], ['/api/v1/family/invitations/accept', 'post'],
+      ['/api/v1/family/invitations/{id}/cancel', 'post'], ['/api/v1/family/links/{id}/unlink', 'post'],
+      ['/api/v1/family/links/{id}/lesson', 'get'], ['/api/v1/family/links/{id}/lesson/preview', 'get'],
+      ['/api/v1/family/links/{id}/lesson/actions', 'post'], ['/auth/me', 'patch']
+    ] as const) {
+      const endpoint = document.paths[path][method];
+      expect(endpoint.security).toEqual([{ session: [] }]);
+      expect(endpoint.responses[401].content['application/json'].schema.required).toEqual(['code', 'message', 'requestId']);
+    }
     for (const path of ['sign-up', 'sign-in', 'sign-out', 'forgot-password', 'reset-password']) {
       expect(document.paths[`/auth/${path}`].post.requestBody).toBeDefined();
-      expect(document.paths[`/api/v1/auth/${path}`].post.requestBody).toBeDefined();
+      const auth = document.paths[`/auth/${path}`].post;
+      const alias = document.paths[`/api/v1/auth/${path}`].post;
+      expect(alias.requestBody).toEqual(auth.requestBody);
+      expect(alias.responses).toEqual(auth.responses);
+      for (const status of [400, 403, 413, 415, 429, 500, 503]) {
+        expect(auth.responses[status].content['application/json'].schema.required).toEqual(['code', 'message', 'requestId']);
+      }
+    }
+    const signup = document.paths['/auth/sign-up'].post.responses;
+    const state = signup[201].content['application/json'].schema;
+    expect(state).toMatchObject({ required: ['contractVersion', 'accountId', 'activeRoundId', 'role'], additionalProperties: false });
+    expect(state.properties.role.enum).toEqual(['teen', 'parent']);
+    const signupBody = document.paths['/auth/sign-up'].post.requestBody.content['application/json'].schema;
+    expect(signupBody.required).toEqual(['email', 'password']);
+    expect(signupBody.properties.role).toMatchObject({ enum: ['teen', 'parent'], default: 'teen' });
+    const signInBody = document.paths['/auth/sign-in'].post.requestBody.content['application/json'].schema;
+    expect(signInBody.additionalProperties).toBe(false);
+    expect(signInBody.properties.role).toBeUndefined();
+    expect(signup[201].headers['Set-Cookie']).toBeDefined();
+    expect(signup[409].description).toContain('ACCOUNT_UNAVAILABLE');
+    expect(document.paths['/auth/sign-in'].post.responses[200].content['application/json'].schema).toEqual(state);
+    expect(document.paths['/auth/sign-in'].post.responses[401].description).toContain('INVALID_CREDENTIALS');
+    expect(document.paths['/auth/me'].get.responses[200].content['application/json'].schema).toEqual(state);
+    expect(document.paths['/auth/me'].get.responses[401].description).toContain('AUTH_REQUIRED');
+    expect(document.paths['/auth/forgot-password'].post.responses[202].content['application/json'].schema.required).toEqual(['message']);
+    for (const path of ['sign-out', 'reset-password']) {
+      const success = document.paths[`/auth/${path}`].post.responses[204];
+      expect(success.content).toBeUndefined();
+      expect(success.headers['Set-Cookie']).toBeDefined();
     }
     expect(document.components.securitySchemes.bearer).toBeUndefined();
     expect(document.paths['/api/v1/rounds/{roundId}/trade-previews'].post.requestBody).toBeDefined();

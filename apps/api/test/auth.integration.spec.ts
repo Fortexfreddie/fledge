@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { AppModule } from '../src/app.module';
 import { configureApp, createAdapter } from '../src/bootstrap';
+import { AccountsService } from '../src/platform/accounts.service';
 import { AppConfig, parseConfig } from '../src/platform/config';
 import { Database } from '../src/platform/database';
 import { accountCredentials, accounts, authSessions, learnerStates, passwordResets, rounds } from '../src/platform/schema';
@@ -88,8 +89,8 @@ describe('real PostgreSQL + Fastify + local passwords and cookie sessions', () =
     expect(JSON.stringify(sessions)).not.toContain(rawToken);
     expect(await pg.db.select().from(learnerStates).where(eq(learnerStates.accountId, accountId))).toHaveLength(1);
     const response = await inject({ url: '/auth/me', headers });
-    expect(response.json()).toEqual({ contractVersion: '1', accountId, activeRoundId: null });
-    expect(response.body).not.toMatch(/email|password|token|issuer|subject|role/);
+    expect(response.json()).toEqual({ contractVersion: '1', accountId, activeRoundId: null, role: 'teen' });
+    expect(response.body).not.toMatch(/email|password|token|issuer|subject/);
   });
   test('concurrent case-insensitive duplicate sign-ups create only one account and roll back the losing account', async () => {
     const before = (await pg.db.select().from(accounts)).length;
@@ -100,13 +101,46 @@ describe('real PostgreSQL + Fastify + local passwords and cookie sessions', () =
     expect(await pg.db.select().from(accountCredentials).where(eq(accountCredentials.email, address))).toHaveLength(1);
     expect(responses.find((r) => r.statusCode === 409)!.body).not.toContain(address);
   });
+  test.each(['sign-up', 'sign-in'] as const)('%s rolls back on an account-state read failure and can be retried', async (operation) => {
+    const activeRoundId = await createRound();
+    const original = { contractVersion: '1', accountId, activeRoundId, role: 'teen' };
+    const credentials = { email: operation === 'sign-up' ? `retry-${randomUUID()}@example.invalid` : email, password };
+    const counts = () => Promise.all([
+      pg.db.$count(accounts), pg.db.$count(accountCredentials), pg.db.$count(learnerStates), pg.db.$count(authSessions)
+    ]);
+    const before = await counts();
+    const projection = jest.spyOn(app.get(AccountsService), 'ownState').mockRejectedValueOnce(new Error('Injected state read failure'));
+    try {
+      const failed = await post(`/auth/${operation}`, credentials);
+      expect(failed.statusCode).toBe(500);
+      expect(failed.headers['set-cookie']).toBeUndefined();
+      expect(projection).toHaveBeenCalledTimes(1);
+    } finally { projection.mockRestore(); }
+    expect(await counts()).toEqual(before);
+    const retained = await inject({ url: '/auth/me', headers });
+    expect(retained.statusCode).toBe(200);
+    expect(retained.json()).toEqual(original);
+
+    const retried = await post(`/auth/${operation}`, credentials);
+    expect(retried.statusCode).toBe(operation === 'sign-up' ? 201 : 200);
+    if (operation === 'sign-up') {
+      expect(retried.json()).toEqual({ contractVersion: '1', accountId: expect.any(String), activeRoundId: null, role: 'teen' });
+      expect(retried.json().accountId).not.toBe(accountId);
+    } else {
+      expect(retried.json()).toEqual(original);
+    }
+    const restored = await inject({ url: '/auth/me', headers: { cookie: cookieOf(retried) } });
+    expect(restored.statusCode).toBe(200);
+    expect(restored.json()).toEqual(retried.json());
+    expect((await inject({ url: '/auth/me', headers })).statusCode).toBe(401);
+  });
   test('sign-in normalizes email, rotates the presented session and never returns a token in JSON', async () => {
     const oldCookie = headers.cookie;
     const response = await post('/api/v1/auth/sign-in', { email: ` ${email.toUpperCase()} `, password });
     expect(response.statusCode).toBe(200); expect(cookieOf(response)).not.toBe(oldCookie);
     expect(String(response.headers['set-cookie'])).toMatch(/HttpOnly/);
     expect(String(response.headers['set-cookie'])).toMatch(/SameSite=Lax/);
-    expect(response.json()).toEqual({ contractVersion: '1', accountId, activeRoundId: null });
+    expect(response.json()).toEqual({ contractVersion: '1', accountId, activeRoundId: null, role: 'teen' });
     expect((await inject({ url: '/auth/me', headers: { cookie: oldCookie } })).statusCode).toBe(401);
     expect((await inject({ url: '/auth/me', headers: { cookie: cookieOf(response) } }, gatedApp)).statusCode).toBe(200);
   });
@@ -148,7 +182,7 @@ describe('real PostgreSQL + Fastify + local passwords and cookie sessions', () =
       { url: '/auth/me', headers: { cookie: `fledge_session=${newToken()}` } }
     ]) expect((await inject(candidate)).statusCode).toBe(401);
   });
-  test('strict auth bodies reject weak/oversized passwords and caller-supplied roles', async () => {
+  test('strict auth bodies reject weak or oversized passwords and unsupported roles', async () => {
     for (const payload of [
       { email, password: 'short' }, { email, password: 'x'.repeat(129) },
       { email, password, role: 'guardian' }, { email: 'not-an-email', password }

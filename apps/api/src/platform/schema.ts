@@ -1,15 +1,20 @@
 import { sql } from 'drizzle-orm';
 import { bigserial, boolean, check, foreignKey, index, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
-import type { PrivateBuyContent, ReferenceSnapshot, Rules, TradeCommand } from '@fledge/contracts';
+import type { AccountRole, PrivateBuyContent, ReferenceSnapshot, Rules, TradeCommand } from '@fledge/contracts';
 import type { TradeCalculation, Valuation } from '@fledge/simulation-core';
+import type { ReplayState } from '../modules/replay/replay-workflow';
 
 const time = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
 export const accounts = pgTable('accounts', {
   // Nullable legacy identity columns preserve existing ownership during upgrade.
   // They are never used to authenticate or automatically link local accounts.
-  id: uuid('id').primaryKey(), issuer: text('issuer'), subject: text('subject'), createdAt: time('created_at').notNull()
-}, (t) => [unique('account_external_identity').on(t.issuer, t.subject)]);
+  id: uuid('id').primaryKey(), issuer: text('issuer'), subject: text('subject'), createdAt: time('created_at').notNull(),
+  role: text('role').$type<AccountRole>().notNull().default('teen')
+}, (t) => [
+  unique('account_external_identity').on(t.issuer, t.subject),
+  check('account_onboarding_role', sql`${t.role} IN ('teen', 'parent')`)
+]);
 
 export const accountCredentials = pgTable('account_credentials', {
   accountId: uuid('account_id').primaryKey().references(() => accounts.id, { onDelete: 'cascade' }),
@@ -39,10 +44,69 @@ export const authRateLimits = pgTable('auth_rate_limits', {
   bucket: text('bucket').primaryKey(), attempts: integer('attempts').notNull(), resetsAt: time('resets_at').notNull()
 }, (t) => [index('auth_limit_expiry_idx').on(t.resetsAt), check('auth_limit_positive', sql`${t.attempts} > 0`)]);
 
+export const replaySessions = pgTable('replay_sessions', {
+  id: uuid('id').primaryKey(),
+  learnerTokenHash: text('learner_token_hash').notNull(),
+  guardianTokenHash: text('guardian_token_hash').notNull(),
+  version: integer('version').notNull().default(0),
+  state: jsonb('state').$type<ReplayState>().notNull(),
+  lastCommandRole: text('last_command_role', { enum: ['learner', 'guardian'] }),
+  lastCommandDigest: text('last_command_digest'),
+  createdAt: time('created_at').notNull(),
+  expiresAt: time('expires_at').notNull()
+}, (t) => [
+  index('replay_expiry_idx').on(t.expiresAt),
+  check('replay_valid_tokens', sql`${t.learnerTokenHash} ~ '^[a-f0-9]{64}$' AND ${t.guardianTokenHash} ~ '^[a-f0-9]{64}$' AND ${t.learnerTokenHash} <> ${t.guardianTokenHash}`),
+  check('replay_time_order', sql`${t.expiresAt} > ${t.createdAt}`),
+  check('replay_last_command', sql`
+    (${t.version} = 0 AND ${t.lastCommandRole} IS NULL AND ${t.lastCommandDigest} IS NULL) OR
+    (${t.version} > 0 AND ${t.lastCommandRole} IS NOT NULL AND ${t.lastCommandRole} IN ('learner', 'guardian') AND ${t.lastCommandDigest} IS NOT NULL)
+  `)
+]);
+
 export const learnerStates = pgTable('learner_states', {
   accountId: uuid('account_id').primaryKey().references(() => accounts.id),
   activeRoundId: uuid('active_round_id').references((): AnyPgColumn => rounds.id), version: integer('version').notNull().default(0)
 });
+
+export const familyInvitations = pgTable('family_invitations', {
+  id: uuid('id').primaryKey(),
+  guardianId: uuid('guardian_id').notNull().references(() => accounts.id),
+  tokenHash: text('token_hash').notNull().unique(),
+  limitPercent: numeric('limit_percent').notNull(),
+  createdAt: time('created_at').notNull(), expiresAt: time('expires_at').notNull(),
+  cancelledAt: time('cancelled_at'), acceptedAt: time('accepted_at')
+}, (t) => [
+  index('family_invitation_guardian_idx').on(t.guardianId, t.expiresAt),
+  check('family_invitation_token', sql`${t.tokenHash} ~ '^[a-f0-9]{64}$'`),
+  check('family_invitation_limit', sql`${t.limitPercent} BETWEEN 1 AND 100 AND ${t.limitPercent} = trunc(${t.limitPercent})`),
+  check('family_invitation_lifetime', sql`${t.createdAt} < ${t.expiresAt} AND (${t.acceptedAt} IS NULL OR (${t.acceptedAt} >= ${t.createdAt} AND ${t.acceptedAt} < ${t.expiresAt}))`),
+  check('family_invitation_terminal', sql`${t.acceptedAt} IS NULL OR ${t.cancelledAt} IS NULL`)
+]);
+
+export const familyLinks = pgTable('family_links', {
+  id: uuid('id').primaryKey(),
+  invitationId: uuid('invitation_id').notNull().unique().references(() => familyInvitations.id),
+  guardianId: uuid('guardian_id').notNull().references(() => accounts.id),
+  learnerId: uuid('learner_id').notNull().references(() => learnerStates.accountId),
+  limitPercent: numeric('limit_percent').notNull(),
+  createdAt: time('created_at').notNull(), endedAt: time('ended_at'),
+  lessonState: jsonb('lesson_state').$type<ReplayState>().notNull().default({ request: null, outcome: null, privateContent: null }),
+  lessonVersion: integer('lesson_version').notNull().default(0),
+  lessonLastCommandRole: text('lesson_last_command_role', { enum: ['learner', 'guardian'] }),
+  lessonLastCommandDigest: text('lesson_last_command_digest')
+}, (t) => [
+  uniqueIndex('family_one_active_guardian').on(t.learnerId).where(sql`${t.endedAt} IS NULL`),
+  index('family_link_learner_idx').on(t.learnerId, t.createdAt),
+  index('family_link_guardian_idx').on(t.guardianId, t.createdAt).where(sql`${t.endedAt} IS NULL`),
+  check('family_different_people', sql`${t.guardianId} <> ${t.learnerId}`),
+  check('family_link_limit', sql`${t.limitPercent} BETWEEN 1 AND 100 AND ${t.limitPercent} = trunc(${t.limitPercent})`),
+  check('family_link_lifetime', sql`${t.endedAt} IS NULL OR ${t.endedAt} >= ${t.createdAt}`),
+  check('family_lesson_version', sql`${t.lessonVersion} >= 0`),
+  check('family_lesson_last_command', sql`(${t.lessonLastCommandRole} IS NULL) = (${t.lessonLastCommandDigest} IS NULL)
+    AND (${t.lessonLastCommandRole} IS NULL OR ${t.lessonLastCommandRole} IN ('learner', 'guardian'))
+    AND (${t.lessonLastCommandDigest} IS NULL OR ${t.lessonLastCommandDigest} ~ '^[a-f0-9]{64}$')`)
+]);
 
 export const rounds = pgTable('rounds', {
   id: uuid('id').primaryKey(), ownerId: uuid('owner_id').notNull().references(() => learnerStates.accountId),

@@ -1,6 +1,6 @@
 import Decimal from 'decimal.js';
 import { averageCost, calculateTrade, noRules, shouldLatchPause, snapshotEligibility, validateAmount, valuePortfolio, type Portfolio } from '../src';
-import type { ReferenceSnapshot, Rules, SnapshotSet, TradeCommand } from '@fledge/contracts';
+import { historicalReplaySnapshotSchema, snapshotSchema, type HistoricalReplaySnapshot, type ReferenceSnapshot, type Rules, type SnapshotSet, type TradeCommand } from '@fledge/contracts';
 import { TEST_ONLY_FIXTURE_POLICY as policy } from './fixture-policy';
 import { fixtureSnapshot, FIXTURE_NOW as now, trade } from './fixtures';
 
@@ -11,6 +11,41 @@ function fill(p: Portfolio, command: TradeCommand, snapshot: ReferenceSnapshot, 
   const result = calculateTrade(p, command, snapshot, data, rules, now, policy);
   return { result, portfolio: { ...p, cash: result.resultingCash, positions: [...p.positions.filter((v) => v.instrumentId !== snapshot.instrumentId), result.position] } };
 }
+
+describe('recorded candle policy isolation', () => {
+  const replayPolicy = { ...policy, numeric: { ...policy.numeric, scope: 'historical-replay' as const } };
+  const livePolicy = { ...policy, numeric: { ...policy.numeric, scope: 'approved-live' as const } };
+  const { retrievedAt: captured, ...base } = fixtureSnapshot('raydium');
+  const recorded: HistoricalReplaySnapshot = {
+    ...base, sourceKind: 'historical-replay', network: 'solana', mint: 'test-mint', pool: 'test-pool',
+    periodStart: '2026-12-05T00:00:00.000Z', periodEnd: '2026-12-06T00:00:00.000Z',
+    retrievedOn: captured.slice(0, 10), providerUpdatedAt: null, lastTradeAt: null,
+    validationStatus: 'historical-replay', freshnessStatus: 'completed-candle'
+  };
+  const closed = Date.parse(recorded.periodEnd);
+
+  test('prices the completed interval at its close, independently of live freshness windows', () => {
+    expect(historicalReplaySnapshotSchema.safeParse(recorded).success).toBe(true);
+    expect(snapshotEligibility(recorded, closed, replayPolicy)).toBeNull();
+    expect(snapshotEligibility(recorded, closed - 1, replayPolicy)).toBe('PRICE_STALE');
+    expect(snapshotEligibility(recorded, closed + 1, replayPolicy)).toBe('PRICE_STALE');
+    expect(historicalReplaySnapshotSchema.safeParse({ ...recorded, periodStart: recorded.periodEnd }).success).toBe(false);
+    expect(historicalReplaySnapshotSchema.safeParse({ ...recorded, retrievedOn: '2026-12-05' }).success).toBe(false);
+    expect(snapshotEligibility({ ...recorded, policyVersion: 'another-policy' }, closed, replayPolicy)).toBe('SOURCE_NOT_VALIDATED');
+  });
+
+  test('rejects replay in both live and fixture modes and vice versa', () => {
+    const fixture = fixtureSnapshot('raydium');
+    const live: ReferenceSnapshot = { ...fixture, sourceKind: 'solana-token', validationStatus: 'validated', freshnessStatus: 'not-evaluated' };
+    expect(snapshotSchema.safeParse(recorded).success).toBe(false);
+    expect(snapshotEligibility(recorded, closed, livePolicy)).toBe('SOURCE_NOT_VALIDATED');
+    expect(snapshotEligibility(recorded, closed, policy)).toBe('SOURCE_NOT_VALIDATED');
+    expect(snapshotEligibility(live, now, replayPolicy)).toBe('SOURCE_NOT_VALIDATED');
+    expect(snapshotEligibility(fixture, now, replayPolicy)).toBe('SOURCE_NOT_VALIDATED');
+    expect(snapshotEligibility(fixture, now, policy)).toBeNull();
+    expect(snapshotEligibility(live, now, livePolicy)).toBeNull();
+  });
+});
 
 describe('test-only fixture accounting (OPEN-03/05 remain unresolved)', () => {
   test.each(['0', '0.00', '-1', 'NaN', 'Infinity', '1e2', '01', ' 1', '1.001', '1000000.01', '9'.repeat(1000)])('rejects amount %s before arithmetic', (amount) => {

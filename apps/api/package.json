@@ -8,7 +8,8 @@
     "start": "node dist/main.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "ts-node --project tsconfig.tools.json scripts/migrate.ts",
-    "market:probe": "ts-node --project tsconfig.tools.json scripts/market-probe.ts"
+    "market:probe": "ts-node --project tsconfig.tools.json scripts/market-probe.ts",
+    "replay:verify": "ts-node --project tsconfig.tools.json scripts/verify-replay.ts"
   },
   "dependencies": {
     "@fastify/cookie": "11.1.5",

@@ -10,6 +10,13 @@ export const instrumentId = z.enum(['tesla-xstock', 'nvidia-xstock', 'apple-xsto
 export type InstrumentId = z.infer<typeof instrumentId>;
 export const opaqueId = z.uuid();
 export const instant = z.iso.datetime({ offset: true });
+export const accountRoleSchema = z.enum(['teen', 'parent']);
+export type AccountRole = z.infer<typeof accountRoleSchema>;
+export const changeAccountRoleSchema = z.strictObject({ role: accountRoleSchema });
+export const accountStateSchema = z.strictObject({
+  contractVersion: z.literal(CONTRACT_VERSION), accountId: opaqueId, activeRoundId: opaqueId.nullable(), role: accountRoleSchema
+});
+export type AccountState = z.infer<typeof accountStateSchema>;
 
 export const rulesSchema = z.strictObject({
   allowlist: z.array(instrumentId).max(8).refine((v) => new Set(v).size === v.length).nullable(),
@@ -85,7 +92,28 @@ export const snapshotSchema = z.strictObject({
   policyVersion: z.string().min(1).max(100)
 });
 export type ReferenceSnapshot = z.infer<typeof snapshotSchema>;
-export type SnapshotSet = Partial<Record<InstrumentId, ReferenceSnapshot>>;
+
+// A recorded candle supplies a completed interval. It need not identify the
+// last trade's precise time or the instant when the provider was queried.
+export const historicalReplaySnapshotSchema = snapshotSchema.omit({ retrievedAt: true }).extend({
+  sourceKind: z.literal('historical-replay'),
+  network: z.string().min(1).max(30),
+  mint: z.string().min(1).max(64),
+  pool: z.string().min(1).max(100),
+  providerUpdatedAt: z.null(),
+  lastTradeAt: z.null(),
+  periodStart: instant,
+  periodEnd: instant,
+  retrievedOn: z.iso.date(),
+  validationStatus: z.literal('historical-replay'),
+  freshnessStatus: z.literal('completed-candle')
+}).refine((snapshot) => {
+  const end = Date.parse(snapshot.periodEnd);
+  return Date.parse(snapshot.periodStart) < end && new Date(end).toISOString().slice(0, 10) <= snapshot.retrievedOn;
+}, 'The recorded candle must have ended by its retrieval date.');
+export type HistoricalReplaySnapshot = z.infer<typeof historicalReplaySnapshotSchema>;
+export type SimulationSnapshot = ReferenceSnapshot | HistoricalReplaySnapshot;
+export type SnapshotSet<T extends SimulationSnapshot = ReferenceSnapshot> = Partial<Record<InstrumentId, T>>;
 
 // Deliberately separate from learner-owned private content. Strict response
 // schemas fail if a private field accidentally enters a financial projection.

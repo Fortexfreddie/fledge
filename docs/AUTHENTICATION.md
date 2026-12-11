@@ -2,22 +2,57 @@
 
 Decision approved December 6, 2026: replace Supabase with NestJS email/password authentication and PostgreSQL-backed HttpOnly cookie sessions. No Supabase SDK, JWT/JWKS verification, frontend token storage, or external identity provisioning is required. Local PostgreSQL and pgAdmin remain unchanged.
 
+## Teen and parent registration
+
+Both people use `POST /auth/sign-up` with email and password and can choose `role: "teen"` or `role: "parent"`. Each gets their own account ID and session cookie. Omitting the role selects the teen starting view, including for accounts created before family onboarding. Sign-in takes email and password. Its response and `GET /auth/me` return the saved role so the frontend can route a parent directly to their dashboard. An account can change its starting view with `PATCH /auth/me`.
+
+The parent creates an invitation and the signed-in teen reviews the proposed allocation limit and sharing terms before accepting. The accepted link gives the parent access to this learner’s guided RAY lesson through `GET /api/v1/parent/dashboard`. The teen controls paper buys. The public presenter demo also supports trying the lesson with two temporary role tokens. [Signed-in family endpoints](FAMILY_API.md) · [Presenter replay](REPLAY_API.md)
+
 ## API contract
 
 All routes below also exist under `/api/v1/auth`. Authentication bodies are strict JSON; they do not use the trading contract's `contractVersion` field.
 
 | Method/path | Body | Success |
 | --- | --- | --- |
-| `POST /auth/sign-up` | `{ email, password }` | 201, account/selected-round state + session cookie |
+| `POST /auth/sign-up` | `{ email, password, role? }` | 201, account state including the saved role and a session cookie |
 | `POST /auth/sign-in` | `{ email, password }` | 200, same state + a fresh session cookie |
 | `POST /auth/sign-out` | `{}` | 204, revoke current session and clear cookie; idempotent |
-| `GET /auth/me` | None | 200, `{ contractVersion: "1", accountId, activeRoundId }` |
+| `GET /auth/me` | None | 200, `{ contractVersion: "1", accountId, activeRoundId, role }` |
+| `PATCH /auth/me` | `{ role: "parent" }` or `{ role: "teen" }` | 200, account state with the new starting view |
 | `POST /auth/forgot-password` | `{ email }` | 202, identical generic message for known/unknown addresses |
 | `POST /auth/reset-password` | `{ token, password }` | 204, consume link, change password, revoke all sessions; sign in again |
 
-Use `credentials: 'include'` and `Content-Type: application/json` for frontend mutations. Browsers supply Origin; CLI clients must explicitly supply an allowed Origin too. No bearer/query/owner/role header authenticates a user. Responses never include passwords, password hashes, raw session tokens, recovery tokens, email/profile metadata or guardian authority. The session token is delivered only in Set-Cookie.
+Use `credentials: 'include'` on account requests and `Content-Type: application/json` for mutations. Browsers supply Origin. CLI clients must explicitly supply an allowed Origin too. The account state contains only the four fields shown above. The session token is delivered in Set-Cookie. Family invite previews disclose the inviter’s email, and acceptance also shares the learner’s email with that parent.
 
 Email is trimmed and lowercased, with a unique database constraint; no provider-specific dot/plus alias rewriting. Sign-up/reset passwords require at least 15 Unicode code points and at most 128 UTF-16 code units; no trimming, truncation or composition rules. Sign-in accepts 1–128 code units so wrong passwords receive a generic auth error. Extra fields are rejected.
+
+Signup and sign-in commit the session change and the returned account state in one transaction. If that transaction fails, the request creates no session and preserves any previously valid cookie. For a two-person UI demo, use separate browser profiles. Signing in as someone else in the same profile rotates the presented cookie.
+
+### Failure responses
+
+Read `code` in the JSON response and keep `requestId` for troubleshooting. The same ID is in the `x-request-id` header. A typical failed sign-in returns HTTP 401 with this body.
+
+```json
+{
+  "code": "INVALID_CREDENTIALS",
+  "message": "Email or password is incorrect.",
+  "requestId": "3b848722-bd5c-4167-ad95-be06ac97b15d"
+}
+```
+
+| HTTP | Code | When it occurs |
+| --- | --- | --- |
+| 400 | `VALIDATION_ERROR`, `INVALID_REQUEST` | Invalid email, weak registration password, unsupported signup role, extra fields, or malformed JSON. A sign-in body must contain just email and password. |
+| 400 | `INVALID_RESET_TOKEN` | A well-formed reset token is unknown, expired or already used. |
+| 401 | `INVALID_CREDENTIALS`, `AUTH_REQUIRED` | Wrong sign-in credentials, an invalid cookie format, or a protected account read without a valid session. |
+| 403 | `CSRF_REJECTED`, `ORIGIN_NOT_ALLOWED` | A mutation is missing its allowed origin, the browser identifies it as cross-site, or the origin is outside the allowlist. |
+| 409 | `ACCOUNT_UNAVAILABLE` | The normalized signup email is already registered. |
+| 413 / 415 | `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` | The body exceeds 32 KiB, or the mutation uses an unsupported content type. |
+| 429 | `RATE_LIMITED` | An authentication or general request limit was reached. |
+| 500 | `INTERNAL_ERROR` | An unexpected backend failure. Use the request ID when reporting it. |
+| 503 | `AUTH_RECOVERY_UNAVAILABLE`, `DATABASE_UNAVAILABLE`, `AUTH_CAPACITY` | Recovery mail is unconfigured or busy, persistence is unavailable, or authentication capacity is exhausted. |
+
+Sign-out and a successful reset return HTTP 204 with an empty body. Parse JSON only when there is a body. A reset revokes sessions belonging to the reset account. Other accounts keep their sessions.
 
 ## Security boundary
 
@@ -49,6 +84,8 @@ Old external-identity accounts have no local password/email credential. They can
 `node scripts/update-auth-env.cjs` explicitly removes obsolete `SUPABASE_*` settings and their known obsolete comments, adds missing auth settings, and preserves unrelated lines/credential values and existing auth overrides. It processes the private file internally, without printing it. It is idempotent and was run with permission; `.env` stays Git-ignored. `.env.example` contains only blank credentials and intentionally public local database defaults.
 
 ## Evidence and remaining release work
+
+`pnpm test:e2e` starts the API on a loopback TCP port with isolated PostgreSQL schemas. Independent teen and parent clients register, restore their sessions, and use their cookies to invite, review terms, accept and complete a shared paper decision. The suite checks rejected actions, private-note visibility, sibling isolation and loss of guardian access after unlinking. Additional cases cover invalid credentials, recovery, session revocation and the public presenter replay. The recovery test captures reset emails in memory. [Signed-in family scenarios](../apps/api/test/family.e2e.integration.spec.ts) · [Account, recovery and presenter scenarios](../apps/api/test/personas.e2e.integration.spec.ts)
 
 Tests use fictional addresses/passwords and mocked mail delivery; no real provider/key inspection is needed. Real PostgreSQL integration covers sign-up uniqueness/rollback, cookie restoration across instances, owner isolation, expiry/rotation/sign-out, CSRF, strict bodies, recovery hash storage/expiry/single use, concurrent resets, post-lock expiry, stale-password sign-in versus reset and shared auth rate limits. Existing migration/accounting/lifecycle tests remain enabled.
 

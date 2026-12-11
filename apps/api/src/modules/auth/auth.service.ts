@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { and, eq, gt, lt } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
+import type { AccountRole } from '@fledge/contracts';
 import { Clock } from '../trading/runtime';
 import { AppConfig } from '../../platform/config';
+import { AccountsService } from '../../platform/accounts.service';
 import { Database, type Transaction } from '../../platform/database';
 import { ApiError } from '../../platform/errors';
 import { accountCredentials, accounts, authSessions, learnerStates, passwordResets } from '../../platform/schema';
@@ -15,13 +17,13 @@ const invalidReset = () => new ApiError(400, 'INVALID_RESET_TOKEN', 'The passwor
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly database: Database, private readonly passwords: PasswordHasher, private readonly config: AppConfig, private readonly clock: Clock, private readonly mailer: RecoveryMailer) {}
+  constructor(private readonly database: Database, private readonly passwords: PasswordHasher, private readonly config: AppConfig, private readonly clock: Clock, private readonly mailer: RecoveryMailer, private readonly accounts: AccountsService) {}
 
-  async signUp(email: string, password: string, previousToken?: string) {
+  async signUp(email: string, password: string, previousToken?: string, role: AccountRole = 'teen') {
     const passwordHash = await this.passwords.hash(password), id = randomUUID();
     return this.database.requireDb().transaction(async (tx) => {
       const now = this.clock.now();
-      await tx.insert(accounts).values({ id, createdAt: now });
+      await tx.insert(accounts).values({ id, createdAt: now, role });
       const [credential] = await tx.insert(accountCredentials).values({ accountId: id, email, passwordHash, createdAt: now, updatedAt: now }).onConflictDoNothing({ target: accountCredentials.email }).returning({ accountId: accountCredentials.accountId });
       // Throwing rolls back the account as well; no orphan accounts on conflicts.
       if (!credential) throw new ApiError(409, 'ACCOUNT_UNAVAILABLE', 'An account could not be created with these details.');
@@ -48,7 +50,8 @@ export class AuthService {
     await tx.delete(authSessions).where(lt(authSessions.expiresAt, now));
     if (previousToken) await tx.delete(authSessions).where(eq(authSessions.tokenHash, hashToken(previousToken)));
     await tx.insert(authSessions).values({ tokenHash: hashToken(token), accountId, createdAt: now, expiresAt: new Date(now.getTime() + this.config.value.AUTH_SESSION_TTL_SECONDS * 1000) });
-    return { accountId, token };
+    const state = await this.accounts.ownState(accountId, tx);
+    return { state, token };
   }
 
   async verifySession(token: string) {

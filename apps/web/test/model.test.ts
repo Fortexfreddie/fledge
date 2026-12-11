@@ -5,9 +5,11 @@ import { emptyLearning, filterAssets, formatUsd, loadLearning, parseLearning, sa
 
 describe('device learning storage', () => {
   const saved = {
-    version: 1 as const,
+    version: 2 as const,
     completedLessonIds: ['practice-money'],
-    reflections: [{ id: 'reflection-1', text: 'What does this asset represent?', createdAt: '2026-12-07T12:00:00.000Z' }]
+    completedAt: { 'practice-money': '2026-12-07T12:00:00.000Z' },
+    reflections: [{ id: 'reflection-1', text: 'What does this asset represent?', createdAt: '2026-12-07T12:00:00.000Z' }],
+    predictionsMade: 0
   };
 
   it('starts a guest with no invented progress or reflections', () => {
@@ -21,7 +23,7 @@ describe('device learning storage', () => {
   });
 
   it('rejects malformed JSON, unsupported versions, and unknown lesson IDs', () => {
-    for (const value of ['{bad', 'null', '[]', '{}', JSON.stringify({ ...saved, version: 2 }), JSON.stringify({ ...saved, completedLessonIds: ['invented'] })]) {
+    for (const value of ['{bad', 'null', '[]', '{}', JSON.stringify({ ...saved, version: 3 }), JSON.stringify({ ...saved, completedLessonIds: ['invented'] })]) {
       assert.throws(() => parseLearning(value));
     }
   });

@@ -7,7 +7,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
-    "test": "node --experimental-strip-types --test test/model.test.ts test/market.test.ts test/trading.test.ts",
+    "test": "node --experimental-strip-types --test test/model.test.ts test/market.test.ts test/trading.test.ts test/learning.test.ts",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {

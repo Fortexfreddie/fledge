@@ -139,6 +139,40 @@ export const lessons: Lesson[] = [
     ],
     correctAnswer: 'pause', explanation: 'Missing data is not a price of zero. Waiting for reliable information is part of making a considered decision.',
     reflection: 'What information would help you feel ready to evaluate an asset?', answerSectionId: 'price-and-risk-2', recap: 'Missing data is a reason to pause, not a price of zero.', starters: ['I noticed the price…', 'I still need to find out…', 'I wonder why…'], tryIt: { label: 'Explore an asset chart', path: '/explore' }
+  },
+  {
+    id: 'average-cost', title: 'One price from two buys', topic: 'Your portfolio', minutes: '3 min',
+    description: 'Average cost blends two buys into one fair comparison price. (Drafted by agent — needs human review.)',
+    sections: [
+      { id: 'average-cost-1', title: 'Two buys, two prices.', simpler: 'Buy the same asset twice at different prices, and you paid two different prices. Average cost blends them into one.', text: 'Suppose you practice-buy $10 of an asset at $100 per unit, then another $10 at $50 per unit. You paid two different prices for the same kind of unit.' },
+      { id: 'average-cost-2', title: 'The blend is weighted by units.', simpler: 'The cheaper buy got you more units, so it counts more in the average. That is the blend.', text: 'The first buy got 0.1 units; the second got 0.2 units. You hold 0.3 units for $20 in total, so the average cost is $20 divided by 0.3 — about $66.67 per unit.' },
+      { id: 'average-cost-3', title: 'Compare today with the blend.', simpler: 'Average cost is a ruler for “am I up or down since I bought?” — not a prediction.', text: 'If today’s price is above your average cost, the holding is worth more than you paid for it. Below it, less. That comparison is a description of the past, never a promise about tomorrow.' }
+    ],
+    question: 'You paid $20 in total and hold 0.3 units. What is the average cost per unit?',
+    answers: [
+      { id: '75', text: '$75.00 per unit.', whyNot: 'That would be the simple midpoint of $100 and $50 — but the cheaper buy gave you more units, so it weighs more. Use total paid divided by total units.' },
+      { id: 'blend', text: 'About $66.67 per unit.', whyNot: '' },
+      { id: '150', text: '$150.00 per unit.', whyNot: 'Averages blend prices; they never add them up. Total paid ($20) divided by total units (0.3) is the way.' }
+    ],
+    correctAnswer: 'blend', explanation: 'Average cost is total paid divided by total units held: $20 ÷ 0.3 ≈ $66.67. The cheaper buy counts more because it bought more units.',
+    reflection: 'What would average cost help you notice about a practice holding?', answerSectionId: 'average-cost-2', recap: 'Average cost = total paid ÷ total units.', starters: ['I noticed the cheaper buy…', 'I am still unsure about…', 'I wonder why…'], tryIt: { label: 'Try the “what if $10” card', path: '/' }
+  },
+  {
+    id: 'gains-and-losses', title: 'Gains, losses and what they mean', topic: 'Making a decision', minutes: '3 min',
+    description: 'Unrealised vs realised, in plain words. (Drafted by agent — needs human review.)',
+    sections: [
+      { id: 'gains-1', title: 'Still holding means “unrealised”.', simpler: 'If you still own it, the gain or loss is only on paper until you sell.', text: 'A gain you have not sold yet is unrealised: the price could move back before you ever sell. The same goes for an unrealised loss.' },
+      { id: 'gains-2', title: 'Selling settles the number.', simpler: 'When you sell, the difference between what you paid and what you got becomes real in your practice cash.', text: 'Selling turns the paper difference into settled practice cash. After a sale it is called realised, and it stays in your record even though the holding is gone.' },
+      { id: 'gains-3', title: 'A number is not a grade.', simpler: 'A loss is information, not a failing grade. The learning is in writing down what you noticed.', text: 'Prices fall for many reasons, and nobody — including experts — predicts them reliably. Fledge never rewards profit or punishes a loss; it rewards noticing and reasoning.' }
+    ],
+    question: 'You bought practice units and their price fell, but you have not sold. Your loss is…',
+    answers: [
+      { id: 'realised', text: 'Realised — it is settled.', whyNot: 'Realised means sold and settled. You still hold the units, so it is unrealised for now.' },
+      { id: 'unrealised', text: 'Unrealised — still on paper.', whyNot: '' },
+      { id: 'grade', text: 'A failing grade.', whyNot: 'Fledge does not grade money outcomes. Noticing what happened and why is the learning.' }
+    ],
+    correctAnswer: 'unrealised', explanation: 'Still holding means the change is unrealised — on paper. Selling is what settles it into realised practice cash.',
+    reflection: 'What would you want to understand before selling a practice holding?', answerSectionId: 'gains-1', recap: 'Unrealised = still holding. Realised = sold and settled.', starters: ['I noticed the price…', 'I am still unsure whether…', 'I wonder why…'], tryIt: { label: 'Try the “what if $10” card', path: '/' }
   }
 ];
 

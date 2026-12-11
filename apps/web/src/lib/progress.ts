@@ -1,5 +1,5 @@
-import { exampleHoldings } from './content';
-import type { LearningState } from './model';
+import { exampleHoldings } from './content.ts';
+import type { LearningState } from './model.ts';
 
 /**
  * Learning credit is earned by finishing a lesson or saving a reflection.
@@ -7,9 +7,13 @@ import type { LearningState } from './model';
  */
 export const xpPerLesson = 10;
 export const xpPerReflection = 5;
+export const xpPerPredictionFinish = 5;
+/** Prediction XP is capped so replaying cannot farm unlimited credit. */
+export const maxPredictionXpFinishes = 5;
 
 export function earnedXp(state: LearningState): number {
-  return state.completedLessonIds.length * xpPerLesson + state.reflections.length * xpPerReflection;
+  const predictionFinishes = Math.min(state.predictionsMade ?? 0, maxPredictionXpFinishes);
+  return state.completedLessonIds.length * xpPerLesson + state.reflections.length * xpPerReflection + predictionFinishes * xpPerPredictionFinish;
 }
 
 export const practiceTotal = '100.00';

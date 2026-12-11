@@ -40,3 +40,20 @@ export function trimDecimal(value: string): string {
   const trimmed = value.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
   return trimmed || '0';
 }
+
+/**
+ * amount * numerator / denominator, truncated to cents (display only).
+ * Returns a plain decimal string like "12.30".
+ */
+export function multiplyRatio(amountUsd: string, numeratorPrice: string, denominatorPrice: string): string | null {
+  const amount = toScaled(amountUsd);
+  const numerator = toScaled(numeratorPrice);
+  const denominator = toScaled(denominatorPrice);
+  if (!amount || !numerator || !denominator || denominator.int === 0n) return null;
+  const outScale = 2;
+  const top = amount.int * numerator.int * 10n ** BigInt(denominator.scale + outScale);
+  const bottom = denominator.int * 10n ** BigInt(amount.scale + numerator.scale);
+  const cents = top / bottom;
+  const digits = cents.toString().padStart(outScale + 1, '0');
+  return `${digits.slice(0, -outScale)}.${digits.slice(-outScale)}`;
+}

@@ -48,6 +48,15 @@ export function ReflectionForm({
     return () => window.removeEventListener('reflection:insert', onInsert);
   }, []);
 
+  useEffect(() => {
+    const onFocus = () => {
+      field.current?.scrollIntoView({ block: 'center', behavior: 'auto' });
+      field.current?.focus();
+    };
+    window.addEventListener('reflection:focus', onFocus);
+    return () => window.removeEventListener('reflection:focus', onFocus);
+  }, []);
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const issue = addReflection(text, instrumentId);

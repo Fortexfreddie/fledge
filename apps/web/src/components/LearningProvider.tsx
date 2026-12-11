@@ -6,6 +6,7 @@ interface LearningContextValue {
   state: LearningState;
   storageIssue: string;
   completeLesson: (lessonId: string) => boolean;
+  recordPrediction: () => boolean;
   addReflection: (text: string, instrumentId?: string) => string;
   deleteReflection: (reflectionId: string) => boolean;
 }
@@ -31,7 +32,15 @@ export function LearningProvider({ children }: { children: ReactNode }) {
   function completeLesson(lessonId: string): boolean {
     if (!lessons.some(lesson => lesson.id === lessonId)) return false;
     if (state.completedLessonIds.includes(lessonId)) return true;
-    return persist({ ...state, completedLessonIds: [...state.completedLessonIds, lessonId] });
+    return persist({
+      ...state,
+      completedLessonIds: [...state.completedLessonIds, lessonId],
+      completedAt: { ...state.completedAt, [lessonId]: new Date().toISOString() }
+    });
+  }
+
+  function recordPrediction(): boolean {
+    return persist({ ...state, predictionsMade: Math.min(10000, state.predictionsMade + 1) });
   }
 
   function addReflection(text: string, instrumentId?: string): string {
@@ -50,7 +59,7 @@ export function LearningProvider({ children }: { children: ReactNode }) {
     return persist({ ...state, reflections: state.reflections.filter(reflection => reflection.id !== reflectionId) });
   }
 
-  return <LearningContext value={{ state, storageIssue, completeLesson, addReflection, deleteReflection }}>{children}</LearningContext>;
+  return <LearningContext value={{ state, storageIssue, completeLesson, recordPrediction, addReflection, deleteReflection }}>{children}</LearningContext>;
 }
 
 export function useLearning(): LearningContextValue {

@@ -15,6 +15,7 @@ import {
 import { useMarketData } from '../lib/useMarketData';
 import { Icon } from './Icon';
 import { PriceChart } from './PriceChart';
+import { ReplayGuessCard, WhatIfCard } from './LearningFeatures';
 import { Callout, Card, Chip, Coin, EmptyOrError, RangePill, Skeleton, StatTile } from './ui';
 import { formatMarketDate, formatMarketUsd } from '../lib/market';
 
@@ -182,6 +183,11 @@ export function MarketView({
       </div>
 
       {history.status === 'ready' && <StatTiles points={allPoints} />}
+
+      {history.status === 'ready' && <WhatIfCard points={points} symbol={instrument.symbol} className="mt-5" />}
+      {history.status === 'ready' && (
+        <ReplayGuessCard key={`${instrument.id}:${range}`} points={points} symbol={instrument.symbol} className="mt-5" />
+      )}
 
       {history.status === 'ready' && (
         <details className="mt-4 rounded-control border-2 border-line bg-surface px-4 py-3">

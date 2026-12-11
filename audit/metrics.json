@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T21:44:13.676Z",
+  "generatedAt": "2026-12-11T21:53:11.329Z",
   "baseUrl": "http://127.0.0.1:4173",
   "apiUrl": "http://127.0.0.1:3000",
   "browser": {
@@ -69,21 +69,21 @@
             "text": "Why the jump?"
           },
           {
-            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.inline-flex.min-h-9:nth-child(1)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(6) > summary.inline-flex.min-h-9:nth-child(1)",
             "tag": "summary",
             "width": 210,
             "height": 36,
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > button.btn.btn-ghost:nth-child(2)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(7) > button.btn.btn-ghost:nth-child(2)",
             "tag": "button",
             "width": 167,
             "height": 36,
             "text": "How to read this"
           },
           {
-            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(3)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(7) > a.inline-flex.min-h-9:nth-child(3)",
             "tag": "a",
             "width": 147,
             "height": 36,
@@ -236,20 +236,20 @@
             "tag": "div",
             "className": "mt-4 grid gap-6 lg:grid-cols-3",
             "top": 253,
-            "height": 1089,
+            "height": 1331,
             "heading": "Your market view"
           },
           {
             "tag": "section",
             "className": "card overflow-hidden mt-8",
-            "top": 1374,
+            "top": 1615,
             "height": 706,
             "heading": "Market watch"
           }
         ],
-        "pageHeight": 2244,
+        "pageHeight": 2486,
         "viewportHeight": 900,
-        "scrollScreens": 2.49
+        "scrollScreens": 2.76
       },
       "axeMeta": {
         "version": "4.11.0",
@@ -328,21 +328,21 @@
             "text": "Why the jump?"
           },
           {
-            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.inline-flex.min-h-9:nth-child(1)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(6) > summary.inline-flex.min-h-9:nth-child(1)",
             "tag": "summary",
             "width": 210,
             "height": 36,
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > button.btn.btn-ghost:nth-child(2)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(7) > button.btn.btn-ghost:nth-child(2)",
             "tag": "button",
             "width": 167,
             "height": 36,
             "text": "How to read this"
           },
           {
-            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(3)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(7) > a.inline-flex.min-h-9:nth-child(3)",
             "tag": "a",
             "width": 147,
             "height": 36,
@@ -495,20 +495,20 @@
             "tag": "div",
             "className": "mt-4 grid gap-6 lg:grid-cols-3",
             "top": 305,
-            "height": 1162,
+            "height": 1404,
             "heading": "Your market view"
           },
           {
             "tag": "section",
             "className": "card overflow-hidden mt-8",
-            "top": 1499,
+            "top": 1740,
             "height": 706,
             "heading": "Market watch"
           }
         ],
-        "pageHeight": 2369,
+        "pageHeight": 2610,
         "viewportHeight": 900,
-        "scrollScreens": 2.63
+        "scrollScreens": 2.9
       },
       "axeMeta": {
         "version": "4.11.0",
@@ -587,21 +587,21 @@
             "text": "Why the jump?"
           },
           {
-            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.inline-flex.min-h-9:nth-child(1)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(6) > summary.inline-flex.min-h-9:nth-child(1)",
             "tag": "summary",
             "width": 210,
             "height": 36,
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > button.btn.btn-ghost:nth-child(2)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(7) > button.btn.btn-ghost:nth-child(2)",
             "tag": "button",
             "width": 167,
             "height": 36,
             "text": "How to read this"
           },
           {
-            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(3)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(7) > a.inline-flex.min-h-9:nth-child(3)",
             "tag": "a",
             "width": 147,
             "height": 36,
@@ -754,20 +754,20 @@
             "tag": "div",
             "className": "mt-4 grid gap-6 lg:grid-cols-3",
             "top": 337,
-            "height": 1903,
+            "height": 2169,
             "heading": "Your market view"
           },
           {
             "tag": "section",
             "className": "card overflow-hidden mt-8",
-            "top": 2272,
+            "top": 2538,
             "height": 706,
             "heading": "Market watch"
           }
         ],
-        "pageHeight": 3142,
+        "pageHeight": 3408,
         "viewportHeight": 900,
-        "scrollScreens": 3.49
+        "scrollScreens": 3.79
       },
       "axeMeta": {
         "version": "4.11.0",
@@ -846,21 +846,21 @@
             "text": "Why the jump?"
           },
           {
-            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.inline-flex.min-h-9:nth-child(1)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(6) > summary.inline-flex.min-h-9:nth-child(1)",
             "tag": "summary",
             "width": 210,
             "height": 36,
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > button.btn.btn-ghost:nth-child(2)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(7) > button.btn.btn-ghost:nth-child(2)",
             "tag": "button",
             "width": 167,
             "height": 36,
             "text": "How to read this"
           },
           {
-            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(3)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(7) > a.inline-flex.min-h-9:nth-child(3)",
             "tag": "a",
             "width": 147,
             "height": 36,
@@ -1013,20 +1013,20 @@
             "tag": "div",
             "className": "mt-4 grid gap-6 lg:grid-cols-3",
             "top": 325,
-            "height": 2252,
+            "height": 2645,
             "heading": "Your market view"
           },
           {
             "tag": "section",
             "className": "card overflow-hidden mt-8",
-            "top": 2609,
+            "top": 3001,
             "height": 747,
             "heading": "Market watch"
           }
         ],
-        "pageHeight": 3578,
+        "pageHeight": 3971,
         "viewportHeight": 844,
-        "scrollScreens": 4.24
+        "scrollScreens": 4.7
       },
       "axeMeta": {
         "version": "4.11.0",
@@ -1532,21 +1532,21 @@
             "text": "Why the jump?"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.inline-flex.min-h-9:nth-child(1)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(6) > summary.inline-flex.min-h-9:nth-child(1)",
             "tag": "summary",
             "width": 210,
             "height": 36,
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > button.btn.btn-ghost:nth-child(2)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(7) > button.btn.btn-ghost:nth-child(2)",
             "tag": "button",
             "width": 167,
             "height": 36,
             "text": "How to read this"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(3)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(7) > a.inline-flex.min-h-9:nth-child(3)",
             "tag": "a",
             "width": 147,
             "height": 36,
@@ -1714,21 +1714,21 @@
             "text": "Why the jump?"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.inline-flex.min-h-9:nth-child(1)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(6) > summary.inline-flex.min-h-9:nth-child(1)",
             "tag": "summary",
             "width": 210,
             "height": 36,
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > button.btn.btn-ghost:nth-child(2)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(7) > button.btn.btn-ghost:nth-child(2)",
             "tag": "button",
             "width": 167,
             "height": 36,
             "text": "How to read this"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(3)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(7) > a.inline-flex.min-h-9:nth-child(3)",
             "tag": "a",
             "width": 147,
             "height": 36,
@@ -1896,21 +1896,21 @@
             "text": "Why the jump?"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.inline-flex.min-h-9:nth-child(1)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(6) > summary.inline-flex.min-h-9:nth-child(1)",
             "tag": "summary",
             "width": 210,
             "height": 36,
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > button.btn.btn-ghost:nth-child(2)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(7) > button.btn.btn-ghost:nth-child(2)",
             "tag": "button",
             "width": 167,
             "height": 36,
             "text": "How to read this"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(3)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(7) > a.inline-flex.min-h-9:nth-child(3)",
             "tag": "a",
             "width": 147,
             "height": 36,
@@ -1986,13 +1986,13 @@
             "tag": "div",
             "className": "mt-6 grid gap-6 lg:grid-cols-3",
             "top": 324,
-            "height": 2104,
+            "height": 2345,
             "heading": "Your market view"
           }
         ],
-        "pageHeight": 2592,
+        "pageHeight": 2834,
         "viewportHeight": 900,
-        "scrollScreens": 2.88
+        "scrollScreens": 3.15
       },
       "axeMeta": {
         "version": "4.11.0",
@@ -2078,21 +2078,21 @@
             "text": "Why the jump?"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.inline-flex.min-h-9:nth-child(1)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(6) > summary.inline-flex.min-h-9:nth-child(1)",
             "tag": "summary",
             "width": 210,
             "height": 36,
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > button.btn.btn-ghost:nth-child(2)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(7) > button.btn.btn-ghost:nth-child(2)",
             "tag": "button",
             "width": 167,
             "height": 36,
             "text": "How to read this"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(3)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(7) > a.inline-flex.min-h-9:nth-child(3)",
             "tag": "a",
             "width": 147,
             "height": 36,
@@ -2168,13 +2168,13 @@
             "tag": "div",
             "className": "mt-6 grid gap-6 lg:grid-cols-3",
             "top": 248,
-            "height": 2623,
+            "height": 2992,
             "heading": "Your market view"
           }
         ],
-        "pageHeight": 3093,
+        "pageHeight": 3462,
         "viewportHeight": 844,
-        "scrollScreens": 3.66
+        "scrollScreens": 4.1
       },
       "axeMeta": {
         "version": "4.11.0",
@@ -2552,13 +2552,13 @@
             "tag": "div",
             "className": "mt-6 grid gap-6 lg:grid-cols-3",
             "top": 483,
-            "height": 495,
+            "height": 737,
             "heading": "Start with the basics."
           }
         ],
-        "pageHeight": 1142,
+        "pageHeight": 1384,
         "viewportHeight": 900,
-        "scrollScreens": 1.27
+        "scrollScreens": 1.54
       },
       "axeMeta": {
         "version": "4.11.0",
@@ -2636,13 +2636,13 @@
             "tag": "div",
             "className": "mt-6 grid gap-6 lg:grid-cols-3",
             "top": 535,
-            "height": 560,
+            "height": 755,
             "heading": "Start with the basics."
           }
         ],
-        "pageHeight": 1260,
+        "pageHeight": 1454,
         "viewportHeight": 900,
-        "scrollScreens": 1.4
+        "scrollScreens": 1.62
       },
       "axeMeta": {
         "version": "4.11.0",
@@ -2720,13 +2720,13 @@
             "tag": "div",
             "className": "mt-6 grid gap-6 lg:grid-cols-3",
             "top": 527,
-            "height": 952,
+            "height": 1226,
             "heading": "Start with the basics."
           }
         ],
-        "pageHeight": 1644,
+        "pageHeight": 1917,
         "viewportHeight": 900,
-        "scrollScreens": 1.83
+        "scrollScreens": 2.13
       },
       "axeMeta": {
         "version": "4.11.0",
@@ -2804,13 +2804,13 @@
             "tag": "div",
             "className": "mt-6 grid gap-6 lg:grid-cols-3",
             "top": 602,
-            "height": 1113,
+            "height": 1463,
             "heading": "Start with the basics."
           }
         ],
-        "pageHeight": 1938,
+        "pageHeight": 2287,
         "viewportHeight": 844,
-        "scrollScreens": 2.3
+        "scrollScreens": 2.71
       },
       "axeMeta": {
         "version": "4.11.0",
@@ -3926,7 +3926,7 @@
       "lesson__quiz-correct__1440__full.png"
     ],
     "xp": "10 XP",
-    "stored": "{\"version\":1,\"completedLessonIds\":[\"portfolio-mix\"],\"reflections\":[]}"
+    "stored": "{\"version\":2,\"completedLessonIds\":[\"portfolio-mix\"],\"completedAt\":{\"portfolio-mix\":\"2026-12-11T21:58:43.141Z\"},\"reflections\":[],\"predictionsMade\":0}"
   },
   "navigation": [
     "nav__to-markets__1440.png",
@@ -3951,12 +3951,19 @@
     "files": [
       "asset__up-tesla-xstock__1440.png",
       "asset__up-tesla-xstock__1440__full.png",
-      "asset__up-tesla-xstock__390.png"
+      "asset__up-tesla-xstock__390.png",
+      "asset__down-jupiter-exchange-solana__1440.png",
+      "asset__down-jupiter-exchange-solana__1440__full.png",
+      "asset__down-jupiter-exchange-solana__390.png"
     ],
     "found": {
       "up": {
         "href": "/explore/tesla-xstock",
-        "chip": "Up 1.0%\n▲ 1.0%"
+        "chip": "Up 0.2%\n▲ 0.2%"
+      },
+      "down": {
+        "href": "/explore/jupiter-exchange-solana",
+        "chip": "Down 1.0%\n▼ 1.0%"
       }
     }
   },
@@ -4132,7 +4139,7 @@
       },
       {
         "role": "img",
-        "name": "Price chart up 7.5% over this period. 15 observations, from $91,576.02",
+        "name": "Price chart up 6.0% over this period. 15 observations, from $92,854.63",
         "tag": "div",
         "top": 403,
         "width": 735,
@@ -4155,10 +4162,46 @@
         "selector": "-m-2 grid size-11 place-items-center rounded-full text-learn"
       },
       {
+        "role": "button",
+        "name": "$10",
+        "tag": "button",
+        "top": 832,
+        "width": 59,
+        "height": 44,
+        "inViewport": true,
+        "outline": "solid 3px rgb(28, 176, 246)",
+        "outlineVisible": true,
+        "selector": "pill min-h-11 pill-active"
+      },
+      {
+        "role": "button",
+        "name": "$25",
+        "tag": "button",
+        "top": 832,
+        "width": 59,
+        "height": 44,
+        "inViewport": true,
+        "outline": "solid 3px rgb(28, 176, 246)",
+        "outlineVisible": true,
+        "selector": "pill min-h-11"
+      },
+      {
+        "role": "button",
+        "name": "$50",
+        "tag": "button",
+        "top": 832,
+        "width": 59,
+        "height": 44,
+        "inViewport": true,
+        "outline": "solid 3px rgb(28, 176, 246)",
+        "outlineVisible": true,
+        "selector": "pill min-h-11"
+      },
+      {
         "role": "summary",
         "name": "View price data (15 observations)",
         "tag": "summary",
-        "top": 804,
+        "top": 432,
         "width": 210,
         "height": 36,
         "inViewport": true,
@@ -4170,7 +4213,7 @@
         "role": "button",
         "name": "How to read this",
         "tag": "button",
-        "top": 840,
+        "top": 498,
         "width": 167,
         "height": 36,
         "inViewport": true,
@@ -4182,7 +4225,7 @@
         "role": "link",
         "name": "Powered by CoinGecko",
         "tag": "a",
-        "top": 840,
+        "top": 498,
         "width": 147,
         "height": 36,
         "inViewport": true,
@@ -4194,7 +4237,7 @@
         "role": "textbox",
         "name": "I wonder why…",
         "tag": "textarea",
-        "top": 421,
+        "top": 687,
         "width": 415,
         "height": 134,
         "inViewport": true,
@@ -4206,7 +4249,7 @@
         "role": "button",
         "name": "Save reflection",
         "tag": "button",
-        "top": 623,
+        "top": 426,
         "width": 219,
         "height": 48,
         "inViewport": true,
@@ -4218,7 +4261,7 @@
         "role": "link",
         "name": "Understand the example",
         "tag": "a",
-        "top": 24,
+        "top": 426,
         "width": 337,
         "height": 48,
         "inViewport": true,
@@ -4230,7 +4273,7 @@
         "role": "link",
         "name": "Continue",
         "tag": "a",
-        "top": 325,
+        "top": 751,
         "width": 345,
         "height": 48,
         "inViewport": true,
@@ -4242,7 +4285,7 @@
         "role": "link",
         "name": "All assets",
         "tag": "a",
-        "top": 759,
+        "top": 432,
         "width": 135,
         "height": 36,
         "inViewport": true,

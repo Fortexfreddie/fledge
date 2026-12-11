@@ -7,12 +7,14 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
-    "test": "node --experimental-strip-types --test test/model.test.ts",
+    "test": "node --experimental-strip-types --test test/model.test.ts test/market.test.ts",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
     "@fontsource-variable/geist": "5.3.1",
     "@fontsource-variable/geist-mono": "5.3.1",
+    "@fontsource/inter": "5.3.1",
+    "@fontsource/nunito": "5.3.1",
     "@phosphor-icons/react": "2.1.10",
     "framer-motion": "15.0.1",
     "react": "19.3.1",

@@ -1,33 +1,174 @@
 import { useMemo, useState } from 'react';
-import { assets, categoryLabels, type AssetCategory } from '../lib/content';
-import { filterAssets } from '../lib/model';
+import { Link } from 'react-router';
+import { classificationLabel, type Classification } from '../lib/market';
+import { useMarketCatalog } from '../lib/useMarketData';
 import { Icon } from '../components/Icon';
-import { AssetListMotion } from '../components/Interactions';
-import { AssetRow, EmptyState, PageHeading, TextLink } from '../components/ui';
+import { Button, Card, Coin, EmptyOrError, Eyebrow, Skeleton, cx } from '../components/ui';
+
+const groups: Record<Classification, string> = {
+  'tokenized-equity-exposure': 'equity',
+  'crypto-market-reference': 'crypto',
+  'native-solana': 'solana',
+  'solana-protocol-token': 'solana'
+};
+
+const filters = [
+  { id: 'all', label: 'All assets' },
+  { id: 'equity', label: 'Equity exposure' },
+  { id: 'crypto', label: 'Crypto references' },
+  { id: 'solana', label: 'Solana ecosystem' }
+] as const;
 
 export function Explore() {
+  const catalog = useMarketCatalog();
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<AssetCategory | 'all'>('all');
+  const [category, setCategory] = useState<(typeof filters)[number]['id']>('all');
   const [sort, setSort] = useState('catalog');
+
   const filtered = useMemo(() => {
-    const result = filterAssets(assets, query, category);
-    return sort === 'name' ? result.sort((first, second) => first.name.localeCompare(second.name)) : result;
-  }, [query, category, sort]);
-  const categories: (AssetCategory | 'all')[] = ['all', 'equity', 'crypto', 'solana'];
+    const search = query.trim().toLowerCase();
+    const result =
+      catalog.data?.instruments.filter(
+        item =>
+          (category === 'all' || groups[item.classification] === category) &&
+          `${item.name} ${item.symbol} ${classificationLabel(item.classification)}`.toLowerCase().includes(search)
+      ) ?? [];
+    return sort === 'name' ? [...result].sort((first, second) => first.name.localeCompare(second.name)) : result;
+  }, [catalog.data, query, category, sort]);
 
-  function clearFilters() { setQuery(''); setCategory('all'); }
+  return (
+    <>
+      <header>
+        <Eyebrow>Markets</Eyebrow>
+        <h1 className="mt-2 text-display">Know what you’re looking at.</h1>
+        <p className="mt-4 max-w-2xl text-body text-ink-soft">
+          Eight different starting points. Explore their prices, history, and what each asset represents.
+        </p>
+      </header>
 
-  return <>
-    <PageHeading eyebrow="THE MARKETS, WITH CONTEXT" title="Look a little closer.">Different assets. Different stories. Get to know what you are looking at.</PageHeading>
-    <section className="panel explore-panel" aria-labelledby="catalog-heading">
-      <div className="catalog-tools"><div className="search-field"><label htmlFor="asset-search">Find an asset</label><div className="input-with-icon"><Icon name="search" /><input id="asset-search" name="asset-search" type="search" placeholder="Search name or symbol" value={query} onChange={event => setQuery(event.target.value)} autoComplete="off" /></div></div><div className="sort-field"><label htmlFor="asset-sort">Order by</label><select id="asset-sort" value={sort} onChange={event => setSort(event.target.value)}><option value="catalog">Asset group</option><option value="name">Name: A to Z</option></select></div></div>
-      <fieldset className="filter-group"><legend className="visually-hidden">Filter assets by group</legend>{categories.map(item => <button key={item} type="button" className="filter-chip" aria-pressed={category === item} onClick={() => setCategory(item)}>{item === 'all' ? 'All assets' : categoryLabels[item]}</button>)}</fieldset>
-      <div className="catalog-caption"><h2 id="catalog-heading">{category === 'all' ? 'All assets' : categoryLabels[category]}</h2><p className="caption" role="status">{filtered.length} {filtered.length === 1 ? 'asset' : 'assets'} found</p></div>
-      <p className="caption">Fictional example prices in USD &middot; changes show a fictional 24h period</p>
-      <div className="asset-table-head" aria-hidden="true"><span>Asset</span><span>Price (USD)</span><span>24h change</span><span /></div>
-      {filtered.length ? <AssetListMotion items={filtered.map(asset => ({ id: asset.id, content: <AssetRow asset={asset} /> }))} /> : <EmptyState title="No assets found" action={<button className="button button-secondary" type="button" onClick={clearFilters}>Clear search and filters</button>}>Try a name like Bitcoin or a symbol like SOL.</EmptyState>}
-      <p className="caption panel-footnote"><Icon name="info" />Prices are examples, not market quotes. Raydium shows how an unavailable price appears.</p>
-    </section>
-    <section className="learning-callout"><span className="icon-tile"><Icon name="learn" /></span><div><h2>A name is a starting point.</h2><p>Tokens, coins, and equity exposure work differently. Understand the difference.</p></div><TextLink to="/learn/price-and-risk">Take a closer look</TextLink></section>
-  </>;
+      <Card className="mt-8 p-6">
+        <div className="flex flex-wrap items-end gap-4">
+          <label className="min-w-56 flex-1 text-caption font-extrabold text-ink-soft">
+            Find an asset
+            <input
+              type="search"
+              className="field mt-1"
+              placeholder="Search by name or symbol"
+              value={query}
+              onChange={event => setQuery(event.target.value)}
+              autoComplete="off"
+            />
+          </label>
+          <label className="text-caption font-extrabold text-ink-soft">
+            Order by
+            <select className="field mt-1" value={sort} onChange={event => setSort(event.target.value)}>
+              <option value="catalog">Asset group</option>
+              <option value="name">Name: A to Z</option>
+            </select>
+          </label>
+        </div>
+
+        <fieldset className="mt-4 flex flex-wrap gap-2">
+          <legend className="sr-only">Filter assets by group</legend>
+          {filters.map(item => (
+            <button
+              key={item.id}
+              type="button"
+              className={cx('pill', category === item.id && 'pill-active')}
+              aria-pressed={category === item.id}
+              onClick={() => setCategory(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </fieldset>
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-title">The asset registry</h2>
+          <p className="num text-caption font-bold text-ink-soft" role="status">
+            {catalog.status === 'ready'
+              ? `${filtered.length} ${filtered.length === 1 ? 'asset' : 'assets'}`
+              : catalog.status === 'loading'
+                ? 'Loading assets'
+                : 'Unavailable'}
+          </p>
+        </div>
+
+        {catalog.status === 'loading' && (
+          <div className="mt-4 space-y-2" aria-hidden="true">
+            {[0, 1, 2, 3].map(index => (
+              <Skeleton key={index} className="h-16 w-full" />
+            ))}
+          </div>
+        )}
+
+        {catalog.status === 'error' && (
+          <div className="mt-4">
+            <EmptyOrError
+              title="Markets are taking a breather."
+              message="We couldn’t reach the asset registry. Try again in a moment."
+              retry={catalog.retry}
+            />
+          </div>
+        )}
+
+        {catalog.status === 'ready' &&
+          (filtered.length ? (
+            <ul className="mt-4 border-t-2 border-line">
+              {filtered.map(instrument => (
+                <li key={instrument.id}>
+                  <Link
+                    to={`/explore/${instrument.id}`}
+                    className="flex flex-wrap items-center gap-3 border-b-2 border-line px-1 py-3 transition-colors hover:bg-surface"
+                  >
+                    <Coin symbol={instrument.symbol} />
+                    <span className="min-w-40 flex-1">
+                      <span className="block text-body font-extrabold leading-tight">{instrument.name}</span>
+                      <span className="block text-caption font-bold text-ink-soft">{instrument.symbol}</span>
+                    </span>
+                    <span className="text-caption font-bold text-ink-soft">{classificationLabel(instrument.classification)}</span>
+                    <span className="btn btn-secondary btn-sm" aria-hidden="true">
+                      View chart
+                      <Icon name="arrow" size={14} />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="mt-4 rounded-control border-2 border-line bg-surface p-6 text-center">
+              <h3 className="text-title">No assets match that.</h3>
+              <p className="mt-1 text-caption font-bold text-ink-soft">Try another name, symbol, or asset group.</p>
+              <Button
+                variant="secondary"
+                className="mt-4"
+                onClick={() => {
+                  setQuery('');
+                  setCategory('all');
+                }}
+              >
+                Clear search and filters
+              </Button>
+            </div>
+          ))}
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-caption text-ink-muted">
+          <p className="inline-flex items-center gap-1">
+            <Icon name="info" size={14} />
+            All sources remain unvalidated. Practice trading is unavailable.
+          </p>
+          {catalog.data && (
+            <a
+              className="font-bold text-brand-text underline underline-offset-2"
+              href={catalog.data.attribution.url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {catalog.data.attribution.label}
+            </a>
+          )}
+        </div>
+      </Card>
+    </>
+  );
 }

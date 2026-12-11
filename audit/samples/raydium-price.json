@@ -1,0 +1,21 @@
+{
+  "contractVersion": "1",
+  "snapshot": {
+    "instrumentId": "raydium",
+    "sourceId": "fixture",
+    "currency": "USD",
+    "decimalPrice": "4.860",
+    "unitBasis": "raw-token",
+    "unitBasisVersion": "1",
+    "providerUpdatedAt": "2026-12-10T11:52:32.016Z",
+    "lastTradeAt": null,
+    "retrievedAt": "2026-12-10T11:54:02.016Z",
+    "validationStatus": "unvalidated"
+  },
+  "tradeEnabled": false,
+  "disabledReasons": [],
+  "attribution": {
+    "label": "Powered by CoinGecko",
+    "url": "https://www.coingecko.com/"
+  }
+}

@@ -1,0 +1,212 @@
+{
+  "hero": {
+    "headingHeight": 62,
+    "sublineWidth": 576,
+    "sublineHeight": 53,
+    "sublineLines": [
+      {
+        "top": 223,
+        "words": [
+          "Explore",
+          "the",
+          "market.",
+          "Understand",
+          "the",
+          "numbers.",
+          "Make",
+          "room",
+          "for",
+          "your",
+          "own"
+        ]
+      },
+      {
+        "top": 249,
+        "words": [
+          "questions."
+        ]
+      }
+    ],
+    "lastLineWords": [
+      "questions."
+    ],
+    "sublineRightEdge": 688,
+    "pipLeft": 912,
+    "pipWidth": 132,
+    "gapSublineToPip": 224
+  },
+  "hero390": {
+    "headerHeight": 214,
+    "h1Top": 280,
+    "h1Lines": 3,
+    "sublineLines": 2,
+    "primaryButtonTop": 566,
+    "pipLeft": 16,
+    "pipTop": 661,
+    "pipSize": 76,
+    "navRows": [
+      108,
+      108,
+      156,
+      156
+    ]
+  },
+  "coin": [
+    {
+      "symbol": "TSLAX",
+      "circle": "44×44",
+      "fontSize": "12px",
+      "textWidth": 41.1,
+      "slack": 2.9
+    },
+    {
+      "symbol": "SOL",
+      "circle": "44×44",
+      "fontSize": "12px",
+      "textWidth": 24,
+      "slack": 20
+    }
+  ],
+  "coinSm": [
+    {
+      "symbol": "TSLAX",
+      "circle": "44×44",
+      "fontSize": "12px",
+      "textWidth": 41.1,
+      "slack": 2.9
+    },
+    {
+      "symbol": "NVDAX",
+      "circle": "44×44",
+      "fontSize": "12px",
+      "textWidth": 44.9,
+      "slack": -0.9
+    },
+    {
+      "symbol": "AAPLX",
+      "circle": "44×44",
+      "fontSize": "12px",
+      "textWidth": 42.4,
+      "slack": 1.6
+    }
+  ],
+  "chart": {
+    "chartBox": {
+      "width": 735,
+      "height": 240
+    },
+    "ariaLabel": "Price chart up 7.4% over this period. 15 observations, from $91,612.83 to $98,420.15. Highest $98,420.15, lowest $91,473.23. Exact values are in the table below.",
+    "tabIndex": null,
+    "textBeforeHover": 1716,
+    "textDuringHover": 1716,
+    "tooltipCount": 0,
+    "svgTextNodes": [],
+    "gridlineCount": 3,
+    "pointMarkers": 1,
+    "priceLabelsVisible": [
+      "$98,420.15",
+      "$98,084.32 – $98,420.15",
+      "(15 observations)",
+      "$91,612.83",
+      "$91,473.23",
+      "$91,992.74",
+      "$91,933.91",
+      "$91,614.66",
+      "$92,198.96",
+      "$92,263.74",
+      "$92,850.09",
+      "$98,385.78",
+      "$98,180.65",
+      "$98,297.40",
+      "$98,211.10",
+      "$98,126.06",
+      "$98,084.32",
+      "$98,420.15"
+    ],
+    "rangeObservations": {
+      "1D": "View price data (3 observations)",
+      "7D": "View price data (15 observations)",
+      "1M": "View price data (61 observations)",
+      "3M": "View price data (181 observations)",
+      "1Y": "View price data (360 observations)"
+    }
+  },
+  "rewards": {
+    "mentionsStreak": false,
+    "headerChips": [
+      "0 XP"
+    ],
+    "mentionsXp": true,
+    "streakTokensUsedInApp": false
+  },
+  "deadAffordances": {
+    "helpIconCount": 1,
+    "statLabels": [
+      {
+        "text": "24h range",
+        "parentTag": "div",
+        "interactive": false
+      }
+    ],
+    "disabledButton": {
+      "text": "Practice trading unavailable",
+      "ariaDisabled": null,
+      "declared": true
+    },
+    "tooltipElements": 0,
+    "afterDisabledClickUrl": "http://127.0.0.1:4173/explore/bitcoin"
+  },
+  "contrastAudit": {
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "nodes": [
+          [
+            "#_r_0_"
+          ],
+          [
+            ".hover\\:bg-surface.transition-colors.market-grid:nth-child(2) > .rounded-chip.text-left[type=\"button\"] > .coin-sm.coin[aria-hidden=\"true\"]"
+          ]
+        ]
+      }
+    ],
+    "passes": 1,
+    "violations": 0
+  },
+  "dockSpace390": {
+    "zone": {
+      "left": 318,
+      "top": 772,
+      "right": 390,
+      "bottom": 844
+    },
+    "overlaps": [
+      {
+        "tag": "div",
+        "text": "Fledge is a space to learn, not financia",
+        "box": {
+          "left": 0,
+          "top": 752,
+          "width": 390,
+          "height": 92
+        }
+      }
+    ],
+    "mainPaddingBottom": "64px",
+    "footerHeight": 94,
+    "viewportBottomContent": 1
+  },
+  "range24h": {
+    "pointsInLast24h": 3,
+    "sampledLow": 98303.55,
+    "sampledHigh": 98855.92,
+    "lastCandleHasHighLow": false,
+    "displayedText": "24h range$98,091.45 – $98,547.04"
+  },
+  "pill": {
+    "width": 51,
+    "height": 36,
+    "fontSize": "14px",
+    "transition": "0s"
+  }
+}

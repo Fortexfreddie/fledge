@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Icon } from '../components/Icon';
 import { useLearning } from '../components/LearningProvider';
-import { ActionLink, EmptyState, PageHeading } from '../components/ui';
+import { Button, ButtonLink, Card, EmptyOrError, Eyebrow } from '../components/ui';
 
 export function YourSpace() {
   const { state, deleteReflection } = useLearning();
@@ -21,36 +21,131 @@ export function YourSpace() {
     requestAnimationFrame(() => document.getElementById(`delete-reflection-${reflectionId}`)?.focus());
   }
 
-  return <>
-    <PageHeading eyebrow="YOUR SPACE" title="A place for your thoughts.">Your learning and reflections, at your own pace.</PageHeading>
-    <div className="detail-grid">
-      <section className="panel" aria-labelledby="saved-reflections-heading">
-        <div className="section-heading"><h2 id="saved-reflections-heading" tabIndex={-1}>Your saved reflections</h2><span className="badge">{state.reflections.length} saved</span></div>
-        <p className="caption">Only on this device, in this browser.</p>
-        <p className="form-message" role="status">{message}</p>
-        {state.reflections.length ? <ul className="reflection-list">{state.reflections.map(reflection =>
-          <li key={reflection.id}>
-            <time className="caption" dateTime={reflection.createdAt}>{new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(reflection.createdAt))}</time>
-            <p className="reflection-text">{reflection.text}</p>
-            {deleteId === reflection.id ?
-              <div className="delete-confirmation">
-                <p>Delete this reflection from this browser?</p>
-                <div className="button-row">
-                  <button className="button button-danger" type="button" onClick={() => removeReflection(reflection.id)}>Delete reflection</button>
-                  <button className="button button-secondary" type="button" autoFocus onClick={() => cancelDelete(reflection.id)}>Keep it</button>
-                </div>
-              </div> :
-              <button id={`delete-reflection-${reflection.id}`} className="quiet-button" type="button" onClick={() => { setDeleteId(reflection.id); setMessage(''); }} aria-label={`Delete reflection from ${new Date(reflection.createdAt).toLocaleDateString('en')}`}>Delete</button>
-            }
-          </li>
-        )}</ul> :
-          <EmptyState icon="note" title="A blank page, for now" action={<ActionLink to="/learn" secondary>Find a small idea</ActionLink>}>Save a thought from Home or a lesson. It will appear here.</EmptyState>
-        }
-      </section>
-      <aside className="section-stack"><section className="panel learning-panel"><span className="icon-tile"><Icon name="info" /></span><h2>About this example</h2><p className="body-copy">This is an interactive example of Fledge. Prices, holdings, allocation, and balances are fictional.</p><p className="body-copy">You can browse eight assets, complete three lessons, and save reflections. Practice trading, accounts, guardian links, and live market data are not connected yet.</p></section><section className="panel"><span className="icon-tile"><Icon name="lock" /></span><h2>Your browser is your notebook.</h2><p className="body-copy">Lesson progress and reflections are saved in this browser. They are not sent to a server or a guardian.</p><p className="body-copy">Anyone with access to this browser may be able to read them. Clearing browser data removes them, and another device will not have a copy.</p><p className="caption panel-footnote">Prefer to keep a thought to yourself? You can leave it unsaved.</p></section></aside></div>
-  </>;
+  return (
+    <>
+      <header>
+        <Eyebrow>Your space</Eyebrow>
+        <h1 className="mt-2 text-display">A place for your thoughts.</h1>
+        <p className="mt-4 max-w-2xl text-body text-ink-soft">Your learning and reflections, at your own pace.</p>
+      </header>
+
+      <div className="mt-8 grid items-start gap-6 lg:grid-cols-3">
+        <Card className="p-6 lg:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="saved-reflections-heading" tabIndex={-1} className="text-title">
+              Your saved reflections
+            </h2>
+            <span className="chip chip-neutral num">{state.reflections.length} saved</span>
+          </div>
+          <p className="mt-1 text-caption text-ink-muted">Only on this device, in this browser.</p>
+          <p className="mt-2 text-caption font-extrabold text-learn-text" role="status">
+            {message}
+          </p>
+
+          {state.reflections.length ? (
+            <ul className="mt-2 border-t-2 border-line">
+              {state.reflections.map(reflection => (
+                <li key={reflection.id} className="border-b-2 border-line py-4">
+                  <time className="text-caption font-bold text-ink-muted" dateTime={reflection.createdAt}>
+                    {new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric' }).format(
+                      new Date(reflection.createdAt)
+                    )}
+                  </time>
+                  <p className="mt-1 text-body text-ink">{reflection.text}</p>
+                  {deleteId === reflection.id ? (
+                    <div className="mt-3 rounded-control border-2 border-loss bg-loss-tint p-4">
+                      <p className="text-caption font-extrabold text-loss">Delete this reflection from this browser?</p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Button variant="danger" size="sm" onClick={() => removeReflection(reflection.id)}>
+                          Delete reflection
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          autoFocus
+                          onClick={() => cancelDelete(reflection.id)}
+                        >
+                          Keep it
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      id={`delete-reflection-${reflection.id}`}
+                      type="button"
+                      className="mt-2 inline-flex items-center gap-1 text-caption font-extrabold text-ink-soft underline underline-offset-2 hover:text-loss"
+                      onClick={() => {
+                        setDeleteId(reflection.id);
+                        setMessage('');
+                      }}
+                      aria-label={`Delete reflection from ${new Date(reflection.createdAt).toLocaleDateString('en')}`}
+                    >
+                      <Icon name="trash" size={14} />
+                      Delete
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="mt-4">
+              <EmptyOrError
+                title="A blank page, for now"
+                message="Save a thought from Workspace or a lesson. It will appear here."
+                action={
+                  <ButtonLink to="/learn" variant="secondary" size="sm">
+                    Find a small idea
+                  </ButtonLink>
+                }
+              />
+            </div>
+          )}
+        </Card>
+
+        <div className="space-y-6">
+          <Card className="p-6">
+            <Icon name="info" size={22} className="text-learn-text" />
+            <h2 className="mt-2 text-title">About your workspace</h2>
+            <p className="mt-2 text-caption font-bold text-ink-soft">
+              Markets use the API’s public catalog, quotes, and price history. Source details appear with the chart. The
+              practice portfolio’s balances, holdings, and allocation are fictional examples.
+            </p>
+            <p className="mt-2 text-caption font-bold text-ink-soft">
+              You can explore markets, complete three lessons, and save reflections. Practice trading is unavailable.
+              Accounts and guardian links are not connected to this interface.
+            </p>
+          </Card>
+          <Card className="p-6">
+            <Icon name="lock" size={22} className="text-brand-text" />
+            <h2 className="mt-2 text-title">Your browser is your notebook.</h2>
+            <p className="mt-2 text-caption font-bold text-ink-soft">
+              Lesson progress and reflections are saved in this browser. They are not sent to a server or a guardian.
+            </p>
+            <p className="mt-2 text-caption font-bold text-ink-soft">
+              Anyone with access to this browser may be able to read them. Clearing browser data removes them, and
+              another device will not have a copy.
+            </p>
+            <p className="mt-2 text-caption text-ink-muted">
+              Prefer to keep a thought to yourself? You can leave it unsaved.
+            </p>
+          </Card>
+        </div>
+      </div>
+    </>
+  );
 }
 
 export function NotFound() {
-  return <div className="not-found"><PageHeading eyebrow="A SMALL DETOUR" title="This page flew the nest.">We could not find that page. Your next small step is still here.</PageHeading><ActionLink to="/">Back to Home</ActionLink></div>;
+  return (
+    <div className="py-8">
+      <Eyebrow>A small detour</Eyebrow>
+      <h1 className="mt-2 text-display">This page flew the nest.</h1>
+      <p className="mt-4 max-w-xl text-body text-ink-soft">
+        We could not find that page. Your next small step is still here.
+      </p>
+      <ButtonLink to="/" className="mt-6">
+        Back to Workspace
+      </ButtonLink>
+    </div>
+  );
 }

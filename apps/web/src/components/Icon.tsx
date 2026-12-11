@@ -1,33 +1,71 @@
 import {
-  AppleLogo, ArrowLeft, ArrowRight, ArrowUpRight, BookmarkSimple, BookOpen,
-  CaretRight, CarProfile, ChartPieSlice, Check, Clock, Compass, Cpu,
-  CurrencyBtc, CurrencyEth, GearSix, GraduationCap, House, Info, Intersect,
-  LockSimple, MagnifyingGlass, NotePencil, Planet, Plant, Sparkle,
-  TrendDown, TrendUp, Wallet, X, type Icon as PhosphorIcon
+  ArrowClockwise,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  Briefcase,
+  CaretRight,
+  ChartLineUp,
+  Check,
+  Clock,
+  Fire,
+  House,
+  Info,
+  Lightning,
+  LockSimple,
+  MagnifyingGlass,
+  NotePencil,
+  PencilSimple,
+  Plus,
+  Question,
+  Sparkle,
+  Trash,
+  WarningCircle,
+  X,
+  type Icon as PhosphorIcon
 } from '@phosphor-icons/react';
 
 const icons = {
-  home: House, explore: Compass, portfolio: Wallet, learn: BookOpen,
-  arrow: ArrowRight, outward: ArrowUpRight, back: ArrowLeft, check: Check,
-  lock: LockSimple, search: MagnifyingGlass, close: X, leaf: Plant, plant: Plant,
-  info: Info, note: NotePencil, chevron: CaretRight, clock: Clock, settings: GearSix,
-  allocation: ChartPieSlice, sparkle: Sparkle, bookmark: BookmarkSimple,
-  bitcoin: CurrencyBtc, ethereum: CurrencyEth, apple: AppleLogo, nvidia: Cpu,
-  tesla: CarProfile, solana: Intersect, jupiter: Planet, raydium: Sparkle,
-  up: TrendUp, down: TrendDown, graduation: GraduationCap
+  home: House,
+  markets: ChartLineUp,
+  portfolio: Briefcase,
+  learn: BookOpen,
+  flame: Fire,
+  bolt: Lightning,
+  arrow: ArrowRight,
+  back: ArrowLeft,
+  outward: ArrowUpRight,
+  refresh: ArrowClockwise,
+  lock: LockSimple,
+  pencil: PencilSimple,
+  note: NotePencil,
+  help: Question,
+  check: Check,
+  close: X,
+  search: MagnifyingGlass,
+  info: Info,
+  clock: Clock,
+  trash: Trash,
+  plus: Plus,
+  caret: CaretRight,
+  sparkle: Sparkle,
+  warning: WarningCircle
 } satisfies Record<string, PhosphorIcon>;
 
 export type IconName = keyof typeof icons;
 
-export function Icon({ name, className = '' }: { name: IconName; className?: string }) {
+export function Icon({
+  name,
+  size = 20,
+  className = '',
+  weight = 'bold'
+}: {
+  name: IconName;
+  size?: number;
+  className?: string;
+  weight?: 'regular' | 'bold' | 'fill';
+}) {
   const Component = icons[name];
-  return <Component className={`icon ${className}`} size={20} weight="regular" aria-hidden="true" />;
-}
-
-export function Bird() {
-  return <svg className="brand-bird" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-    <path d="m7 25 3-16 15 5-10 4-8 7Z" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
-    <path d="m10 9 5 9M7 25l4-9m4 2 5-9" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="m20 9 5 5-7-1" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
-  </svg>;
+  return <Component className={className} size={size} weight={weight} aria-hidden="true" focusable="false" />;
 }

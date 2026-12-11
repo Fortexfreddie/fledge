@@ -1,40 +1,265 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { Asset } from '../lib/content';
-import { formatUsd } from '../lib/model';
-import { Icon, type IconName } from './Icon';
-import { TactileLink } from './Interactions';
+import { formatPercent } from '../lib/marketView';
+import { Icon } from './Icon';
+import { Pip } from './Pip';
 
-export function PageHeading({ eyebrow, title, children, action }: { eyebrow: string; title: string; children: ReactNode; action?: ReactNode }) {
-  return <div className="page-intro"><div><p className="eyebrow">{eyebrow}</p><h1 tabIndex={-1}>{title}</h1><p className="intro-copy">{children}</p></div>{action}</div>;
+export function cx(...values: (string | false | null | undefined)[]) {
+  return values.filter(Boolean).join(' ');
 }
 
-export function ActionLink({ to, children, secondary = false, icon = 'arrow' }: { to: string; children: ReactNode; secondary?: boolean; icon?: IconName }) {
-  return <TactileLink className={`button ${secondary ? 'button-secondary' : 'button-primary'}`} to={to}>{children}<Icon name={icon} /></TactileLink>;
+const variants = {
+  primary: 'btn-primary',
+  secondary: 'btn-secondary',
+  learn: 'btn-learn',
+  reward: 'btn-reward',
+  ghost: 'btn-ghost',
+  danger: 'btn-secondary text-loss border-loss'
+} as const;
+
+const sizes = { sm: 'btn-sm', md: '', lg: 'btn-lg' } as const;
+
+export type ButtonVariant = keyof typeof variants;
+export type ButtonSize = keyof typeof sizes;
+
+export function buttonClass(variant: ButtonVariant = 'primary', size: ButtonSize = 'md', extra = '') {
+  return cx('btn', variants[variant], sizes[size], extra);
 }
 
-export function TextLink({ to, children }: { to: string; children: ReactNode }) {
-  return <Link className="text-link" to={to}>{children}<Icon name="arrow" /></Link>;
+export function Button({
+  variant = 'primary',
+  size = 'md',
+  className = '',
+  type = 'button',
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: ButtonSize }) {
+  return <button type={type} className={buttonClass(variant, size, className)} {...rest} />;
 }
 
-export function AssetAvatar({ asset }: { asset: Asset }) {
-  const symbols: Record<string, IconName> = { 'tesla-xstock': 'tesla', 'nvidia-xstock': 'nvidia', 'apple-xstock': 'apple', bitcoin: 'bitcoin', ethereum: 'ethereum', solana: 'solana', 'jupiter-exchange-solana': 'jupiter', raydium: 'raydium' };
-  return <span className={`asset-avatar asset-avatar-${asset.category}`} aria-hidden="true"><Icon name={symbols[asset.id] ?? 'allocation'} /></span>;
+export function ButtonLink({
+  to,
+  variant = 'primary',
+  size = 'md',
+  className = '',
+  children
+}: {
+  to: string;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Link to={to} className={buttonClass(variant, size, className)}>
+      {children}
+    </Link>
+  );
 }
 
-export function Change({ value }: { value: string | null }) {
-  if (value === null) return <span className="caption">Unavailable</span>;
-  const up = value.startsWith('+');
-  return <span className={`change ${up ? 'change-positive' : 'change-negative'}`}><span className="visually-hidden">{up ? 'Up' : 'Down'} </span><span aria-hidden="true">{up ? '+' : '-'}</span>{value.replace(/^[+-]/, '')}%</span>;
+export function Eyebrow({ children, className = '', tone = 'ink' }: { children: ReactNode; className?: string; tone?: 'ink' | 'learn' }) {
+  return <p className={cx('eyebrow', tone === 'learn' && 'text-learn-text', className)}>{children}</p>;
 }
 
-export function AssetRow({ asset }: { asset: Asset }) {
-  return <Link className="asset-row" to={`/explore/${asset.id}`} aria-label={`${asset.name}, ${asset.symbol}. Example price ${formatUsd(asset.price)}. View asset.`}>
-    <AssetAvatar asset={asset} /><div className="asset-identity"><strong>{asset.name}</strong><span className="caption">{asset.symbol}<span className="asset-kind"> &middot; {asset.kind}</span></span></div>
-    <div className="asset-quote"><div className="asset-price"><strong className="number">{formatUsd(asset.price)}</strong></div><div className="asset-change"><Change value={asset.change} /></div></div><Icon name="outward" className="row-chevron" />
-  </Link>;
+export function Card({
+  children,
+  className = '',
+  tone = 'default'
+}: {
+  children: ReactNode;
+  className?: string;
+  tone?: 'default' | 'learn';
+}) {
+  return <section className={cx('card', tone === 'learn' && 'card-learn', className)}>{children}</section>;
 }
 
-export function EmptyState({ icon = 'search', title, children, action }: { icon?: IconName; title: string; children: ReactNode; action?: ReactNode }) {
-  return <div className="empty-state"><span className="icon-tile"><Icon name={icon} /></span><h2>{title}</h2><p>{children}</p>{action}</div>;
+export function SectionHeading({ title, id, action, className = '' }: { title: string; id?: string; action?: ReactNode; className?: string }) {
+  return (
+    <div className={cx('flex flex-wrap items-center justify-between gap-3', className)}>
+      <h2 id={id} tabIndex={-1} className="text-title">
+        {title}
+      </h2>
+      {action}
+    </div>
+  );
+}
+
+export type ChipTone = 'gain' | 'loss' | 'neutral' | 'learn' | 'reward';
+
+/**
+ * A change chip always carries an arrow, a sign and a colour, so the meaning
+ * never depends on hue alone. Pass `change` as a percentage.
+ */
+export function Chip({
+  change,
+  tone = 'neutral',
+  children,
+  className = ''
+}: {
+  change?: number | null;
+  tone?: ChipTone;
+  children?: ReactNode;
+  className?: string;
+}) {
+  if (change !== undefined) {
+    if (change === null || !Number.isFinite(change)) {
+      return <span className={cx('chip chip-neutral text-ink-soft', className)}>Unavailable</span>;
+    }
+    const rounded = Math.abs(change) < 0.05 ? 0 : change;
+    const direction = rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'flat';
+    const visual = direction === 'up' ? '▲' : direction === 'down' ? '▼' : '—';
+    const spoken = direction === 'up' ? 'Up' : direction === 'down' ? 'Down' : 'No change';
+    return (
+      <span className={cx('chip', direction === 'up' ? 'chip-gain' : direction === 'down' ? 'chip-loss' : 'chip-neutral', className)}>
+        <span className="sr-only">
+          {spoken} {formatPercent(rounded)}
+        </span>
+        <span aria-hidden="true">
+          {visual} {formatPercent(rounded)}
+        </span>
+      </span>
+    );
+  }
+  return <span className={cx('chip', `chip-${tone}`, className)}>{children}</span>;
+}
+
+export function RangePill({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" className={cx('pill', active && 'pill-active')} aria-pressed={active} onClick={onClick}>
+      {children}
+    </button>
+  );
+}
+
+const coinTints: Record<string, { background: string; color: string }> = {
+  BTC: { background: '#FFE2B8', color: '#7A3E00' },
+  ETH: { background: '#DCE3FF', color: '#2F3F9E' },
+  SOL: { background: '#EBDDFF', color: '#5B2AA3' },
+  TSLAX: { background: '#FFDDD6', color: '#8C2E14' },
+  NVDAX: { background: '#D8EFD9', color: '#1F5A28' },
+  AAPLX: { background: '#E3E6EA', color: '#333A45' },
+  JUP: { background: '#E9F0D5', color: '#455C0F' },
+  RAY: { background: '#FFD9EC', color: '#8A2157' }
+};
+
+/** A coin badge shows the ticker on a tint. No brand logos. */
+export function Coin({ symbol, size = 'md', className = '' }: { symbol: string; size?: 'sm' | 'md' | 'lg'; className?: string }) {
+  const tint = coinTints[symbol.toUpperCase()] ?? { background: '#EEF0E8', color: '#44503E' };
+  return (
+    <span
+      className={cx('coin', size === 'lg' && 'coin-lg', size === 'sm' && 'coin-sm', className)}
+      style={{ backgroundColor: tint.background, color: tint.color }}
+      aria-hidden="true"
+    >
+      {symbol.toUpperCase()}
+    </span>
+  );
+}
+
+export function StatTile({ label, value, hint }: { label: string; value: string; hint: string }) {
+  return (
+    <div className="rounded-control border-2 border-line bg-surface px-4 py-3">
+      <p className="flex items-center gap-1 text-eyebrow text-ink-soft">
+        {label}
+        <Icon name="help" size={14} className="text-learn-text" />
+      </p>
+      <p className="num mt-1 text-num-md">{value}</p>
+      <p className="mt-1 text-caption font-bold text-ink-muted">{hint}</p>
+    </div>
+  );
+}
+
+export interface AllocationSegment {
+  key: string;
+  label: string;
+  value: number;
+  className: string;
+}
+
+/** Cash and holdings as one bar, with a white divider between segments. */
+export function AllocationBar({ segments, label }: { segments: AllocationSegment[]; label: string }) {
+  const total = segments.reduce((sum, segment) => sum + segment.value, 0) || 1;
+  return (
+    <div className="flex h-4 w-full overflow-hidden rounded-full bg-surface" role="img" aria-label={label}>
+      {segments.map((segment, index) => (
+        <span
+          key={segment.key}
+          className={cx('h-full', segment.className, index > 0 && 'border-l-[3px] border-white')}
+          style={{ width: `${Math.max(0, (segment.value / total) * 100)}%` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function Callout({ children, onClick, className = '' }: { children: ReactNode; onClick?: () => void; className?: string }) {
+  return (
+    <button type="button" className={cx('callout', className)} onClick={onClick}>
+      <Icon name="help" size={16} />
+      {children}
+    </button>
+  );
+}
+
+export function Toast({ message, onDone }: { message: string; onDone: () => void }) {
+  const done = useRef(onDone);
+  done.current = onDone;
+  useEffect(() => {
+    const timer = window.setTimeout(() => done.current(), 3000);
+    return () => window.clearTimeout(timer);
+  }, [message]);
+
+  return (
+    <div
+      role="status"
+      className="fixed bottom-6 right-4 z-50 flex w-72 items-start gap-3 rounded-control bg-ink px-4 py-4 text-white shadow-lip-ink sm:right-8"
+    >
+      <Icon name="check" size={20} className="shrink-0 text-brand" />
+      <p className="text-caption font-extrabold text-white">{message}</p>
+      <button
+        type="button"
+        className="-m-2 ml-auto shrink-0 rounded-chip p-2 text-white/80 hover:text-white"
+        aria-label="Dismiss"
+        onClick={() => done.current()}
+      >
+        <Icon name="close" size={16} />
+      </button>
+    </div>
+  );
+}
+
+export function EmptyOrError({
+  title,
+  message,
+  retry,
+  action
+}: {
+  title: string;
+  message: string;
+  retry?: () => void;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-start gap-4 rounded-control border-2 border-line bg-surface p-5">
+      <Pip size={64} className="shrink-0" />
+      <div className="min-w-40 flex-1">
+        <h3 className="text-title">{title}</h3>
+        <p className="mt-1 max-w-prose text-caption font-bold text-ink-soft">{message}</p>
+      </div>
+      {retry && (
+        <Button variant="secondary" size="sm" onClick={retry}>
+          <Icon name="refresh" size={16} />
+          Try again
+        </Button>
+      )}
+      {action}
+    </div>
+  );
+}
+
+export function Skeleton({ className = '' }: { className?: string }) {
+  return <span className={cx('skeleton block', className)} aria-hidden="true" />;
+}
+
+export function VisuallyHidden({ children }: { children: ReactNode }) {
+  return <span className="sr-only">{children}</span>;
 }

@@ -1,11 +1,11 @@
 {
   "hero": {
-    "headingHeight": 52,
+    "headingHeight": 40,
     "sublineWidth": 530,
     "sublineHeight": 53,
     "sublineLines": [
       {
-        "top": 201,
+        "top": 185,
         "words": [
           "Explore",
           "the",
@@ -15,7 +15,7 @@
         ]
       },
       {
-        "top": 227,
+        "top": 211,
         "words": [
           "numbers.",
           "Make",
@@ -43,10 +43,10 @@
   },
   "hero390": {
     "headerHeight": 70,
-    "h1Top": 116,
+    "h1Top": 108,
     "h1Lines": 2,
     "sublineLines": 2,
-    "primaryButtonTop": 297,
+    "primaryButtonTop": 257,
     "pipLeft": null,
     "pipTop": null,
     "pipSize": null,
@@ -101,33 +101,35 @@
       "width": 735,
       "height": 240
     },
-    "ariaLabel": "Price chart up 6.6% over this period. 15 observations, from $92,284.75 to $98,420.15. Highest $98,946.89, lowest $92,284.75. Exact values are in the table below.",
+    "ariaLabel": null,
     "tabIndex": null,
-    "textBeforeHover": 1645,
-    "textDuringHover": 1645,
+    "textBeforeHover": 1954,
+    "textDuringHover": 2036,
     "tooltipCount": 0,
     "svgTextNodes": [],
     "gridlineCount": 3,
     "pointMarkers": 1,
     "priceLabelsVisible": [
       "$98,420.15",
-      "$98,420.15 – $98,946.89",
+      "$97,984.44",
+      "$94,359.19",
+      "Dec 4 UTC",
+      "Dec 11 UTC",
+      "$93,276.16",
+      "$98,033.49 – $98,559.87",
       "(15 observations)",
-      "$92,284.75",
-      "$92,655.14",
-      "$92,507.60",
-      "$92,317.06",
-      "$92,809.78",
-      "$93,386.38",
-      "$93,285.77",
-      "$92,830.06",
-      "$98,573.42",
-      "$98,539.09",
-      "$98,044.71",
-      "$98,392.31",
-      "$98,946.89",
-      "$98,422.32",
-      "$98,420.15"
+      "$94,641.66",
+      "$94,487.51",
+      "$94,060.73",
+      "$93,557.18",
+      "$93,248.23",
+      "$93,328.89",
+      "$93,276.16",
+      "$93,641.15",
+      "$98,861.00",
+      "$98,776.10",
+      "$98,622.91",
+      "$99,095.40"
     ],
     "rangeObservations": {
       "1D": "View price data (3 observations)",
@@ -168,6 +170,18 @@
         "id": "color-contrast",
         "nodes": [
           [
+            ".left-2.pointer-events-none.absolute:nth-child(2)"
+          ],
+          [
+            ".left-2.pointer-events-none.absolute:nth-child(3)"
+          ],
+          [
+            ".bottom-0.left-2.pointer-events-none"
+          ],
+          [
+            ".right-2"
+          ],
+          [
             "#_r_0_"
           ]
         ]
@@ -201,10 +215,10 @@
   },
   "range24h": {
     "pointsInLast24h": 3,
-    "sampledLow": 97715.33,
-    "sampledHigh": 98420.15,
+    "sampledLow": 98420.15,
+    "sampledHigh": 98942.9,
     "lastCandleHasHighLow": false,
-    "displayedText": "24h range$98,420.15 – $98,904.45"
+    "displayedText": "24h range$98,420.15 – $98,769.39"
   },
   "pill": {
     "width": 51,

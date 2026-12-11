@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T21:11:30.104Z",
+  "generatedAt": "2026-12-11T21:18:53.531Z",
   "baseUrl": "http://127.0.0.1:4173",
   "apiUrl": "http://127.0.0.1:3000",
   "browser": {
@@ -76,7 +76,14 @@
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(2)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > button.btn.btn-ghost:nth-child(2)",
+            "tag": "button",
+            "width": 167,
+            "height": 36,
+            "text": "How to read this"
+          },
+          {
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(3)",
             "tag": "a",
             "width": 147,
             "height": 36,
@@ -146,7 +153,7 @@
             "text": "Explore"
           }
         ],
-        "smallTargetCount": 18,
+        "smallTargetCount": 19,
         "firstViewport": [
           {
             "tag": "section",
@@ -176,9 +183,9 @@
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 49,
+        "passes": 48,
         "incomplete": 2,
-        "inapplicable": 40,
+        "inapplicable": 41,
         "rulesRun": 91
       },
       "axe": [],
@@ -258,7 +265,14 @@
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(2)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > button.btn.btn-ghost:nth-child(2)",
+            "tag": "button",
+            "width": 167,
+            "height": 36,
+            "text": "How to read this"
+          },
+          {
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(3)",
             "tag": "a",
             "width": 147,
             "height": 36,
@@ -328,7 +342,7 @@
             "text": "Explore"
           }
         ],
-        "smallTargetCount": 18,
+        "smallTargetCount": 19,
         "firstViewport": [
           {
             "tag": "section",
@@ -341,26 +355,26 @@
             "tag": "div",
             "className": "mt-4 grid gap-6 lg:grid-cols-3",
             "top": 305,
-            "height": 1118,
+            "height": 1162,
             "heading": "Your market view"
           },
           {
             "tag": "section",
             "className": "card overflow-hidden mt-8",
-            "top": 1455,
+            "top": 1499,
             "height": 706,
             "heading": "Market watch"
           }
         ],
-        "pageHeight": 2293,
+        "pageHeight": 2337,
         "viewportHeight": 900,
-        "scrollScreens": 2.55
+        "scrollScreens": 2.6
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 50,
+        "passes": 49,
         "incomplete": 2,
-        "inapplicable": 39,
+        "inapplicable": 40,
         "rulesRun": 91
       },
       "axe": [],
@@ -440,7 +454,14 @@
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(2)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > button.btn.btn-ghost:nth-child(2)",
+            "tag": "button",
+            "width": 167,
+            "height": 36,
+            "text": "How to read this"
+          },
+          {
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(3)",
             "tag": "a",
             "width": 147,
             "height": 36,
@@ -510,7 +531,7 @@
             "text": "Explore"
           }
         ],
-        "smallTargetCount": 18,
+        "smallTargetCount": 19,
         "firstViewport": [
           {
             "tag": "section",
@@ -540,9 +561,9 @@
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 50,
+        "passes": 49,
         "incomplete": 2,
-        "inapplicable": 39,
+        "inapplicable": 40,
         "rulesRun": 91
       },
       "axe": [],
@@ -622,7 +643,14 @@
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(2)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > button.btn.btn-ghost:nth-child(2)",
+            "tag": "button",
+            "width": 167,
+            "height": 36,
+            "text": "How to read this"
+          },
+          {
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(3)",
             "tag": "a",
             "width": 147,
             "height": 36,
@@ -692,7 +720,7 @@
             "text": "Explore"
           }
         ],
-        "smallTargetCount": 18,
+        "smallTargetCount": 19,
         "firstViewport": [
           {
             "tag": "section",
@@ -705,26 +733,26 @@
             "tag": "div",
             "className": "mt-4 grid gap-6 lg:grid-cols-3",
             "top": 325,
-            "height": 2208,
+            "height": 2252,
             "heading": "Your market view"
           },
           {
             "tag": "section",
             "className": "card overflow-hidden mt-8",
-            "top": 2565,
+            "top": 2609,
             "height": 747,
             "heading": "Market watch"
           }
         ],
-        "pageHeight": 3502,
+        "pageHeight": 3546,
         "viewportHeight": 844,
-        "scrollScreens": 4.15
+        "scrollScreens": 4.2
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 50,
+        "passes": 49,
         "incomplete": 2,
-        "inapplicable": 39,
+        "inapplicable": 40,
         "rulesRun": 91
       },
       "axe": [],
@@ -1175,7 +1203,14 @@
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(2)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > button.btn.btn-ghost:nth-child(2)",
+            "tag": "button",
+            "width": 167,
+            "height": 36,
+            "text": "How to read this"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(3)",
             "tag": "a",
             "width": 147,
             "height": 36,
@@ -1189,7 +1224,7 @@
             "text": "Understand prices and risk"
           }
         ],
-        "smallTargetCount": 11,
+        "smallTargetCount": 12,
         "firstViewport": [
           {
             "tag": "a",
@@ -1308,7 +1343,14 @@
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(2)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > button.btn.btn-ghost:nth-child(2)",
+            "tag": "button",
+            "width": 167,
+            "height": 36,
+            "text": "How to read this"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(3)",
             "tag": "a",
             "width": 147,
             "height": 36,
@@ -1322,7 +1364,7 @@
             "text": "Understand prices and risk"
           }
         ],
-        "smallTargetCount": 11,
+        "smallTargetCount": 12,
         "firstViewport": [
           {
             "tag": "a",
@@ -1342,13 +1384,13 @@
             "tag": "div",
             "className": "mt-6 grid gap-6 lg:grid-cols-3",
             "top": 332,
-            "height": 934,
+            "height": 978,
             "heading": "Your market view"
           }
         ],
-        "pageHeight": 1398,
+        "pageHeight": 1442,
         "viewportHeight": 900,
-        "scrollScreens": 1.55
+        "scrollScreens": 1.6
       },
       "axeMeta": {
         "version": "4.11.0",
@@ -1441,7 +1483,14 @@
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(2)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > button.btn.btn-ghost:nth-child(2)",
+            "tag": "button",
+            "width": 167,
+            "height": 36,
+            "text": "How to read this"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(3)",
             "tag": "a",
             "width": 147,
             "height": 36,
@@ -1455,7 +1504,7 @@
             "text": "Understand prices and risk"
           }
         ],
-        "smallTargetCount": 11,
+        "smallTargetCount": 12,
         "firstViewport": [
           {
             "tag": "a",
@@ -1574,7 +1623,14 @@
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(2)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > button.btn.btn-ghost:nth-child(2)",
+            "tag": "button",
+            "width": 167,
+            "height": 36,
+            "text": "How to read this"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(3)",
             "tag": "a",
             "width": 147,
             "height": 36,
@@ -1588,7 +1644,7 @@
             "text": "Understand prices and risk"
           }
         ],
-        "smallTargetCount": 11,
+        "smallTargetCount": 12,
         "firstViewport": [
           {
             "tag": "a",
@@ -1608,13 +1664,13 @@
             "tag": "div",
             "className": "mt-6 grid gap-6 lg:grid-cols-3",
             "top": 248,
-            "height": 2032,
+            "height": 2076,
             "heading": "Your market view"
           }
         ],
-        "pageHeight": 2470,
+        "pageHeight": 2514,
         "viewportHeight": 844,
-        "scrollScreens": 2.93
+        "scrollScreens": 2.98
       },
       "axeMeta": {
         "version": "4.11.0",
@@ -2979,19 +3035,12 @@
     "files": [
       "asset__up-tesla-xstock__1440.png",
       "asset__up-tesla-xstock__1440__full.png",
-      "asset__up-tesla-xstock__390.png",
-      "asset__down-apple-xstock__1440.png",
-      "asset__down-apple-xstock__1440__full.png",
-      "asset__down-apple-xstock__390.png"
+      "asset__up-tesla-xstock__390.png"
     ],
     "found": {
       "up": {
         "href": "/explore/tesla-xstock",
-        "chip": "Up 0.5%\n▲ 0.5%"
-      },
-      "down": {
-        "href": "/explore/apple-xstock",
-        "chip": "Down 1.1%\n▼ 1.1%"
+        "chip": "Up 2.8%\n▲ 2.8%"
       }
     }
   },
@@ -3166,6 +3215,18 @@
         "selector": "callout"
       },
       {
+        "role": "img",
+        "name": "Price chart up 6.8% over this period. 15 observations, from $92,189.74",
+        "tag": "div",
+        "top": 403,
+        "width": 735,
+        "height": 240,
+        "inViewport": true,
+        "outline": "solid 3px rgb(28, 176, 246)",
+        "outlineVisible": true,
+        "selector": "relative rounded-control"
+      },
+      {
         "role": "button",
         "name": "What is 24h range?",
         "tag": "button",
@@ -3188,6 +3249,18 @@
         "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
         "selector": "inline-flex min-h-9 cursor-pointer items-center text-caption"
+      },
+      {
+        "role": "button",
+        "name": "How to read this",
+        "tag": "button",
+        "top": 840,
+        "width": 167,
+        "height": 36,
+        "inViewport": true,
+        "outline": "solid 3px rgb(28, 176, 246)",
+        "outlineVisible": true,
+        "selector": "btn btn-ghost btn-sm"
       },
       {
         "role": "link",

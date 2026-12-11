@@ -16,31 +16,33 @@
 | 12 | button | 3M | 53×36 | solid 3px rgb(28, 176, 246) |
 | 13 | button | 1Y | 49×36 | solid 3px rgb(28, 176, 246) |
 | 14 | button | Why the jump? | 144×36 | solid 3px rgb(28, 176, 246) |
-| 15 | button | What is 24h range? | 44×44 | solid 3px rgb(28, 176, 246) |
-| 16 | summary | View price data (15 observations) | 210×36 | solid 3px rgb(28, 176, 246) |
-| 17 | link | Powered by CoinGecko | 147×36 | solid 3px rgb(28, 176, 246) |
-| 18 | textbox | I wonder why… | 415×134 | none |
-| 19 | button | Save reflection | 219×48 | solid 3px rgb(28, 176, 246) |
-| 20 | link | Understand the example | 337×48 | solid 3px rgb(28, 176, 246) |
-| 21 | link | Continue | 345×48 | solid 3px rgb(28, 176, 246) |
-| 22 | link | All assets | 135×36 | solid 3px rgb(28, 176, 246) |
-| 23 | region | Market watch table | 1212×626 | solid 3px rgb(28, 176, 246) |
-| 24 | button | Show Tesla xStock in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
-| 25 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
-| 26 | button | Show NVIDIA xStock in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
+| 15 | img | Price chart up 6.8% over this period. 15 observations, from $92,189.74 | 735×240 | solid 3px rgb(28, 176, 246) |
+| 16 | button | What is 24h range? | 44×44 | solid 3px rgb(28, 176, 246) |
+| 17 | summary | View price data (15 observations) | 210×36 | solid 3px rgb(28, 176, 246) |
+| 18 | button | How to read this | 167×36 | solid 3px rgb(28, 176, 246) |
+| 19 | link | Powered by CoinGecko | 147×36 | solid 3px rgb(28, 176, 246) |
+| 20 | textbox | I wonder why… | 415×134 | none |
+| 21 | button | Save reflection | 219×48 | solid 3px rgb(28, 176, 246) |
+| 22 | link | Understand the example | 337×48 | solid 3px rgb(28, 176, 246) |
+| 23 | link | Continue | 345×48 | solid 3px rgb(28, 176, 246) |
+| 24 | link | All assets | 135×36 | solid 3px rgb(28, 176, 246) |
+| 25 | region | Market watch table | 1212×626 | solid 3px rgb(28, 176, 246) |
+| 26 | button | Show Tesla xStock in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
 | 27 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
-| 28 | button | Show Apple xStock in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
+| 28 | button | Show NVIDIA xStock in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
 | 29 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
-| 30 | button | Show Bitcoin in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
+| 30 | button | Show Apple xStock in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
 | 31 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
-| 32 | button | Show Ethereum in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
+| 32 | button | Show Bitcoin in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
 | 33 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
-| 34 | button | Show Solana in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
+| 34 | button | Show Ethereum in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
 | 35 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
-| 36 | button | Show Jupiter in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
+| 36 | button | Show Solana in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
 | 37 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
-| 38 | button | Show Raydium in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
+| 38 | button | Show Jupiter in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
 | 39 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
+| 40 | button | Show Raydium in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
+| 41 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
 
 ## Elements whose focus outline can clip at the viewport edge
 

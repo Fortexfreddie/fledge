@@ -48,6 +48,13 @@ export function MarketView({
   className?: string;
 }) {
   const [range, setRange] = useState<RangeKey>('7D');
+  const [guideOpen, setGuideOpen] = useState(() => {
+    try {
+      return window.localStorage.getItem('fledge.chart-guide.v1') === '1';
+    } catch {
+      return false;
+    }
+  });
   const { price, history } = useMarketData(instrument.id);
 
   const allPoints = history.data?.history.points ?? [];
@@ -133,7 +140,7 @@ export function MarketView({
             />
           </div>
         ) : (
-          <PriceChart points={points} className="mt-2" />
+          <PriceChart points={points} className="mt-2" guide={guideOpen} />
         )}
       </div>
 
@@ -194,6 +201,23 @@ export function MarketView({
           <Icon name="lock" size={14} />
           Reference data · trading unavailable
         </span>
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          aria-pressed={guideOpen}
+          onClick={() => {
+            const next = !guideOpen;
+            setGuideOpen(next);
+            try {
+              window.localStorage.setItem('fledge.chart-guide.v1', next ? '1' : '0');
+            } catch {
+              // Storage unavailable: the toggle still works for this visit.
+            }
+            if (next) window.dispatchEvent(new CustomEvent('chart-guide-opened'));
+          }}
+        >
+          How to read this
+        </button>
         {attribution && (
           <a className="inline-flex min-h-9 items-center px-1 font-bold text-brand-text underline underline-offset-2" href={attribution.url} target="_blank" rel="noreferrer">
             {attribution.label}

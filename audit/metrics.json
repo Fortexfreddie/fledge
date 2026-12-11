@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T15:04:00.217Z",
+  "generatedAt": "2026-12-11T21:11:30.104Z",
   "baseUrl": "http://127.0.0.1:4173",
   "apiUrl": "http://127.0.0.1:3000",
   "browser": {
@@ -69,17 +69,17 @@
             "text": "Why the jump?"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.cursor-pointer.text-caption:nth-child(1)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.inline-flex.min-h-9:nth-child(1)",
             "tag": "summary",
-            "width": 699,
-            "height": 19,
+            "width": 210,
+            "height": 36,
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.font-bold.text-brand-text:nth-child(2)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(2)",
             "tag": "a",
-            "width": 139,
-            "height": 18,
+            "width": 147,
+            "height": 36,
             "text": "Powered by CoinGecko"
           },
           {
@@ -150,36 +150,36 @@
         "firstViewport": [
           {
             "tag": "section",
-            "className": "flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-b",
+            "className": "flex flex-wrap items-end justify-between gap-x-6 gap-y-3",
             "top": 118,
-            "height": 236,
+            "height": 119,
             "heading": "Markets, with context."
           },
           {
             "tag": "div",
-            "className": "mt-6 grid gap-6 lg:grid-cols-3",
-            "top": 378,
-            "height": 1036,
+            "className": "mt-4 grid gap-6 lg:grid-cols-3",
+            "top": 253,
+            "height": 1089,
             "heading": "Your market view"
           },
           {
             "tag": "section",
             "className": "card overflow-hidden mt-8",
-            "top": 1447,
-            "height": 674,
+            "top": 1374,
+            "height": 706,
             "heading": "Market watch"
           }
         ],
-        "pageHeight": 2253,
+        "pageHeight": 2212,
         "viewportHeight": 900,
-        "scrollScreens": 2.5
+        "scrollScreens": 2.46
       },
       "axeMeta": {
         "version": "4.11.0",
         "passes": 49,
-        "incomplete": 1,
+        "incomplete": 2,
         "inapplicable": 40,
-        "rulesRun": 90
+        "rulesRun": 91
       },
       "axe": [],
       "contrast": [],
@@ -251,17 +251,17 @@
             "text": "Why the jump?"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.cursor-pointer.text-caption:nth-child(1)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.inline-flex.min-h-9:nth-child(1)",
             "tag": "summary",
-            "width": 528,
-            "height": 19,
+            "width": 210,
+            "height": 36,
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.font-bold.text-brand-text:nth-child(2)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(2)",
             "tag": "a",
-            "width": 139,
-            "height": 18,
+            "width": 147,
+            "height": 36,
             "text": "Powered by CoinGecko"
           },
           {
@@ -332,36 +332,36 @@
         "firstViewport": [
           {
             "tag": "section",
-            "className": "flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-b",
+            "className": "flex flex-wrap items-end justify-between gap-x-6 gap-y-3",
             "top": 170,
-            "height": 298,
+            "height": 119,
             "heading": "Markets, with context."
           },
           {
             "tag": "div",
-            "className": "mt-6 grid gap-6 lg:grid-cols-3",
-            "top": 492,
-            "height": 1065,
+            "className": "mt-4 grid gap-6 lg:grid-cols-3",
+            "top": 305,
+            "height": 1118,
             "heading": "Your market view"
           },
           {
             "tag": "section",
             "className": "card overflow-hidden mt-8",
-            "top": 1590,
-            "height": 674,
+            "top": 1455,
+            "height": 706,
             "heading": "Market watch"
           }
         ],
-        "pageHeight": 2396,
+        "pageHeight": 2293,
         "viewportHeight": 900,
-        "scrollScreens": 2.66
+        "scrollScreens": 2.55
       },
       "axeMeta": {
         "version": "4.11.0",
         "passes": 50,
-        "incomplete": 1,
+        "incomplete": 2,
         "inapplicable": 39,
-        "rulesRun": 90
+        "rulesRun": 91
       },
       "axe": [],
       "contrast": [],
@@ -433,17 +433,17 @@
             "text": "Why the jump?"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.cursor-pointer.text-caption:nth-child(1)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.inline-flex.min-h-9:nth-child(1)",
             "tag": "summary",
-            "width": 600,
-            "height": 19,
+            "width": 210,
+            "height": 36,
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.font-bold.text-brand-text:nth-child(2)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(2)",
             "tag": "a",
-            "width": 139,
-            "height": 18,
+            "width": 147,
+            "height": 36,
             "text": "Powered by CoinGecko"
           },
           {
@@ -514,36 +514,36 @@
         "firstViewport": [
           {
             "tag": "section",
-            "className": "flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-b",
+            "className": "flex flex-wrap items-end justify-between gap-x-6 gap-y-3",
             "top": 162,
-            "height": 392,
+            "height": 159,
             "heading": "Markets, with context."
           },
           {
             "tag": "div",
-            "className": "mt-6 grid gap-6 lg:grid-cols-3",
-            "top": 578,
-            "height": 1843,
+            "className": "mt-4 grid gap-6 lg:grid-cols-3",
+            "top": 337,
+            "height": 1903,
             "heading": "Your market view"
           },
           {
             "tag": "section",
             "className": "card overflow-hidden mt-8",
-            "top": 2453,
-            "height": 674,
+            "top": 2272,
+            "height": 706,
             "heading": "Market watch"
           }
         ],
-        "pageHeight": 3259,
+        "pageHeight": 3110,
         "viewportHeight": 900,
-        "scrollScreens": 3.62
+        "scrollScreens": 3.46
       },
       "axeMeta": {
         "version": "4.11.0",
         "passes": 50,
-        "incomplete": 1,
+        "incomplete": 2,
         "inapplicable": 39,
-        "rulesRun": 90
+        "rulesRun": 91
       },
       "axe": [],
       "contrast": [],
@@ -568,7 +568,7 @@
           {
             "selector": "div.min-h-screen.bg-surface:nth-child(1) > header.border-b-2.border-line:nth-child(2) > div.mx-auto.flex:nth-child(1) > div.order-2.ml-auto:nth-child(2) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
-            "width": 181,
+            "width": 48,
             "height": 36,
             "text": "Your notebook, 0 saved reflections"
           },
@@ -615,17 +615,17 @@
             "text": "Why the jump?"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.cursor-pointer.text-caption:nth-child(1)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.inline-flex.min-h-9:nth-child(1)",
             "tag": "summary",
-            "width": 262,
-            "height": 19,
+            "width": 210,
+            "height": 36,
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.font-bold.text-brand-text:nth-child(2)",
+            "selector": "div.mt-4.grid:nth-child(2) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(2)",
             "tag": "a",
-            "width": 139,
-            "height": 18,
+            "width": 147,
+            "height": 36,
             "text": "Powered by CoinGecko"
           },
           {
@@ -696,36 +696,36 @@
         "firstViewport": [
           {
             "tag": "section",
-            "className": "flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-b",
-            "top": 254,
-            "height": 483,
+            "className": "flex flex-wrap items-end justify-between gap-x-6 gap-y-3",
+            "top": 86,
+            "height": 223,
             "heading": "Markets, with context."
           },
           {
             "tag": "div",
-            "className": "mt-6 grid gap-6 lg:grid-cols-3",
-            "top": 761,
-            "height": 2147,
+            "className": "mt-4 grid gap-6 lg:grid-cols-3",
+            "top": 325,
+            "height": 2208,
             "heading": "Your market view"
           },
           {
             "tag": "section",
             "className": "card overflow-hidden mt-8",
-            "top": 2941,
-            "height": 715,
+            "top": 2565,
+            "height": 747,
             "heading": "Market watch"
           }
         ],
-        "pageHeight": 3814,
+        "pageHeight": 3502,
         "viewportHeight": 844,
-        "scrollScreens": 4.52
+        "scrollScreens": 4.15
       },
       "axeMeta": {
         "version": "4.11.0",
         "passes": 50,
-        "incomplete": 1,
+        "incomplete": 2,
         "inapplicable": 39,
-        "rulesRun": 90
+        "rulesRun": 91
       },
       "axe": [],
       "contrast": [],
@@ -783,10 +783,10 @@
             "text": "Solana ecosystem"
           },
           {
-            "selector": "div.min-h-screen.bg-surface:nth-child(1) > main.mx-auto.max-w-page:nth-child(3) > section.card.mt-8:nth-child(2) > div.mt-4.flex:nth-child(5) > a.font-bold.text-brand-text:nth-child(2)",
+            "selector": "div.min-h-screen.bg-surface:nth-child(1) > main.mx-auto.max-w-page:nth-child(3) > section.card.mt-8:nth-child(2) > div.mt-4.flex:nth-child(5) > a.inline-flex.min-h-9:nth-child(2)",
             "tag": "a",
-            "width": 139,
-            "height": 18,
+            "width": 147,
+            "height": 36,
             "text": "Powered by CoinGecko"
           }
         ],
@@ -803,20 +803,20 @@
             "tag": "section",
             "className": "card mt-8 p-6",
             "top": 306,
-            "height": 849,
+            "height": 898,
             "heading": "The asset registry"
           }
         ],
-        "pageHeight": 1287,
+        "pageHeight": 1337,
         "viewportHeight": 900,
-        "scrollScreens": 1.43
+        "scrollScreens": 1.49
       },
       "axeMeta": {
         "version": "4.11.0",
         "passes": 43,
-        "incomplete": 1,
+        "incomplete": 0,
         "inapplicable": 46,
-        "rulesRun": 90
+        "rulesRun": 89
       },
       "axe": [],
       "contrast": [],
@@ -874,10 +874,10 @@
             "text": "Solana ecosystem"
           },
           {
-            "selector": "div.min-h-screen.bg-surface:nth-child(1) > main.mx-auto.max-w-page:nth-child(3) > section.card.mt-8:nth-child(2) > div.mt-4.flex:nth-child(5) > a.font-bold.text-brand-text:nth-child(2)",
+            "selector": "div.min-h-screen.bg-surface:nth-child(1) > main.mx-auto.max-w-page:nth-child(3) > section.card.mt-8:nth-child(2) > div.mt-4.flex:nth-child(5) > a.inline-flex.min-h-9:nth-child(2)",
             "tag": "a",
-            "width": 139,
-            "height": 18,
+            "width": 147,
+            "height": 36,
             "text": "Powered by CoinGecko"
           }
         ],
@@ -894,20 +894,20 @@
             "tag": "section",
             "className": "card mt-8 p-6",
             "top": 358,
-            "height": 849,
+            "height": 1138,
             "heading": "The asset registry"
           }
         ],
-        "pageHeight": 1339,
+        "pageHeight": 1629,
         "viewportHeight": 900,
-        "scrollScreens": 1.49
+        "scrollScreens": 1.81
       },
       "axeMeta": {
         "version": "4.11.0",
         "passes": 43,
-        "incomplete": 1,
+        "incomplete": 0,
         "inapplicable": 46,
-        "rulesRun": 90
+        "rulesRun": 89
       },
       "axe": [],
       "contrast": [],
@@ -965,10 +965,10 @@
             "text": "Solana ecosystem"
           },
           {
-            "selector": "div.min-h-screen.bg-surface:nth-child(1) > main.mx-auto.max-w-page:nth-child(3) > section.card.mt-8:nth-child(2) > div.mt-4.flex:nth-child(5) > a.font-bold.text-brand-text:nth-child(2)",
+            "selector": "div.min-h-screen.bg-surface:nth-child(1) > main.mx-auto.max-w-page:nth-child(3) > section.card.mt-8:nth-child(2) > div.mt-4.flex:nth-child(5) > a.inline-flex.min-h-9:nth-child(2)",
             "tag": "a",
-            "width": 139,
-            "height": 18,
+            "width": 147,
+            "height": 36,
             "text": "Powered by CoinGecko"
           }
         ],
@@ -985,20 +985,20 @@
             "tag": "section",
             "className": "card mt-8 p-6",
             "top": 412,
-            "height": 849,
+            "height": 1282,
             "heading": "The asset registry"
           }
         ],
-        "pageHeight": 1393,
+        "pageHeight": 1827,
         "viewportHeight": 900,
-        "scrollScreens": 1.55
+        "scrollScreens": 2.03
       },
       "axeMeta": {
         "version": "4.11.0",
         "passes": 43,
-        "incomplete": 1,
+        "incomplete": 0,
         "inapplicable": 46,
-        "rulesRun": 90
+        "rulesRun": 89
       },
       "axe": [],
       "contrast": [],
@@ -1023,7 +1023,7 @@
           {
             "selector": "div.min-h-screen.bg-surface:nth-child(1) > header.border-b-2.border-line:nth-child(2) > div.mx-auto.flex:nth-child(1) > div.order-2.ml-auto:nth-child(2) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
-            "width": 181,
+            "width": 48,
             "height": 36,
             "text": "Your notebook, 0 saved reflections"
           },
@@ -1056,10 +1056,10 @@
             "text": "Solana ecosystem"
           },
           {
-            "selector": "div.min-h-screen.bg-surface:nth-child(1) > main.mx-auto.max-w-page:nth-child(3) > section.card.mt-8:nth-child(2) > div.mt-4.flex:nth-child(5) > a.font-bold.text-brand-text:nth-child(2)",
+            "selector": "div.min-h-screen.bg-surface:nth-child(1) > main.mx-auto.max-w-page:nth-child(3) > section.card.mt-8:nth-child(2) > div.mt-4.flex:nth-child(5) > a.inline-flex.min-h-9:nth-child(2)",
             "tag": "a",
-            "width": 139,
-            "height": 18,
+            "width": 147,
+            "height": 36,
             "text": "Powered by CoinGecko"
           }
         ],
@@ -1068,28 +1068,28 @@
           {
             "tag": "header",
             "className": "",
-            "top": 254,
+            "top": 86,
             "height": 306,
             "heading": "Know what you’re looking at."
           },
           {
             "tag": "section",
             "className": "card mt-8 p-6",
-            "top": 592,
-            "height": 1611,
+            "top": 424,
+            "height": 1878,
             "heading": "The asset registry"
           }
         ],
-        "pageHeight": 2362,
+        "pageHeight": 2493,
         "viewportHeight": 844,
-        "scrollScreens": 2.8
+        "scrollScreens": 2.95
       },
       "axeMeta": {
         "version": "4.11.0",
         "passes": 43,
-        "incomplete": 1,
+        "incomplete": 0,
         "inapplicable": 46,
-        "rulesRun": 90
+        "rulesRun": 89
       },
       "axe": [],
       "contrast": [],
@@ -1168,17 +1168,17 @@
             "text": "Why the jump?"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.cursor-pointer.text-caption:nth-child(1)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.inline-flex.min-h-9:nth-child(1)",
             "tag": "summary",
-            "width": 699,
-            "height": 19,
+            "width": 210,
+            "height": 36,
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.font-bold.text-brand-text:nth-child(2)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(2)",
             "tag": "a",
-            "width": 139,
-            "height": 18,
+            "width": 147,
+            "height": 36,
             "text": "Powered by CoinGecko"
           },
           {
@@ -1209,20 +1209,20 @@
             "tag": "div",
             "className": "mt-6 grid gap-6 lg:grid-cols-3",
             "top": 280,
-            "height": 826,
+            "height": 879,
             "heading": "Your market view"
           }
         ],
-        "pageHeight": 1238,
+        "pageHeight": 1291,
         "viewportHeight": 900,
-        "scrollScreens": 1.38
+        "scrollScreens": 1.43
       },
       "axeMeta": {
         "version": "4.11.0",
         "passes": 45,
-        "incomplete": 1,
+        "incomplete": 2,
         "inapplicable": 44,
-        "rulesRun": 90
+        "rulesRun": 91
       },
       "axe": [],
       "contrast": [],
@@ -1301,17 +1301,17 @@
             "text": "Why the jump?"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.cursor-pointer.text-caption:nth-child(1)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.inline-flex.min-h-9:nth-child(1)",
             "tag": "summary",
-            "width": 528,
-            "height": 19,
+            "width": 210,
+            "height": 36,
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.font-bold.text-brand-text:nth-child(2)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(2)",
             "tag": "a",
-            "width": 139,
-            "height": 18,
+            "width": 147,
+            "height": 36,
             "text": "Powered by CoinGecko"
           },
           {
@@ -1342,20 +1342,20 @@
             "tag": "div",
             "className": "mt-6 grid gap-6 lg:grid-cols-3",
             "top": 332,
-            "height": 881,
+            "height": 934,
             "heading": "Your market view"
           }
         ],
-        "pageHeight": 1345,
+        "pageHeight": 1398,
         "viewportHeight": 900,
-        "scrollScreens": 1.49
+        "scrollScreens": 1.55
       },
       "axeMeta": {
         "version": "4.11.0",
         "passes": 45,
-        "incomplete": 1,
+        "incomplete": 2,
         "inapplicable": 44,
-        "rulesRun": 90
+        "rulesRun": 91
       },
       "axe": [],
       "contrast": [],
@@ -1434,17 +1434,17 @@
             "text": "Why the jump?"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.cursor-pointer.text-caption:nth-child(1)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.inline-flex.min-h-9:nth-child(1)",
             "tag": "summary",
-            "width": 600,
-            "height": 19,
+            "width": 210,
+            "height": 36,
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.font-bold.text-brand-text:nth-child(2)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(2)",
             "tag": "a",
-            "width": 139,
-            "height": 18,
+            "width": 147,
+            "height": 36,
             "text": "Powered by CoinGecko"
           },
           {
@@ -1475,20 +1475,20 @@
             "tag": "div",
             "className": "mt-6 grid gap-6 lg:grid-cols-3",
             "top": 324,
-            "height": 1576,
+            "height": 1629,
             "heading": "Your market view"
           }
         ],
-        "pageHeight": 2033,
+        "pageHeight": 2085,
         "viewportHeight": 900,
-        "scrollScreens": 2.26
+        "scrollScreens": 2.32
       },
       "axeMeta": {
         "version": "4.11.0",
         "passes": 45,
-        "incomplete": 1,
+        "incomplete": 2,
         "inapplicable": 44,
-        "rulesRun": 90
+        "rulesRun": 91
       },
       "axe": [],
       "contrast": [],
@@ -1513,7 +1513,7 @@
           {
             "selector": "div.min-h-screen.bg-surface:nth-child(1) > header.border-b-2.border-line:nth-child(2) > div.mx-auto.flex:nth-child(1) > div.order-2.ml-auto:nth-child(2) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
-            "width": 181,
+            "width": 48,
             "height": 36,
             "text": "Your notebook, 0 saved reflections"
           },
@@ -1567,17 +1567,17 @@
             "text": "Why the jump?"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.cursor-pointer.text-caption:nth-child(1)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > details.mt-4.rounded-control:nth-child(5) > summary.inline-flex.min-h-9:nth-child(1)",
             "tag": "summary",
-            "width": 262,
-            "height": 19,
+            "width": 210,
+            "height": 36,
             "text": "View price data (15 observations)"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.font-bold.text-brand-text:nth-child(2)",
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6.lg:col-span-2:nth-child(1) > section.card.p-7:nth-child(1) > div.mt-4.flex:nth-child(6) > a.inline-flex.min-h-9:nth-child(2)",
             "tag": "a",
-            "width": 139,
-            "height": 18,
+            "width": 147,
+            "height": 36,
             "text": "Powered by CoinGecko"
           },
           {
@@ -1593,35 +1593,35 @@
           {
             "tag": "a",
             "className": "inline-flex items-center gap-1 text-caption font-extrabold t",
-            "top": 255,
+            "top": 87,
             "height": 18,
             "heading": ""
           },
           {
             "tag": "header",
             "className": "mt-4",
-            "top": 294,
+            "top": 126,
             "height": 98,
             "heading": "Bitcoin"
           },
           {
             "tag": "div",
             "className": "mt-6 grid gap-6 lg:grid-cols-3",
-            "top": 416,
-            "height": 1979,
+            "top": 248,
+            "height": 2032,
             "heading": "Your market view"
           }
         ],
-        "pageHeight": 2553,
+        "pageHeight": 2470,
         "viewportHeight": 844,
-        "scrollScreens": 3.02
+        "scrollScreens": 2.93
       },
       "axeMeta": {
         "version": "4.11.0",
         "passes": 45,
-        "incomplete": 1,
+        "incomplete": 2,
         "inapplicable": 44,
-        "rulesRun": 90
+        "rulesRun": 91
       },
       "axe": [],
       "contrast": [],
@@ -1664,13 +1664,13 @@
             "tag": "div",
             "className": "mt-8 grid gap-6 lg:grid-cols-3",
             "top": 280,
-            "height": 735,
+            "height": 743,
             "heading": "Practice portfolio"
           }
         ],
-        "pageHeight": 1147,
+        "pageHeight": 1155,
         "viewportHeight": 900,
-        "scrollScreens": 1.27
+        "scrollScreens": 1.28
       },
       "axeMeta": {
         "version": "4.11.0",
@@ -1720,13 +1720,13 @@
             "tag": "div",
             "className": "mt-8 grid gap-6 lg:grid-cols-3",
             "top": 332,
-            "height": 735,
+            "height": 743,
             "heading": "Practice portfolio"
           }
         ],
-        "pageHeight": 1199,
+        "pageHeight": 1207,
         "viewportHeight": 900,
-        "scrollScreens": 1.33
+        "scrollScreens": 1.34
       },
       "axeMeta": {
         "version": "4.11.0",
@@ -1776,13 +1776,13 @@
             "tag": "div",
             "className": "mt-8 grid gap-6 lg:grid-cols-3",
             "top": 324,
-            "height": 1098,
+            "height": 1106,
             "heading": "Practice portfolio"
           }
         ],
-        "pageHeight": 1555,
+        "pageHeight": 1563,
         "viewportHeight": 900,
-        "scrollScreens": 1.73
+        "scrollScreens": 1.74
       },
       "axeMeta": {
         "version": "4.11.0",
@@ -1814,7 +1814,7 @@
           {
             "selector": "div.min-h-screen.bg-surface:nth-child(1) > header.border-b-2.border-line:nth-child(2) > div.mx-auto.flex:nth-child(1) > div.order-2.ml-auto:nth-child(2) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
-            "width": 181,
+            "width": 48,
             "height": 36,
             "text": "Your notebook, 0 saved reflections"
           }
@@ -1824,21 +1824,21 @@
           {
             "tag": "header",
             "className": "",
-            "top": 254,
+            "top": 86,
             "height": 280,
             "heading": "See the whole picture."
           },
           {
             "tag": "div",
             "className": "mt-8 grid gap-6 lg:grid-cols-3",
-            "top": 566,
-            "height": 1370,
+            "top": 398,
+            "height": 1378,
             "heading": "Practice portfolio"
           }
         ],
-        "pageHeight": 2094,
+        "pageHeight": 1966,
         "viewportHeight": 844,
-        "scrollScreens": 2.48
+        "scrollScreens": 2.33
       },
       "axeMeta": {
         "version": "4.11.0",
@@ -2080,7 +2080,7 @@
           {
             "selector": "div.min-h-screen.bg-surface:nth-child(1) > header.border-b-2.border-line:nth-child(2) > div.mx-auto.flex:nth-child(1) > div.order-2.ml-auto:nth-child(2) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
-            "width": 181,
+            "width": 48,
             "height": 36,
             "text": "Your notebook, 0 saved reflections"
           },
@@ -2097,28 +2097,28 @@
           {
             "tag": "header",
             "className": "",
-            "top": 254,
+            "top": 86,
             "height": 218,
             "heading": "Small steps. Your pace."
           },
           {
             "tag": "section",
             "className": "card mt-8 p-6",
-            "top": 504,
+            "top": 336,
             "height": 242,
             "heading": "A good place to begin."
           },
           {
             "tag": "div",
             "className": "mt-6 grid gap-6 lg:grid-cols-3",
-            "top": 770,
+            "top": 602,
             "height": 1113,
             "heading": "Start with the basics."
           }
         ],
-        "pageHeight": 2042,
+        "pageHeight": 1906,
         "viewportHeight": 844,
-        "scrollScreens": 2.42
+        "scrollScreens": 2.26
       },
       "axeMeta": {
         "version": "4.11.0",
@@ -2381,7 +2381,7 @@
           {
             "selector": "div.min-h-screen.bg-surface:nth-child(1) > header.border-b-2.border-line:nth-child(2) > div.mx-auto.flex:nth-child(1) > div.order-2.ml-auto:nth-child(2) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
-            "width": 181,
+            "width": 48,
             "height": 36,
             "text": "Your notebook, 0 saved reflections"
           },
@@ -2419,14 +2419,14 @@
           {
             "tag": "div",
             "className": "",
-            "top": 254,
+            "top": 86,
             "height": 1854,
             "heading": "Get to know your mix"
           }
         ],
-        "pageHeight": 2266,
+        "pageHeight": 2130,
         "viewportHeight": 844,
-        "scrollScreens": 2.68
+        "scrollScreens": 2.52
       },
       "axeMeta": {
         "version": "4.11.0",
@@ -2647,7 +2647,7 @@
           {
             "selector": "div.min-h-screen.bg-surface:nth-child(1) > header.border-b-2.border-line:nth-child(2) > div.mx-auto.flex:nth-child(1) > div.order-2.ml-auto:nth-child(2) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
-            "width": 181,
+            "width": 48,
             "height": 36,
             "text": "Your notebook, 0 saved reflections"
           },
@@ -2664,27 +2664,27 @@
           {
             "tag": "header",
             "className": "",
-            "top": 254,
+            "top": 86,
             "height": 280,
             "heading": "A place for your thoughts."
           },
           {
             "tag": "div",
             "className": "mt-8 grid items-start gap-6 lg:grid-cols-3",
-            "top": 566,
+            "top": 398,
             "height": 1001,
             "heading": "Your saved reflections"
           }
         ],
-        "pageHeight": 1725,
+        "pageHeight": 1589,
         "viewportHeight": 844,
-        "scrollScreens": 2.04
+        "scrollScreens": 1.88
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 35,
+        "passes": 36,
         "incomplete": 0,
-        "inapplicable": 54,
+        "inapplicable": 53,
         "rulesRun": 89
       },
       "axe": [],
@@ -2857,7 +2857,7 @@
           {
             "selector": "div.min-h-screen.bg-surface:nth-child(1) > header.border-b-2.border-line:nth-child(2) > div.mx-auto.flex:nth-child(1) > div.order-2.ml-auto:nth-child(2) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
-            "width": 181,
+            "width": 48,
             "height": 36,
             "text": "Your notebook, 0 saved reflections"
           }
@@ -2867,7 +2867,7 @@
           {
             "tag": "div",
             "className": "py-8",
-            "top": 254,
+            "top": 86,
             "height": 416,
             "heading": "This page flew the nest."
           }
@@ -2878,9 +2878,9 @@
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 30,
+        "passes": 31,
         "incomplete": 0,
-        "inapplicable": 59,
+        "inapplicable": 58,
         "rulesRun": 89
       },
       "axe": [],
@@ -2977,24 +2977,22 @@
   ],
   "trendStates": {
     "files": [
-      "asset__up-BTC__1440.png",
-      "asset__up-BTC__1440__full.png",
-      "asset__up-BTC__390.png",
-      "asset__down-AAPLX__1440.png",
-      "asset__down-AAPLX__1440__full.png",
-      "asset__down-AAPLX__390.png"
+      "asset__up-tesla-xstock__1440.png",
+      "asset__up-tesla-xstock__1440__full.png",
+      "asset__up-tesla-xstock__390.png",
+      "asset__down-apple-xstock__1440.png",
+      "asset__down-apple-xstock__1440__full.png",
+      "asset__down-apple-xstock__390.png"
     ],
-    "up": {
-      "id": "bitcoin",
-      "symbol": "BTC",
-      "points": 360,
-      "weekChangePercent": 5.53
-    },
-    "down": {
-      "id": "apple-xstock",
-      "symbol": "AAPLX",
-      "points": 360,
-      "weekChangePercent": -1.9
+    "found": {
+      "up": {
+        "href": "/explore/tesla-xstock",
+        "chip": "Up 0.5%\n▲ 0.5%"
+      },
+      "down": {
+        "href": "/explore/apple-xstock",
+        "chip": "Down 1.1%\n▼ 1.1%"
+      }
     }
   },
   "tabOrder": {
@@ -3045,7 +3043,7 @@
         "inViewport": true,
         "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
-        "selector": "tab max-sm:flex-1 max-sm:justify-center tab-active"
+        "selector": "tab tab-active"
       },
       {
         "role": "link",
@@ -3057,7 +3055,7 @@
         "inViewport": true,
         "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
-        "selector": "tab max-sm:flex-1 max-sm:justify-center"
+        "selector": "tab"
       },
       {
         "role": "link",
@@ -3069,7 +3067,7 @@
         "inViewport": true,
         "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
-        "selector": "tab max-sm:flex-1 max-sm:justify-center"
+        "selector": "tab"
       },
       {
         "role": "link",
@@ -3081,25 +3079,25 @@
         "inViewport": true,
         "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
-        "selector": "tab max-sm:flex-1 max-sm:justify-center"
+        "selector": "tab"
       },
       {
         "role": "link",
         "name": "Explore the lessons",
         "tag": "a",
-        "top": 306,
+        "top": 185,
         "width": 264,
         "height": 48,
         "inViewport": true,
         "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
-        "selector": "btn btn-primary mt-8"
+        "selector": "btn btn-primary mb-1 shrink-0"
       },
       {
         "role": "button",
         "name": "1D",
         "tag": "button",
-        "top": 412,
+        "top": 287,
         "width": 51,
         "height": 36,
         "inViewport": true,
@@ -3111,7 +3109,7 @@
         "role": "button",
         "name": "7D",
         "tag": "button",
-        "top": 412,
+        "top": 287,
         "width": 51,
         "height": 36,
         "inViewport": true,
@@ -3123,7 +3121,7 @@
         "role": "button",
         "name": "1M",
         "tag": "button",
-        "top": 412,
+        "top": 287,
         "width": 53,
         "height": 36,
         "inViewport": true,
@@ -3135,7 +3133,7 @@
         "role": "button",
         "name": "3M",
         "tag": "button",
-        "top": 412,
+        "top": 287,
         "width": 53,
         "height": 36,
         "inViewport": true,
@@ -3147,7 +3145,7 @@
         "role": "button",
         "name": "1Y",
         "tag": "button",
-        "top": 412,
+        "top": 287,
         "width": 49,
         "height": 36,
         "inViewport": true,
@@ -3159,7 +3157,7 @@
         "role": "button",
         "name": "Why the jump?",
         "tag": "button",
-        "top": 524,
+        "top": 403,
         "width": 144,
         "height": 36,
         "inViewport": true,
@@ -3168,34 +3166,46 @@
         "selector": "callout"
       },
       {
+        "role": "button",
+        "name": "What is 24h range?",
+        "tag": "button",
+        "top": 669,
+        "width": 44,
+        "height": 44,
+        "inViewport": true,
+        "outline": "solid 3px rgb(28, 176, 246)",
+        "outlineVisible": true,
+        "selector": "-m-2 grid size-11 place-items-center rounded-full text-learn"
+      },
+      {
         "role": "summary",
         "name": "View price data (15 observations)",
         "tag": "summary",
-        "top": 440,
-        "width": 699,
-        "height": 19,
+        "top": 804,
+        "width": 210,
+        "height": 36,
         "inViewport": true,
-        "outline": "auto 1px rgb(16, 16, 16)",
+        "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
-        "selector": "cursor-pointer text-caption font-extrabold text-ink-soft"
+        "selector": "inline-flex min-h-9 cursor-pointer items-center text-caption"
       },
       {
         "role": "link",
         "name": "Powered by CoinGecko",
         "tag": "a",
-        "top": 490,
-        "width": 139,
-        "height": 18,
+        "top": 840,
+        "width": 147,
+        "height": 36,
         "inViewport": true,
         "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
-        "selector": "font-bold text-brand-text underline underline-offset-2"
+        "selector": "inline-flex min-h-9 items-center px-1 font-bold text-brand-t"
       },
       {
         "role": "textbox",
         "name": "I wonder why…",
         "tag": "textarea",
-        "top": 661,
+        "top": 421,
         "width": 415,
         "height": 134,
         "inViewport": true,
@@ -3207,7 +3217,7 @@
         "role": "button",
         "name": "Save reflection",
         "tag": "button",
-        "top": 828,
+        "top": 623,
         "width": 219,
         "height": 48,
         "inViewport": true,
@@ -3219,7 +3229,7 @@
         "role": "link",
         "name": "Understand the example",
         "tag": "a",
-        "top": 273,
+        "top": 24,
         "width": 337,
         "height": 48,
         "inViewport": true,
@@ -3231,7 +3241,7 @@
         "role": "link",
         "name": "Continue",
         "tag": "a",
-        "top": 575,
+        "top": 325,
         "width": 345,
         "height": 48,
         "inViewport": true,
@@ -3243,7 +3253,7 @@
         "role": "link",
         "name": "All assets",
         "tag": "a",
-        "top": 432,
+        "top": 759,
         "width": 135,
         "height": 36,
         "inViewport": true,
@@ -3255,9 +3265,9 @@
         "role": "region",
         "name": "Market watch table",
         "tag": "div",
-        "top": 282,
+        "top": 250,
         "width": 1212,
-        "height": 594,
+        "height": 626,
         "inViewport": true,
         "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
@@ -3267,9 +3277,9 @@
         "role": "button",
         "name": "Show Tesla xStock in your market view",
         "tag": "button",
-        "top": 326,
+        "top": 294,
         "width": 504,
-        "height": 44,
+        "height": 48,
         "inViewport": true,
         "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
@@ -3279,7 +3289,7 @@
         "role": "link",
         "name": "Explore",
         "tag": "a",
-        "top": 330,
+        "top": 300,
         "width": 119,
         "height": 36,
         "inViewport": true,
@@ -3291,9 +3301,9 @@
         "role": "button",
         "name": "Show NVIDIA xStock in your market view",
         "tag": "button",
-        "top": 396,
+        "top": 368,
         "width": 504,
-        "height": 44,
+        "height": 48,
         "inViewport": true,
         "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
@@ -3303,7 +3313,7 @@
         "role": "link",
         "name": "Explore",
         "tag": "a",
-        "top": 400,
+        "top": 374,
         "width": 119,
         "height": 36,
         "inViewport": true,
@@ -3315,9 +3325,9 @@
         "role": "button",
         "name": "Show Apple xStock in your market view",
         "tag": "button",
-        "top": 466,
+        "top": 442,
         "width": 504,
-        "height": 44,
+        "height": 48,
         "inViewport": true,
         "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
@@ -3327,7 +3337,7 @@
         "role": "link",
         "name": "Explore",
         "tag": "a",
-        "top": 470,
+        "top": 448,
         "width": 119,
         "height": 36,
         "inViewport": true,
@@ -3339,9 +3349,9 @@
         "role": "button",
         "name": "Show Bitcoin in your market view",
         "tag": "button",
-        "top": 536,
+        "top": 516,
         "width": 504,
-        "height": 44,
+        "height": 48,
         "inViewport": true,
         "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
@@ -3351,7 +3361,7 @@
         "role": "link",
         "name": "Explore",
         "tag": "a",
-        "top": 540,
+        "top": 522,
         "width": 119,
         "height": 36,
         "inViewport": true,
@@ -3363,9 +3373,9 @@
         "role": "button",
         "name": "Show Ethereum in your market view",
         "tag": "button",
-        "top": 606,
+        "top": 590,
         "width": 504,
-        "height": 44,
+        "height": 48,
         "inViewport": true,
         "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
@@ -3375,7 +3385,7 @@
         "role": "link",
         "name": "Explore",
         "tag": "a",
-        "top": 610,
+        "top": 596,
         "width": 119,
         "height": 36,
         "inViewport": true,
@@ -3387,9 +3397,9 @@
         "role": "button",
         "name": "Show Solana in your market view",
         "tag": "button",
-        "top": 676,
+        "top": 664,
         "width": 504,
-        "height": 44,
+        "height": 48,
         "inViewport": true,
         "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
@@ -3399,7 +3409,7 @@
         "role": "link",
         "name": "Explore",
         "tag": "a",
-        "top": 680,
+        "top": 670,
         "width": 119,
         "height": 36,
         "inViewport": true,
@@ -3411,9 +3421,9 @@
         "role": "button",
         "name": "Show Jupiter in your market view",
         "tag": "button",
-        "top": 746,
+        "top": 738,
         "width": 504,
-        "height": 44,
+        "height": 48,
         "inViewport": true,
         "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
@@ -3423,7 +3433,7 @@
         "role": "link",
         "name": "Explore",
         "tag": "a",
-        "top": 750,
+        "top": 744,
         "width": 119,
         "height": 36,
         "inViewport": true,
@@ -3435,9 +3445,9 @@
         "role": "button",
         "name": "Show Raydium in your market view",
         "tag": "button",
-        "top": 816,
+        "top": 812,
         "width": 504,
-        "height": 44,
+        "height": 48,
         "inViewport": true,
         "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
@@ -3447,7 +3457,7 @@
         "role": "link",
         "name": "Explore",
         "tag": "a",
-        "top": 820,
+        "top": 818,
         "width": 119,
         "height": 36,
         "inViewport": true,
@@ -3456,7 +3466,36 @@
         "selector": "btn btn-secondary btn-sm"
       }
     ],
-    "clipped": []
+    "clipped": [
+      {
+        "box": {
+          "left": 0,
+          "right": 0
+        },
+        "text": "Workspace"
+      },
+      {
+        "box": {
+          "left": 0,
+          "right": 0
+        },
+        "text": "Markets"
+      },
+      {
+        "box": {
+          "left": 0,
+          "right": 0
+        },
+        "text": "Portfolio"
+      },
+      {
+        "box": {
+          "left": 0,
+          "right": 0
+        },
+        "text": "Learn"
+      }
+    ]
   },
   "screens": {
     "workspace__1440": {

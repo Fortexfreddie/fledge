@@ -141,7 +141,7 @@ export function MarketView({
 
       {history.status === 'ready' && (
         <details className="mt-4 rounded-control border-2 border-line bg-surface px-4 py-3">
-          <summary className="cursor-pointer text-caption font-extrabold text-ink-soft">
+          <summary className="inline-flex min-h-9 cursor-pointer items-center text-caption font-extrabold text-ink-soft">
             View price data <span className="num">({points.length} observations)</span>
           </summary>
           <div className="mt-3 max-h-64 overflow-auto" role="region" aria-label="Price history table" tabIndex={0}>
@@ -195,7 +195,7 @@ export function MarketView({
           Reference data · trading unavailable
         </span>
         {attribution && (
-          <a className="font-bold text-brand-text underline underline-offset-2" href={attribution.url} target="_blank" rel="noreferrer">
+          <a className="inline-flex min-h-9 items-center px-1 font-bold text-brand-text underline underline-offset-2" href={attribution.url} target="_blank" rel="noreferrer">
             {attribution.label}
           </a>
         )}

@@ -1,93 +1,99 @@
 {
   "hero": {
-    "headingHeight": 62,
-    "sublineWidth": 576,
+    "headingHeight": 52,
+    "sublineWidth": 530,
     "sublineHeight": 53,
     "sublineLines": [
       {
-        "top": 223,
+        "top": 201,
         "words": [
           "Explore",
           "the",
           "market.",
           "Understand",
-          "the",
+          "the"
+        ]
+      },
+      {
+        "top": 227,
+        "words": [
           "numbers.",
           "Make",
           "room",
           "for",
           "your",
-          "own"
-        ]
-      },
-      {
-        "top": 249,
-        "words": [
+          "own",
           "questions."
         ]
       }
     ],
     "lastLineWords": [
+      "numbers.",
+      "Make",
+      "room",
+      "for",
+      "your",
+      "own",
       "questions."
     ],
-    "sublineRightEdge": 688,
-    "pipLeft": 912,
-    "pipWidth": 132,
-    "gapSublineToPip": 224
+    "sublineRightEdge": 642,
+    "pipLeft": null,
+    "pipWidth": null,
+    "gapSublineToPip": null
   },
   "hero390": {
-    "headerHeight": 214,
-    "h1Top": 280,
-    "h1Lines": 3,
+    "headerHeight": 70,
+    "h1Top": 116,
+    "h1Lines": 2,
     "sublineLines": 2,
-    "primaryButtonTop": 566,
-    "pipLeft": 16,
-    "pipTop": 661,
-    "pipSize": 76,
+    "primaryButtonTop": 297,
+    "pipLeft": null,
+    "pipTop": null,
+    "pipSize": null,
     "navRows": [
-      108,
-      108,
-      156,
-      156
+      0,
+      0,
+      0,
+      0
     ]
   },
   "coin": [
     {
       "symbol": "TSLAX",
-      "circle": "44×44",
-      "fontSize": "12px",
-      "textWidth": 41.1,
-      "slack": 2.9
+      "circle": "48×48",
+      "fontSize": "11px",
+      "textWidth": 37.7,
+      "slack": 10.3
     },
     {
       "symbol": "SOL",
-      "circle": "44×44",
-      "fontSize": "12px",
-      "textWidth": 24,
-      "slack": 20
+      "circle": "48×48",
+      "fontSize": "11px",
+      "textWidth": 22,
+      "slack": 26
     }
   ],
   "coinSm": [
     {
       "symbol": "TSLAX",
-      "circle": "44×44",
-      "fontSize": "12px",
-      "textWidth": 41.1,
-      "slack": 2.9
+      "circle": "48×48",
+      "fontSize": "11px",
+      "textWidth": 37.7,
+      "slack": 10.3
     },
     {
       "symbol": "NVDAX",
-      "circle": "44×44",
-      "fontSize": "12px",
-      "textWidth": 44.9,
-      "slack": -0.9
+      "circle": "48×48",
+      "fontSize": "11px",
+      "textWidth": 41.2,
+      "slack": 6.8
     },
     {
       "symbol": "AAPLX",
-      "circle": "44×44",
-      "fontSize": "12px",
-      "textWidth": 42.4,
-      "slack": 1.6
+      "circle": "48×48",
+      "fontSize": "11px",
+      "textWidth": 38.9,
+      "slack": 9.1
     }
   ],
   "chart": {
@@ -95,32 +101,32 @@
       "width": 735,
       "height": 240
     },
-    "ariaLabel": "Price chart up 7.4% over this period. 15 observations, from $91,612.83 to $98,420.15. Highest $98,420.15, lowest $91,473.23. Exact values are in the table below.",
+    "ariaLabel": "Price chart up 6.6% over this period. 15 observations, from $92,284.75 to $98,420.15. Highest $98,946.89, lowest $92,284.75. Exact values are in the table below.",
     "tabIndex": null,
-    "textBeforeHover": 1716,
-    "textDuringHover": 1716,
+    "textBeforeHover": 1645,
+    "textDuringHover": 1645,
     "tooltipCount": 0,
     "svgTextNodes": [],
     "gridlineCount": 3,
     "pointMarkers": 1,
     "priceLabelsVisible": [
       "$98,420.15",
-      "$98,084.32 – $98,420.15",
+      "$98,420.15 – $98,946.89",
       "(15 observations)",
-      "$91,612.83",
-      "$91,473.23",
-      "$91,992.74",
-      "$91,933.91",
-      "$91,614.66",
-      "$92,198.96",
-      "$92,263.74",
-      "$92,850.09",
-      "$98,385.78",
-      "$98,180.65",
-      "$98,297.40",
-      "$98,211.10",
-      "$98,126.06",
-      "$98,084.32",
+      "$92,284.75",
+      "$92,655.14",
+      "$92,507.60",
+      "$92,317.06",
+      "$92,809.78",
+      "$93,386.38",
+      "$93,285.77",
+      "$92,830.06",
+      "$98,573.42",
+      "$98,539.09",
+      "$98,044.71",
+      "$98,392.31",
+      "$98,946.89",
+      "$98,422.32",
       "$98,420.15"
     ],
     "rangeObservations": {
@@ -140,7 +146,7 @@
     "streakTokensUsedInApp": false
   },
   "deadAffordances": {
-    "helpIconCount": 1,
+    "helpIconCount": 0,
     "statLabels": [
       {
         "text": "24h range",
@@ -163,9 +169,6 @@
         "nodes": [
           [
             "#_r_0_"
-          ],
-          [
-            ".hover\\:bg-surface.transition-colors.market-grid:nth-child(2) > .rounded-chip.text-left[type=\"button\"] > .coin-sm.coin[aria-hidden=\"true\"]"
           ]
         ]
       }
@@ -192,21 +195,21 @@
         }
       }
     ],
-    "mainPaddingBottom": "64px",
+    "mainPaddingBottom": "96px",
     "footerHeight": 94,
     "viewportBottomContent": 1
   },
   "range24h": {
     "pointsInLast24h": 3,
-    "sampledLow": 98303.55,
-    "sampledHigh": 98855.92,
+    "sampledLow": 97715.33,
+    "sampledHigh": 98420.15,
     "lastCandleHasHighLow": false,
-    "displayedText": "24h range$98,091.45 – $98,547.04"
+    "displayedText": "24h range$98,420.15 – $98,904.45"
   },
   "pill": {
     "width": 51,
     "height": 36,
     "fontSize": "14px",
-    "transition": "0s"
+    "transition": "0.08s"
   }
 }

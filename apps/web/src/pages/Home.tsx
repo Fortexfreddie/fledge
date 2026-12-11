@@ -6,7 +6,6 @@ import { useLearning } from '../components/LearningProvider';
 import { LessonCard } from '../components/LessonCard';
 import { MarketView } from '../components/MarketView';
 import { MarketWatch } from '../components/MarketWatch';
-import { Pip } from '../components/Pip';
 import { PracticePortfolio } from '../components/PracticePortfolio';
 import { ReflectionForm } from '../components/ReflectionForm';
 import { ButtonLink, Card, EmptyOrError, Eyebrow, Skeleton } from '../components/ui';
@@ -77,36 +76,26 @@ export function Home() {
 
   return (
     <>
-      <section className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex-1">
+      <section className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-1 basis-80">
           <Eyebrow>Your workspace</Eyebrow>
-          <h1 className="mt-2 text-display">
+          <h1 className="mt-1 text-4xl leading-10 min-[640px]:text-hero">
             Markets, <span className="text-brand-text">with context.</span>
           </h1>
-          <p className="mt-4 max-w-xl text-body text-ink-soft">
+          <p
+            className="mt-1 text-body text-ink-soft"
+            style={{ maxWidth: '52ch', textWrap: 'balance' }}
+          >
             Explore the market. Understand the numbers. Make room for your own questions.
           </p>
-          <ButtonLink to="/learn" className="mt-8">
-            Explore the lessons
-            <Icon name="arrow" size={18} />
-          </ButtonLink>
         </div>
-        <div className="flex items-end gap-3">
-          <Pip size={132} className="hidden shrink-0 sm:block" />
-          <Pip size={76} className="shrink-0 sm:hidden" />
-          <div className="card relative max-w-68 px-5 py-4">
-            <span
-              className="absolute -left-2 bottom-6 size-4 rotate-45 border-b-2 border-l-2 border-line bg-white"
-              aria-hidden="true"
-            />
-            <p className="text-caption font-extrabold leading-relaxed">
-              Pick an asset, then ask what you wonder. There are no wrong questions.
-            </p>
-          </div>
-        </div>
+        <ButtonLink to="/learn" className="mb-1 shrink-0">
+          Explore the lessons
+          <Icon name="arrow" size={18} />
+        </ButtonLink>
       </section>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+      <div className="mt-4 grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           {selected ? (
             <MarketView key={selected.id} instrument={selected} onAskWhy={askWhy} />

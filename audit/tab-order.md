@@ -16,31 +16,35 @@
 | 12 | button | 3M | 53×36 | solid 3px rgb(28, 176, 246) |
 | 13 | button | 1Y | 49×36 | solid 3px rgb(28, 176, 246) |
 | 14 | button | Why the jump? | 144×36 | solid 3px rgb(28, 176, 246) |
-| 15 | summary | View price data (15 observations) | 699×19 | auto 1px rgb(16, 16, 16) |
-| 16 | link | Powered by CoinGecko | 139×18 | solid 3px rgb(28, 176, 246) |
-| 17 | textbox | I wonder why… | 415×134 | none |
-| 18 | button | Save reflection | 219×48 | solid 3px rgb(28, 176, 246) |
-| 19 | link | Understand the example | 337×48 | solid 3px rgb(28, 176, 246) |
-| 20 | link | Continue | 345×48 | solid 3px rgb(28, 176, 246) |
-| 21 | link | All assets | 135×36 | solid 3px rgb(28, 176, 246) |
-| 22 | region | Market watch table | 1212×594 | solid 3px rgb(28, 176, 246) |
-| 23 | button | Show Tesla xStock in your market view | 504×44 | solid 3px rgb(28, 176, 246) |
-| 24 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
-| 25 | button | Show NVIDIA xStock in your market view | 504×44 | solid 3px rgb(28, 176, 246) |
-| 26 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
-| 27 | button | Show Apple xStock in your market view | 504×44 | solid 3px rgb(28, 176, 246) |
-| 28 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
-| 29 | button | Show Bitcoin in your market view | 504×44 | solid 3px rgb(28, 176, 246) |
-| 30 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
-| 31 | button | Show Ethereum in your market view | 504×44 | solid 3px rgb(28, 176, 246) |
-| 32 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
-| 33 | button | Show Solana in your market view | 504×44 | solid 3px rgb(28, 176, 246) |
-| 34 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
-| 35 | button | Show Jupiter in your market view | 504×44 | solid 3px rgb(28, 176, 246) |
-| 36 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
-| 37 | button | Show Raydium in your market view | 504×44 | solid 3px rgb(28, 176, 246) |
-| 38 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
+| 15 | button | What is 24h range? | 44×44 | solid 3px rgb(28, 176, 246) |
+| 16 | summary | View price data (15 observations) | 210×36 | solid 3px rgb(28, 176, 246) |
+| 17 | link | Powered by CoinGecko | 147×36 | solid 3px rgb(28, 176, 246) |
+| 18 | textbox | I wonder why… | 415×134 | none |
+| 19 | button | Save reflection | 219×48 | solid 3px rgb(28, 176, 246) |
+| 20 | link | Understand the example | 337×48 | solid 3px rgb(28, 176, 246) |
+| 21 | link | Continue | 345×48 | solid 3px rgb(28, 176, 246) |
+| 22 | link | All assets | 135×36 | solid 3px rgb(28, 176, 246) |
+| 23 | region | Market watch table | 1212×626 | solid 3px rgb(28, 176, 246) |
+| 24 | button | Show Tesla xStock in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
+| 25 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
+| 26 | button | Show NVIDIA xStock in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
+| 27 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
+| 28 | button | Show Apple xStock in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
+| 29 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
+| 30 | button | Show Bitcoin in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
+| 31 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
+| 32 | button | Show Ethereum in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
+| 33 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
+| 34 | button | Show Solana in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
+| 35 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
+| 36 | button | Show Jupiter in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
+| 37 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
+| 38 | button | Show Raydium in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
+| 39 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
 
 ## Elements whose focus outline can clip at the viewport edge
 
-- none found
+- Workspace — left 0, right 0
+- Markets — left 0, right 0
+- Portfolio — left 0, right 0
+- Learn — left 0, right 0

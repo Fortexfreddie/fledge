@@ -59,6 +59,7 @@ export default {
 
       fontSize: {
         display: ['60px', { lineHeight: '1.03', letterSpacing: '-0.025em', fontWeight: '900' }],
+        hero: ['48px', { lineHeight: '52px', letterSpacing: '-0.02em', fontWeight: '900' }],
         heading: ['36px', { lineHeight: '1.05', letterSpacing: '-0.02em', fontWeight: '900' }],
         title: ['24px', { lineHeight: '1.2', fontWeight: '900' }],
         body: ['17px', { lineHeight: '1.55', fontWeight: '600' }],
@@ -120,7 +121,7 @@ export default {
           fontWeight: '600',
           '-webkit-font-smoothing': 'antialiased',
         },
-        'a:focus-visible, button:focus-visible, textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible': {
+        'a:focus-visible, button:focus-visible, summary:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible': {
           outline: `3px solid ${c('learn.DEFAULT')}`,
           outlineOffset: '2px',
         },
@@ -204,6 +205,7 @@ export default {
         '.pill': {
           height: '36px', padding: '0 14px', borderRadius: '12px', border: `2px solid ${c('line.DEFAULT')}`,
           backgroundColor: '#fff', color: c('ink.soft'), fontSize: '14px', fontWeight: '800', lineHeight: '1', cursor: 'pointer',
+          transitionProperty: 'background-color, border-color, color', transitionDuration: '80ms',
         },
         '.pill-active': { backgroundColor: c('learn.tint'), borderColor: c('learn.DEFAULT'), color: c('learn.text') },
 
@@ -224,7 +226,7 @@ export default {
         // ---- Asset icon circle (ticker letters on a tint; no brand logos)
         '.coin': {
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none',
-          width: '44px', height: '44px', borderRadius: '9999px', fontFamily: num, fontSize: '12px', fontWeight: '800', lineHeight: '1',
+          width: '48px', height: '48px', borderRadius: '9999px', fontFamily: num, fontSize: '11px', fontWeight: '800', lineHeight: '1', letterSpacing: '-0.02em',
         },
       })
     }),

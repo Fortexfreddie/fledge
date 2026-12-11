@@ -1,6 +1,8 @@
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { formatPercent } from '../lib/marketView';
+import { glossaryKeyForLabel } from '../lib/glossary';
+import { GlossaryButton } from './Glossary';
 import { Icon } from './Icon';
 import { Pip } from './Pip';
 
@@ -156,11 +158,16 @@ export function Coin({ symbol, size = 'md', className = '' }: { symbol: string; 
 }
 
 export function StatTile({ label, value, hint }: { label: string; value: string; hint: string }) {
+  const termKey = glossaryKeyForLabel[label];
   return (
     <div className="rounded-control border-2 border-line bg-surface px-4 py-3">
       <p className="flex items-center gap-1 text-eyebrow text-ink-soft">
         {label}
-        <Icon name="help" size={14} className="text-learn-text" />
+        {termKey ? (
+          <GlossaryButton termKey={termKey} term={label.toLowerCase()} />
+        ) : (
+          <Icon name="help" size={14} className="text-learn-text" />
+        )}
       </p>
       <p className="num mt-1 text-num-md">{value}</p>
       <p className="mt-1 text-caption font-bold text-ink-muted">{hint}</p>

@@ -105,12 +105,12 @@
   .coin.coin-lg {
     width: 52px;
     height: 52px;
-    font-size: 13px;
+    font-size: 12px;
   }
 
   .coin.coin-sm {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     font-size: 11px;
   }
 

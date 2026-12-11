@@ -1,0 +1,11 @@
+{
+  "meta": {
+    "version": "4.11.0",
+    "passes": 30,
+    "incomplete": 0,
+    "inapplicable": 59,
+    "rulesRun": 89
+  },
+  "violations": [],
+  "counts": {}
+}

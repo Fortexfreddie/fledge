@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-10T15:04:00.217Z",
-  "commit": "2cd9ed72084d3a9a994d38cfcb8f247bf79d3a24",
+  "generatedAt": "2026-12-11T21:11:30.104Z",
+  "commit": "4824dcf28152ed797b148abbb11341d39a580e13",
   "node": "v24.21.0",
   "browser": {
     "channel": "msedge",
@@ -53,7 +53,8 @@
         "start": "node dist/main.js",
         "db:generate": "drizzle-kit generate",
         "db:migrate": "ts-node --project tsconfig.tools.json scripts/migrate.ts",
-        "market:probe": "ts-node --project tsconfig.tools.json scripts/market-probe.ts"
+        "market:probe": "ts-node --project tsconfig.tools.json scripts/market-probe.ts",
+        "replay:verify": "ts-node --project tsconfig.tools.json scripts/verify-replay.ts"
       },
       "dependencies": {
         "@fastify/cookie": "11.1.5",
@@ -86,6 +87,7 @@
       "lint": "eslint .",
       "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.config.cjs --runInBand && pnpm --filter @fledge/web test",
       "test:integration": "node scripts/run-integration.cjs",
+      "test:e2e": "node scripts/run-integration.cjs --runTestsByPath apps/api/test/personas.e2e.integration.spec.ts apps/api/test/family.e2e.integration.spec.ts --reporters=default --verbose",
       "dev": "pnpm build && pnpm --filter @fledge/api dev",
       "dev:web": "pnpm --filter @fledge/web dev",
       "preview:web": "pnpm --filter @fledge/web preview",
@@ -93,6 +95,8 @@
       "db:generate": "pnpm --filter @fledge/api db:generate",
       "db:migrate": "pnpm --filter @fledge/api db:migrate",
       "market:probe": "pnpm --filter @fledge/api market:probe",
+      "replay:verify": "pnpm --filter @fledge/api replay:verify",
+      "replay:demo": "node scripts/replay-demo.cjs",
       "db:start": "node scripts/local-postgres.cjs start",
       "db:stop": "node scripts/local-postgres.cjs stop"
     },
@@ -126,26 +130,26 @@
         "runs": [
           {
             "status": 200,
-            "ms": 74.5
+            "ms": 78.4
           },
           {
             "status": 200,
-            "ms": 7.3
+            "ms": 5.6
           },
           {
             "status": 200,
-            "ms": 3.5
+            "ms": 3
           },
           {
             "status": 200,
-            "ms": 3.5
+            "ms": 3.1
           },
           {
             "status": 200,
-            "ms": 2.4
+            "ms": 2.8
           }
         ],
-        "medianMs": 3.5
+        "medianMs": 3.1
       }
     },
     {
@@ -157,26 +161,26 @@
         "runs": [
           {
             "status": 200,
-            "ms": 2.4
+            "ms": 2.5
           },
           {
             "status": 200,
-            "ms": 5.4
+            "ms": 2.2
           },
           {
             "status": 200,
-            "ms": 3
+            "ms": 2.1
           },
           {
             "status": 200,
-            "ms": 3.8
+            "ms": 3.2
           },
           {
             "status": 200,
-            "ms": 3.9
+            "ms": 4.8
           }
         ],
-        "medianMs": 3.8
+        "medianMs": 2.5
       }
     },
     {
@@ -188,26 +192,26 @@
         "runs": [
           {
             "status": 200,
-            "ms": 5.9
+            "ms": 5.3
           },
           {
             "status": 200,
-            "ms": 3.9
+            "ms": 2.9
           },
           {
             "status": 200,
-            "ms": 4.1
+            "ms": 2.7
           },
           {
             "status": 200,
-            "ms": 4.4
+            "ms": 2.6
           },
           {
             "status": 200,
-            "ms": 3.8
+            "ms": 2.5
           }
         ],
-        "medianMs": 4.1
+        "medianMs": 2.7
       }
     }
   ],
@@ -226,80 +230,59 @@
       "id": "tesla-xstock",
       "symbol": "TSLAX",
       "points": 360,
-      "weekChangePercent": 0.47
+      "weekChangePercent": 3.31
     },
     {
       "id": "nvidia-xstock",
       "symbol": "NVDAX",
       "points": 360,
-      "weekChangePercent": 0.65
+      "weekChangePercent": -1.49
     },
     {
       "id": "apple-xstock",
       "symbol": "AAPLX",
       "points": 360,
-      "weekChangePercent": -1.9
+      "weekChangePercent": 2.62
     },
     {
       "id": "bitcoin",
       "symbol": "BTC",
       "points": 360,
-      "weekChangePercent": 5.53
+      "weekChangePercent": 5.16
     },
     {
       "id": "ethereum",
       "symbol": "ETH",
       "points": 360,
-      "weekChangePercent": 0.64
+      "weekChangePercent": 2.3
     },
     {
       "id": "solana",
       "symbol": "SOL",
       "points": 360,
-      "weekChangePercent": 5.16
+      "weekChangePercent": 1.83
     },
     {
       "id": "jupiter-exchange-solana",
       "symbol": "JUP",
       "points": 360,
-      "weekChangePercent": 1.31
+      "weekChangePercent": 1.22
     },
     {
       "id": "raydium",
       "symbol": "RAY",
       "points": 360,
-      "weekChangePercent": -0.53
+      "weekChangePercent": 2.02
     }
   ],
   "lighthouse": {
-    "desktop": {
-      "performance": 100,
-      "accessibility": 100,
-      "bestPractices": 100,
-      "seo": 91,
-      "lcpMs": 628,
-      "cls": 0.002,
-      "tbtMs": 16,
-      "totalJsBytes": 112986,
-      "totalBytes": 516893
-    },
-    "mobile": {
-      "performance": 79,
-      "accessibility": 100,
-      "bestPractices": 100,
-      "seo": 91,
-      "lcpMs": 1707,
-      "cls": 0,
-      "tbtMs": 872,
-      "totalJsBytes": 112986,
-      "totalBytes": 516901
-    }
+    "skipped": "SKIP_LH=1"
   },
   "screenshots": [
     "a11y__focus-skip-link__1440.png",
-    "asset__down-AAPLX__1440.png",
-    "asset__down-AAPLX__1440__full.png",
-    "asset__down-AAPLX__390.png",
+    "asset__down-apple-xstock__1440.png",
+    "asset__down-apple-xstock__1440__full.png",
+    "asset__down-apple-xstock__390.png",
     "asset__error__1024.png",
     "asset__error__1440.png",
     "asset__error__390.png",
@@ -316,9 +299,9 @@
     "asset__loading__1440.png",
     "asset__loading__390.png",
     "asset__loading__768.png",
-    "asset__up-BTC__1440.png",
-    "asset__up-BTC__1440__full.png",
-    "asset__up-BTC__390.png",
+    "asset__up-tesla-xstock__1440.png",
+    "asset__up-tesla-xstock__1440__full.png",
+    "asset__up-tesla-xstock__390.png",
     "explore__error__1024.png",
     "explore__error__1440.png",
     "explore__error__390.png",

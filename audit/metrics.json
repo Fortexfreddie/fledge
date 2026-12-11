@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T21:18:53.531Z",
+  "generatedAt": "2026-12-11T21:32:34.678Z",
   "baseUrl": "http://127.0.0.1:4173",
   "apiUrl": "http://127.0.0.1:3000",
   "browser": {
@@ -97,63 +97,119 @@
             "text": "All assets"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(1) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(1) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Tesla xStock"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(1) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(2) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(2) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading NVIDIA xStock"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(2) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(3) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(3) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Apple xStock"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(3) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(4) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(4) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Bitcoin"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(4) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(5) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(5) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Ethereum"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(5) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(6) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(6) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Solana"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(6) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(7) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(7) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Jupiter"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(7) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(8) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(8) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Raydium"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(8) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           }
         ],
-        "smallTargetCount": 19,
+        "smallTargetCount": 27,
         "firstViewport": [
           {
             "tag": "section",
@@ -286,63 +342,119 @@
             "text": "All assets"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(1) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(1) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Tesla xStock"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(1) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(2) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(2) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading NVIDIA xStock"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(2) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(3) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(3) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Apple xStock"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(3) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(4) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(4) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Bitcoin"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(4) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(5) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(5) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Ethereum"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(5) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(6) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(6) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Solana"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(6) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(7) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(7) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Jupiter"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(7) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(8) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(8) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Raydium"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(8) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           }
         ],
-        "smallTargetCount": 19,
+        "smallTargetCount": 27,
         "firstViewport": [
           {
             "tag": "section",
@@ -475,63 +587,119 @@
             "text": "All assets"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(1) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(1) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Tesla xStock"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(1) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(2) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(2) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading NVIDIA xStock"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(2) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(3) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(3) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Apple xStock"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(3) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(4) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(4) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Bitcoin"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(4) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(5) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(5) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Ethereum"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(5) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(6) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(6) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Solana"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(6) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(7) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(7) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Jupiter"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(7) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(8) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(8) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Raydium"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(8) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           }
         ],
-        "smallTargetCount": 19,
+        "smallTargetCount": 27,
         "firstViewport": [
           {
             "tag": "section",
@@ -664,63 +832,119 @@
             "text": "All assets"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(1) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(1) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Tesla xStock"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(1) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(2) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(2) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading NVIDIA xStock"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(2) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(3) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(3) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Apple xStock"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(3) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(4) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(4) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Bitcoin"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(4) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(5) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(5) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Ethereum"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(5) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(6) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(6) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Solana"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(6) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(7) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(7) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Jupiter"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(7) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           },
           {
-            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(8) > span.flex.justify-end:nth-child(7) > a.btn.btn-secondary:nth-child(1)",
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(8) > span.flex.items-center:nth-child(7) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 81,
+            "height": 36,
+            "text": "Practice trading Raydium"
+          },
+          {
+            "selector": "div.market-scroll.overflow-x-auto:nth-child(2) > ol:nth-child(2) > li.market-grid.border-t-2:nth-child(8) > span.flex.items-center:nth-child(7) > a.btn.btn-secondary:nth-child(2)",
             "tag": "a",
             "width": 119,
             "height": 36,
             "text": "Explore"
           }
         ],
-        "smallTargetCount": 19,
+        "smallTargetCount": 27,
         "firstViewport": [
           {
             "tag": "section",
@@ -1217,14 +1441,42 @@
             "text": "Powered by CoinGecko"
           },
           {
-            "selector": "main.mx-auto.max-w-page:nth-child(3) > div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(1) > a.btn.btn-ghost:nth-child(6)",
+            "selector": "section.card.p-6:nth-child(1) > div.mt-4:nth-child(3) > fieldset.opacity-60:nth-child(1) > div.mt-2.flex:nth-child(4) > button.pill:nth-child(1)",
+            "tag": "button",
+            "width": 50,
+            "height": 36,
+            "text": "$5"
+          },
+          {
+            "selector": "section.card.p-6:nth-child(1) > div.mt-4:nth-child(3) > fieldset.opacity-60:nth-child(1) > div.mt-2.flex:nth-child(4) > button.pill.pill-active:nth-child(2)",
+            "tag": "button",
+            "width": 59,
+            "height": 36,
+            "text": "$10"
+          },
+          {
+            "selector": "section.card.p-6:nth-child(1) > div.mt-4:nth-child(3) > fieldset.opacity-60:nth-child(1) > div.mt-2.flex:nth-child(4) > button.pill:nth-child(3)",
+            "tag": "button",
+            "width": 59,
+            "height": 36,
+            "text": "$25"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(1) > details.mt-4.rounded-control:nth-child(4) > summary.inline-flex.min-h-9:nth-child(1)",
+            "tag": "summary",
+            "width": 130,
+            "height": 36,
+            "text": "How this price works"
+          },
+          {
+            "selector": "main.mx-auto.max-w-page:nth-child(3) > div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > div:nth-child(2) > a.btn.btn-ghost:nth-child(1)",
             "tag": "a",
             "width": 275,
             "height": 36,
             "text": "Understand prices and risk"
           }
         ],
-        "smallTargetCount": 12,
+        "smallTargetCount": 16,
         "firstViewport": [
           {
             "tag": "a",
@@ -1244,20 +1496,20 @@
             "tag": "div",
             "className": "mt-6 grid gap-6 lg:grid-cols-3",
             "top": 280,
-            "height": 879,
+            "height": 1312,
             "heading": "Your market view"
           }
         ],
-        "pageHeight": 1291,
+        "pageHeight": 1724,
         "viewportHeight": 900,
-        "scrollScreens": 1.43
+        "scrollScreens": 1.92
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 45,
-        "incomplete": 2,
-        "inapplicable": 44,
-        "rulesRun": 91
+        "passes": 46,
+        "incomplete": 3,
+        "inapplicable": 43,
+        "rulesRun": 92
       },
       "axe": [],
       "contrast": [],
@@ -1357,14 +1609,42 @@
             "text": "Powered by CoinGecko"
           },
           {
-            "selector": "main.mx-auto.max-w-page:nth-child(3) > div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(1) > a.btn.btn-ghost:nth-child(6)",
+            "selector": "section.card.p-6:nth-child(1) > div.mt-4:nth-child(3) > fieldset.opacity-60:nth-child(1) > div.mt-2.flex:nth-child(4) > button.pill:nth-child(1)",
+            "tag": "button",
+            "width": 50,
+            "height": 36,
+            "text": "$5"
+          },
+          {
+            "selector": "section.card.p-6:nth-child(1) > div.mt-4:nth-child(3) > fieldset.opacity-60:nth-child(1) > div.mt-2.flex:nth-child(4) > button.pill.pill-active:nth-child(2)",
+            "tag": "button",
+            "width": 59,
+            "height": 36,
+            "text": "$10"
+          },
+          {
+            "selector": "section.card.p-6:nth-child(1) > div.mt-4:nth-child(3) > fieldset.opacity-60:nth-child(1) > div.mt-2.flex:nth-child(4) > button.pill:nth-child(3)",
+            "tag": "button",
+            "width": 59,
+            "height": 36,
+            "text": "$25"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(1) > details.mt-4.rounded-control:nth-child(4) > summary.inline-flex.min-h-9:nth-child(1)",
+            "tag": "summary",
+            "width": 130,
+            "height": 36,
+            "text": "How this price works"
+          },
+          {
+            "selector": "main.mx-auto.max-w-page:nth-child(3) > div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > div:nth-child(2) > a.btn.btn-ghost:nth-child(1)",
             "tag": "a",
-            "width": 252,
+            "width": 275,
             "height": 36,
             "text": "Understand prices and risk"
           }
         ],
-        "smallTargetCount": 12,
+        "smallTargetCount": 16,
         "firstViewport": [
           {
             "tag": "a",
@@ -1384,20 +1664,20 @@
             "tag": "div",
             "className": "mt-6 grid gap-6 lg:grid-cols-3",
             "top": 332,
-            "height": 978,
+            "height": 1424,
             "heading": "Your market view"
           }
         ],
-        "pageHeight": 1442,
+        "pageHeight": 1888,
         "viewportHeight": 900,
-        "scrollScreens": 1.6
+        "scrollScreens": 2.1
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 45,
-        "incomplete": 2,
-        "inapplicable": 44,
-        "rulesRun": 91
+        "passes": 46,
+        "incomplete": 3,
+        "inapplicable": 43,
+        "rulesRun": 92
       },
       "axe": [],
       "contrast": [],
@@ -1497,14 +1777,42 @@
             "text": "Powered by CoinGecko"
           },
           {
-            "selector": "main.mx-auto.max-w-page:nth-child(3) > div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(1) > a.btn.btn-ghost:nth-child(6)",
+            "selector": "section.card.p-6:nth-child(1) > div.mt-4:nth-child(3) > fieldset.opacity-60:nth-child(1) > div.mt-2.flex:nth-child(4) > button.pill:nth-child(1)",
+            "tag": "button",
+            "width": 50,
+            "height": 36,
+            "text": "$5"
+          },
+          {
+            "selector": "section.card.p-6:nth-child(1) > div.mt-4:nth-child(3) > fieldset.opacity-60:nth-child(1) > div.mt-2.flex:nth-child(4) > button.pill.pill-active:nth-child(2)",
+            "tag": "button",
+            "width": 59,
+            "height": 36,
+            "text": "$10"
+          },
+          {
+            "selector": "section.card.p-6:nth-child(1) > div.mt-4:nth-child(3) > fieldset.opacity-60:nth-child(1) > div.mt-2.flex:nth-child(4) > button.pill:nth-child(3)",
+            "tag": "button",
+            "width": 59,
+            "height": 36,
+            "text": "$25"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(1) > details.mt-4.rounded-control:nth-child(4) > summary.inline-flex.min-h-9:nth-child(1)",
+            "tag": "summary",
+            "width": 130,
+            "height": 36,
+            "text": "How this price works"
+          },
+          {
+            "selector": "main.mx-auto.max-w-page:nth-child(3) > div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > div:nth-child(2) > a.btn.btn-ghost:nth-child(1)",
             "tag": "a",
             "width": 275,
             "height": 36,
             "text": "Understand prices and risk"
           }
         ],
-        "smallTargetCount": 12,
+        "smallTargetCount": 16,
         "firstViewport": [
           {
             "tag": "a",
@@ -1524,20 +1832,20 @@
             "tag": "div",
             "className": "mt-6 grid gap-6 lg:grid-cols-3",
             "top": 324,
-            "height": 1629,
+            "height": 2104,
             "heading": "Your market view"
           }
         ],
-        "pageHeight": 2085,
+        "pageHeight": 2560,
         "viewportHeight": 900,
-        "scrollScreens": 2.32
+        "scrollScreens": 2.84
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 45,
-        "incomplete": 2,
-        "inapplicable": 44,
-        "rulesRun": 91
+        "passes": 46,
+        "incomplete": 3,
+        "inapplicable": 43,
+        "rulesRun": 92
       },
       "axe": [],
       "contrast": [],
@@ -1637,14 +1945,42 @@
             "text": "Powered by CoinGecko"
           },
           {
-            "selector": "main.mx-auto.max-w-page:nth-child(3) > div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(1) > a.btn.btn-ghost:nth-child(6)",
+            "selector": "section.card.p-6:nth-child(1) > div.mt-4:nth-child(3) > fieldset.opacity-60:nth-child(1) > div.mt-2.flex:nth-child(4) > button.pill:nth-child(1)",
+            "tag": "button",
+            "width": 50,
+            "height": 36,
+            "text": "$5"
+          },
+          {
+            "selector": "section.card.p-6:nth-child(1) > div.mt-4:nth-child(3) > fieldset.opacity-60:nth-child(1) > div.mt-2.flex:nth-child(4) > button.pill.pill-active:nth-child(2)",
+            "tag": "button",
+            "width": 59,
+            "height": 36,
+            "text": "$10"
+          },
+          {
+            "selector": "section.card.p-6:nth-child(1) > div.mt-4:nth-child(3) > fieldset.opacity-60:nth-child(1) > div.mt-2.flex:nth-child(4) > button.pill:nth-child(3)",
+            "tag": "button",
+            "width": 59,
+            "height": 36,
+            "text": "$25"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(1) > details.mt-4.rounded-control:nth-child(4) > summary.inline-flex.min-h-9:nth-child(1)",
+            "tag": "summary",
+            "width": 130,
+            "height": 36,
+            "text": "How this price works"
+          },
+          {
+            "selector": "main.mx-auto.max-w-page:nth-child(3) > div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > div:nth-child(2) > a.btn.btn-ghost:nth-child(1)",
             "tag": "a",
             "width": 275,
             "height": 36,
             "text": "Understand prices and risk"
           }
         ],
-        "smallTargetCount": 12,
+        "smallTargetCount": 16,
         "firstViewport": [
           {
             "tag": "a",
@@ -1664,20 +2000,20 @@
             "tag": "div",
             "className": "mt-6 grid gap-6 lg:grid-cols-3",
             "top": 248,
-            "height": 2076,
+            "height": 2623,
             "heading": "Your market view"
           }
         ],
-        "pageHeight": 2514,
+        "pageHeight": 3061,
         "viewportHeight": 844,
-        "scrollScreens": 2.98
+        "scrollScreens": 3.63
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 45,
-        "incomplete": 2,
-        "inapplicable": 44,
-        "rulesRun": 91
+        "passes": 46,
+        "incomplete": 3,
+        "inapplicable": 43,
+        "rulesRun": 92
       },
       "axe": [],
       "contrast": [],
@@ -1737,7 +2073,12 @@
       },
       "axe": [],
       "contrast": [],
-      "console": [],
+      "console": [
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        }
+      ],
       "files": [
         "portfolio__loaded__1440.png",
         "portfolio__loaded__1440__full.png"
@@ -1776,13 +2117,13 @@
             "tag": "div",
             "className": "mt-8 grid gap-6 lg:grid-cols-3",
             "top": 332,
-            "height": 743,
+            "height": 784,
             "heading": "Practice portfolio"
           }
         ],
-        "pageHeight": 1207,
+        "pageHeight": 1248,
         "viewportHeight": 900,
-        "scrollScreens": 1.34
+        "scrollScreens": 1.39
       },
       "axeMeta": {
         "version": "4.11.0",
@@ -1793,7 +2134,12 @@
       },
       "axe": [],
       "contrast": [],
-      "console": [],
+      "console": [
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        }
+      ],
       "files": [
         "portfolio__loaded__1024.png",
         "portfolio__loaded__1024__full.png"
@@ -1832,13 +2178,13 @@
             "tag": "div",
             "className": "mt-8 grid gap-6 lg:grid-cols-3",
             "top": 324,
-            "height": 1106,
+            "height": 1336,
             "heading": "Practice portfolio"
           }
         ],
-        "pageHeight": 1563,
+        "pageHeight": 1793,
         "viewportHeight": 900,
-        "scrollScreens": 1.74
+        "scrollScreens": 1.99
       },
       "axeMeta": {
         "version": "4.11.0",
@@ -1849,7 +2195,12 @@
       },
       "axe": [],
       "contrast": [],
-      "console": [],
+      "console": [
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        }
+      ],
       "files": [
         "portfolio__loaded__768.png",
         "portfolio__loaded__768__full.png"
@@ -1888,13 +2239,13 @@
             "tag": "div",
             "className": "mt-8 grid gap-6 lg:grid-cols-3",
             "top": 398,
-            "height": 1378,
+            "height": 1673,
             "heading": "Practice portfolio"
           }
         ],
-        "pageHeight": 1966,
+        "pageHeight": 2261,
         "viewportHeight": 844,
-        "scrollScreens": 2.33
+        "scrollScreens": 2.68
       },
       "axeMeta": {
         "version": "4.11.0",
@@ -1905,7 +2256,12 @@
       },
       "axe": [],
       "contrast": [],
-      "console": [],
+      "console": [
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        }
+      ],
       "files": [
         "portfolio__loaded__390.png",
         "portfolio__loaded__390__full.png"
@@ -3035,12 +3391,19 @@
     "files": [
       "asset__up-tesla-xstock__1440.png",
       "asset__up-tesla-xstock__1440__full.png",
-      "asset__up-tesla-xstock__390.png"
+      "asset__up-tesla-xstock__390.png",
+      "asset__down-ethereum__1440.png",
+      "asset__down-ethereum__1440__full.png",
+      "asset__down-ethereum__390.png"
     ],
     "found": {
       "up": {
         "href": "/explore/tesla-xstock",
-        "chip": "Up 2.8%\n▲ 2.8%"
+        "chip": "Up 0.4%\n▲ 0.4%"
+      },
+      "down": {
+        "href": "/explore/ethereum",
+        "chip": "Down 1.1%\n▼ 1.1%"
       }
     }
   },
@@ -3216,7 +3579,7 @@
       },
       {
         "role": "img",
-        "name": "Price chart up 6.8% over this period. 15 observations, from $92,189.74",
+        "name": "Price chart up 5.5% over this period. 15 observations, from $93,257.11",
         "tag": "div",
         "top": 403,
         "width": 735,
@@ -3359,6 +3722,18 @@
         "selector": "flex min-w-0 items-center gap-3 rounded-chip text-left"
       },
       {
+        "role": "button",
+        "name": "Practice trading Tesla xStock",
+        "tag": "button",
+        "top": 300,
+        "width": 81,
+        "height": 36,
+        "inViewport": true,
+        "outline": "solid 3px rgb(28, 176, 246)",
+        "outlineVisible": true,
+        "selector": "btn btn-secondary btn-sm"
+      },
+      {
         "role": "link",
         "name": "Explore",
         "tag": "a",
@@ -3381,6 +3756,18 @@
         "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
         "selector": "flex min-w-0 items-center gap-3 rounded-chip text-left"
+      },
+      {
+        "role": "button",
+        "name": "Practice trading NVIDIA xStock",
+        "tag": "button",
+        "top": 374,
+        "width": 81,
+        "height": 36,
+        "inViewport": true,
+        "outline": "solid 3px rgb(28, 176, 246)",
+        "outlineVisible": true,
+        "selector": "btn btn-secondary btn-sm"
       },
       {
         "role": "link",
@@ -3407,6 +3794,18 @@
         "selector": "flex min-w-0 items-center gap-3 rounded-chip text-left"
       },
       {
+        "role": "button",
+        "name": "Practice trading Apple xStock",
+        "tag": "button",
+        "top": 448,
+        "width": 81,
+        "height": 36,
+        "inViewport": true,
+        "outline": "solid 3px rgb(28, 176, 246)",
+        "outlineVisible": true,
+        "selector": "btn btn-secondary btn-sm"
+      },
+      {
         "role": "link",
         "name": "Explore",
         "tag": "a",
@@ -3429,6 +3828,18 @@
         "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
         "selector": "flex min-w-0 items-center gap-3 rounded-chip text-left"
+      },
+      {
+        "role": "button",
+        "name": "Practice trading Bitcoin",
+        "tag": "button",
+        "top": 522,
+        "width": 81,
+        "height": 36,
+        "inViewport": true,
+        "outline": "solid 3px rgb(28, 176, 246)",
+        "outlineVisible": true,
+        "selector": "btn btn-secondary btn-sm"
       },
       {
         "role": "link",
@@ -3455,6 +3866,18 @@
         "selector": "flex min-w-0 items-center gap-3 rounded-chip text-left"
       },
       {
+        "role": "button",
+        "name": "Practice trading Ethereum",
+        "tag": "button",
+        "top": 596,
+        "width": 81,
+        "height": 36,
+        "inViewport": true,
+        "outline": "solid 3px rgb(28, 176, 246)",
+        "outlineVisible": true,
+        "selector": "btn btn-secondary btn-sm"
+      },
+      {
         "role": "link",
         "name": "Explore",
         "tag": "a",
@@ -3477,6 +3900,18 @@
         "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
         "selector": "flex min-w-0 items-center gap-3 rounded-chip text-left"
+      },
+      {
+        "role": "button",
+        "name": "Practice trading Solana",
+        "tag": "button",
+        "top": 670,
+        "width": 81,
+        "height": 36,
+        "inViewport": true,
+        "outline": "solid 3px rgb(28, 176, 246)",
+        "outlineVisible": true,
+        "selector": "btn btn-secondary btn-sm"
       },
       {
         "role": "link",
@@ -3503,6 +3938,18 @@
         "selector": "flex min-w-0 items-center gap-3 rounded-chip text-left"
       },
       {
+        "role": "button",
+        "name": "Practice trading Jupiter",
+        "tag": "button",
+        "top": 744,
+        "width": 81,
+        "height": 36,
+        "inViewport": true,
+        "outline": "solid 3px rgb(28, 176, 246)",
+        "outlineVisible": true,
+        "selector": "btn btn-secondary btn-sm"
+      },
+      {
         "role": "link",
         "name": "Explore",
         "tag": "a",
@@ -3525,6 +3972,18 @@
         "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
         "selector": "flex min-w-0 items-center gap-3 rounded-chip text-left"
+      },
+      {
+        "role": "button",
+        "name": "Practice trading Raydium",
+        "tag": "button",
+        "top": 818,
+        "width": 81,
+        "height": 36,
+        "inViewport": true,
+        "outline": "solid 3px rgb(28, 176, 246)",
+        "outlineVisible": true,
+        "selector": "btn btn-secondary btn-sm"
       },
       {
         "role": "link",

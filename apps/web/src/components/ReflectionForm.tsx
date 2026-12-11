@@ -7,12 +7,14 @@ export function ReflectionForm({
   prompt = 'What is one thing you noticed or want to understand?',
   prefillToken = 0,
   prefillText = '',
-  className = ''
+  className = '',
+  instrumentId
 }: {
   prompt?: string;
   prefillToken?: number;
   prefillText?: string;
   className?: string;
+  instrumentId?: string;
 }) {
   const fieldId = useId();
   const helpId = `${fieldId}-help`;
@@ -33,7 +35,7 @@ export function ReflectionForm({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const issue = addReflection(text);
+    const issue = addReflection(text, instrumentId);
     setError(issue);
     if (issue) {
       field.current?.focus();
@@ -41,6 +43,7 @@ export function ReflectionForm({
     }
     setText('');
     setToast('Reflection saved in this browser.');
+    window.dispatchEvent(new CustomEvent('pip:reflection-saved'));
   }
 
   return (

@@ -37,7 +37,8 @@ describe('public market response boundary', () => {
     for (const change of [{ instrumentId: 'solana' }, { currency: 'EUR' }, { decimalPrice: '0' }, { decimalPrice: '1e5' }, { retrievedAt: 'invalid' }]) {
       assert.throws(() => parsePrice({ ...envelope, snapshot: { ...snapshot, ...change } }, 'bitcoin'));
     }
-    assert.throws(() => parsePrice({ ...envelope, tradeEnabled: true, snapshot }, 'bitcoin'));
+    assert.equal(parsePrice({ ...envelope, tradeEnabled: true, snapshot: { ...snapshot, validationStatus: 'validated' } }, 'bitcoin').tradeEnabled, true);
+    assert.throws(() => parsePrice({ ...envelope, tradeEnabled: 'yes', snapshot }, 'bitcoin'));
     assert.throws(() => parsePrice({ ...envelope, contractVersion: '2', snapshot }, 'bitcoin'));
     assert.throws(() => parsePrice({ ...envelope, attribution: { ...attribution, url: 'https://example.com/' }, snapshot }, 'bitcoin'));
   });
@@ -53,7 +54,8 @@ describe('public market response boundary', () => {
     assert.throws(() => parseHistory({ ...envelope, history: { ...history, points: [history.points[0], history.points[0]] } }, 'bitcoin'));
     assert.throws(() => parseHistory({ ...envelope, history: { ...history, points: [{ at: retrieved, price: '12' }, ...history.points] } }, 'bitcoin'));
     assert.throws(() => parseHistory({ ...envelope, history: { ...history, coverage: { ...history.coverage, from: retrieved } } }, 'bitcoin'));
-    assert.throws(() => parseHistory({ ...envelope, history: { ...history, coverage: { ...history.coverage, complete: true } } }, 'bitcoin'));
+    assert.equal(parseHistory({ ...envelope, history: { ...history, coverage: { ...history.coverage, complete: true } } }, 'bitcoin').history.coverage.complete, true);
+    assert.throws(() => parseHistory({ ...envelope, history: { ...history, coverage: { ...history.coverage, complete: 'yes' } } }, 'bitcoin'));
   });
 
   it('requires real OHLCV for candles and keeps coin samples as price-only points', () => {

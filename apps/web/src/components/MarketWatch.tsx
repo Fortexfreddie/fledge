@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import type { CatalogInstrument } from '../lib/market';
 import { dayChange, formatPriceString, pointsInRange, weekChange } from '../lib/marketView';
 import { useMarketData } from '../lib/useMarketData';
 import { Icon } from './Icon';
 import { Sparkline } from './Sparkline';
+import { TradeDrawer } from './TradeTicket';
 import { ButtonLink, Card, Chip, Coin, Skeleton, cx } from './ui';
 
 /**
@@ -14,12 +16,14 @@ function MarketWatchRow({
   index,
   instrument,
   selected,
-  onSelect
+  onSelect,
+  onTrade
 }: {
   index: number;
   instrument: CatalogInstrument;
   selected: boolean;
   onSelect: () => void;
+  onTrade: (instrument: CatalogInstrument, priceDecimal: string | null) => void;
 }) {
   const { price, history } = useMarketData(instrument.id);
   const points = history.data?.history.points ?? [];
@@ -61,7 +65,17 @@ function MarketWatchRow({
       <span className="flex items-center">
         <Sparkline points={recent} />
       </span>
-      <span className="flex justify-end">
+      <span className="flex items-center justify-end gap-2">
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          aria-label={`Practice trading ${instrument.name}`}
+          onClick={() =>
+            onTrade(instrument, price.data?.snapshot.decimalPrice ?? points.at(-1)?.price ?? null)
+          }
+        >
+          Trade
+        </button>
         <Link to={`/explore/${instrument.id}`} className="btn btn-secondary btn-sm">
           Explore
           <Icon name="caret" size={14} />
@@ -82,6 +96,7 @@ export function MarketWatch({
   onSelect: (id: string) => void;
   className?: string;
 }) {
+  const [drawer, setDrawer] = useState<{ instrument: CatalogInstrument; priceDecimal: string | null } | null>(null);
   return (
     <Card className={`overflow-hidden ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-5">
@@ -109,10 +124,14 @@ export function MarketWatch({
               instrument={instrument}
               selected={selectedId === instrument.id}
               onSelect={() => onSelect(instrument.id)}
+              onTrade={(target, priceDecimal) => setDrawer({ instrument: target, priceDecimal })}
             />
           ))}
         </ol>
       </div>
+      {drawer && (
+        <TradeDrawer instrument={drawer.instrument} priceDecimal={drawer.priceDecimal} onClose={() => setDrawer(null)} />
+      )}
     </Card>
   );
 }

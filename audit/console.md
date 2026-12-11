@@ -19,7 +19,7 @@ Captured at every route and each width (1440, 1024, 768, 390).
 
 ## portfolio (/portfolio) at 1440
 
-- none
+- [error] Failed to load resource: the server responded with a status of 404 (Not Found)
 
 
 ## learn (/learn) at 1440
@@ -59,7 +59,7 @@ Captured at every route and each width (1440, 1024, 768, 390).
 
 ## portfolio (/portfolio) at 1024
 
-- none
+- [error] Failed to load resource: the server responded with a status of 404 (Not Found)
 
 
 ## learn (/learn) at 1024
@@ -99,7 +99,7 @@ Captured at every route and each width (1440, 1024, 768, 390).
 
 ## portfolio (/portfolio) at 768
 
-- none
+- [error] Failed to load resource: the server responded with a status of 404 (Not Found)
 
 
 ## learn (/learn) at 768
@@ -139,7 +139,7 @@ Captured at every route and each width (1440, 1024, 768, 390).
 
 ## portfolio (/portfolio) at 390
 
-- none
+- [error] Failed to load resource: the server responded with a status of 404 (Not Found)
 
 
 ## learn (/learn) at 390

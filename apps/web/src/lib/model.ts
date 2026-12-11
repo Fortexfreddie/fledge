@@ -6,6 +6,7 @@ export interface Reflection {
   id: string;
   text: string;
   createdAt: string;
+  instrumentId?: string;
 }
 
 export interface LearningState {
@@ -48,7 +49,10 @@ export function parseLearning(serialized: string | null): LearningState {
       !Number.isFinite(Date.parse(reflection.createdAt)) ||
       reflections.some(saved => saved.id === reflection.id)
     ) throw new Error('Invalid saved reflection.');
-    reflections.push({ id: reflection.id, text: reflection.text, createdAt: reflection.createdAt });
+    reflections.push({
+      id: reflection.id, text: reflection.text, createdAt: reflection.createdAt,
+      ...(typeof reflection.instrumentId === 'string' && reflection.instrumentId.length <= 64 ? { instrumentId: reflection.instrumentId } : {})
+    });
   }
   return { version: 1, completedLessonIds, reflections };
 }

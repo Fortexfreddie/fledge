@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-11T21:53:11.329Z",
-  "commit": "b73751236efddcd12e3d79847f5811f6daa08dd3",
+  "generatedAt": "2026-12-11T22:17:30.931Z",
+  "commit": "80cc991ce6807a33ee7d9cdb94ccd0caebd36207",
   "node": "v24.21.0",
   "browser": {
     "channel": "msedge",
@@ -130,26 +130,26 @@
         "runs": [
           {
             "status": 200,
-            "ms": 69.2
+            "ms": 78
           },
           {
             "status": 200,
-            "ms": 5.6
+            "ms": 6.6
+          },
+          {
+            "status": 200,
+            "ms": 3.3
+          },
+          {
+            "status": 200,
+            "ms": 2.9
           },
           {
             "status": 200,
             "ms": 2.7
-          },
-          {
-            "status": 200,
-            "ms": 2.4
-          },
-          {
-            "status": 200,
-            "ms": 2.2
           }
         ],
-        "medianMs": 2.7
+        "medianMs": 3.3
       }
     },
     {
@@ -161,26 +161,26 @@
         "runs": [
           {
             "status": 200,
-            "ms": 2.5
-          },
-          {
-            "status": 200,
-            "ms": 2.9
-          },
-          {
-            "status": 200,
-            "ms": 2.7
-          },
-          {
-            "status": 200,
-            "ms": 2.6
+            "ms": 2.8
           },
           {
             "status": 200,
             "ms": 3.1
+          },
+          {
+            "status": 200,
+            "ms": 3.1
+          },
+          {
+            "status": 200,
+            "ms": 3.1
+          },
+          {
+            "status": 200,
+            "ms": 4.6
           }
         ],
-        "medianMs": 2.7
+        "medianMs": 3.1
       }
     },
     {
@@ -192,26 +192,26 @@
         "runs": [
           {
             "status": 200,
-            "ms": 4.2
+            "ms": 5.9
           },
           {
             "status": 200,
-            "ms": 2.9
+            "ms": 4.1
           },
           {
             "status": 200,
-            "ms": 2.8
+            "ms": 3.8
           },
           {
             "status": 200,
-            "ms": 2.8
+            "ms": 3.1
           },
           {
             "status": 200,
-            "ms": 2.7
+            "ms": 4.5
           }
         ],
-        "medianMs": 2.8
+        "medianMs": 4.1
       }
     }
   ],
@@ -230,49 +230,49 @@
       "id": "tesla-xstock",
       "symbol": "TSLAX",
       "points": 360,
-      "weekChangePercent": 1.25
+      "weekChangePercent": -1.07
     },
     {
       "id": "nvidia-xstock",
       "symbol": "NVDAX",
       "points": 360,
-      "weekChangePercent": -0.83
+      "weekChangePercent": 0.29
     },
     {
       "id": "apple-xstock",
       "symbol": "AAPLX",
       "points": 360,
-      "weekChangePercent": 0.89
+      "weekChangePercent": 0.64
     },
     {
       "id": "bitcoin",
       "symbol": "BTC",
       "points": 360,
-      "weekChangePercent": 6.46
+      "weekChangePercent": 6.31
     },
     {
       "id": "ethereum",
       "symbol": "ETH",
       "points": 360,
-      "weekChangePercent": -0.1
+      "weekChangePercent": 2.77
     },
     {
       "id": "solana",
       "symbol": "SOL",
       "points": 360,
-      "weekChangePercent": 4.63
+      "weekChangePercent": 3.65
     },
     {
       "id": "jupiter-exchange-solana",
       "symbol": "JUP",
       "points": 360,
-      "weekChangePercent": 0.4
+      "weekChangePercent": -0.32
     },
     {
       "id": "raydium",
       "symbol": "RAY",
       "points": 360,
-      "weekChangePercent": -0.02
+      "weekChangePercent": -0.35
     }
   ],
   "lighthouse": {
@@ -280,9 +280,9 @@
   },
   "screenshots": [
     "a11y__focus-skip-link__1440.png",
-    "asset__down-jupiter-exchange-solana__1440.png",
-    "asset__down-jupiter-exchange-solana__1440__full.png",
-    "asset__down-jupiter-exchange-solana__390.png",
+    "asset__down-apple-xstock__1440.png",
+    "asset__down-apple-xstock__1440__full.png",
+    "asset__down-apple-xstock__390.png",
     "asset__error__1024.png",
     "asset__error__1440.png",
     "asset__error__390.png",

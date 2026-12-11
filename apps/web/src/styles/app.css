@@ -95,10 +95,10 @@
   /* Market watch table geometry. The only place with a fixed pixel grid. */
   .market-grid {
     display: grid;
-    grid-template-columns: 44px minmax(190px, 1fr) 148px 92px 92px 132px 104px;
+    grid-template-columns: 44px minmax(190px, 1fr) 148px 92px 92px 132px 216px;
     align-items: center;
     gap: 8px;
-    min-width: 960px;
+    min-width: 1072px;
   }
 
   /* Coin sizes used by the market view row and the compact table rows. */

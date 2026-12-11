@@ -16,7 +16,7 @@
 | 12 | button | 3M | 53×36 | solid 3px rgb(28, 176, 246) |
 | 13 | button | 1Y | 49×36 | solid 3px rgb(28, 176, 246) |
 | 14 | button | Why the jump? | 144×36 | solid 3px rgb(28, 176, 246) |
-| 15 | img | Price chart up 5.5% over this period. 15 observations, from $93,257.11 | 735×240 | solid 3px rgb(28, 176, 246) |
+| 15 | img | Price chart up 7.5% over this period. 15 observations, from $91,576.02 | 735×240 | solid 3px rgb(28, 176, 246) |
 | 16 | button | What is 24h range? | 44×44 | solid 3px rgb(28, 176, 246) |
 | 17 | summary | View price data (15 observations) | 210×36 | solid 3px rgb(28, 176, 246) |
 | 18 | button | How to read this | 167×36 | solid 3px rgb(28, 176, 246) |
@@ -51,6 +51,10 @@
 | 47 | button | Show Raydium in your market view | 504×48 | solid 3px rgb(28, 176, 246) |
 | 48 | button | Practice trading Raydium | 81×36 | solid 3px rgb(28, 176, 246) |
 | 49 | link | Explore | 119×36 | solid 3px rgb(28, 176, 246) |
+| 50 | button | Dismiss Pip message | 44×44 | solid 3px rgb(28, 176, 246) |
+| 51 | button | Show me | 103×36 | solid 3px rgb(28, 176, 246) |
+| 52 | button | I'll explore | 127×36 | solid 3px rgb(28, 176, 246) |
+| 53 | button | Pip, your guide | 72×72 | solid 3px rgb(28, 176, 246) |
 
 ## Elements whose focus outline can clip at the viewport edge
 

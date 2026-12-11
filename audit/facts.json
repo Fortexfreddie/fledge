@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-11T21:32:34.678Z",
-  "commit": "a59f372b5c9b95e632b273625160ee480d9004a9",
+  "generatedAt": "2026-12-11T21:44:13.676Z",
+  "commit": "1dbc98be04fb6d53442d481a13926289c25a3943",
   "node": "v24.21.0",
   "browser": {
     "channel": "msedge",
@@ -130,26 +130,26 @@
         "runs": [
           {
             "status": 200,
-            "ms": 85.2
+            "ms": 79.1
           },
           {
             "status": 200,
-            "ms": 8.2
+            "ms": 6.6
           },
           {
             "status": 200,
-            "ms": 4.4
+            "ms": 2.9
           },
           {
             "status": 200,
-            "ms": 3.9
+            "ms": 2.6
           },
           {
             "status": 200,
-            "ms": 4.5
+            "ms": 2.7
           }
         ],
-        "medianMs": 4.5
+        "medianMs": 2.9
       }
     },
     {
@@ -161,26 +161,26 @@
         "runs": [
           {
             "status": 200,
-            "ms": 4.4
+            "ms": 2
           },
           {
             "status": 200,
-            "ms": 5.6
+            "ms": 2.1
           },
           {
             "status": 200,
-            "ms": 4.4
+            "ms": 2
           },
           {
             "status": 200,
-            "ms": 5.9
+            "ms": 2.4
           },
           {
             "status": 200,
-            "ms": 7.1
+            "ms": 4.3
           }
         ],
-        "medianMs": 5.6
+        "medianMs": 2.1
       }
     },
     {
@@ -192,26 +192,26 @@
         "runs": [
           {
             "status": 200,
-            "ms": 11.5
+            "ms": 3.9
           },
           {
             "status": 200,
-            "ms": 9.6
+            "ms": 2.4
           },
           {
             "status": 200,
-            "ms": 8.1
+            "ms": 2.3
           },
           {
             "status": 200,
-            "ms": 8.7
+            "ms": 3.3
           },
           {
             "status": 200,
-            "ms": 5.7
+            "ms": 2.3
           }
         ],
-        "medianMs": 8.7
+        "medianMs": 2.4
       }
     }
   ],
@@ -230,49 +230,49 @@
       "id": "tesla-xstock",
       "symbol": "TSLAX",
       "points": 360,
-      "weekChangePercent": 1.29
+      "weekChangePercent": 1.55
     },
     {
       "id": "nvidia-xstock",
       "symbol": "NVDAX",
       "points": 360,
-      "weekChangePercent": -1.08
+      "weekChangePercent": 1.43
     },
     {
       "id": "apple-xstock",
       "symbol": "AAPLX",
       "points": 360,
-      "weekChangePercent": -2.35
+      "weekChangePercent": 2.21
     },
     {
       "id": "bitcoin",
       "symbol": "BTC",
       "points": 360,
-      "weekChangePercent": 6.35
+      "weekChangePercent": 7.85
     },
     {
       "id": "ethereum",
       "symbol": "ETH",
       "points": 360,
-      "weekChangePercent": 0.45
+      "weekChangePercent": -1.26
     },
     {
       "id": "solana",
       "symbol": "SOL",
       "points": 360,
-      "weekChangePercent": 4.3
+      "weekChangePercent": 6.32
     },
     {
       "id": "jupiter-exchange-solana",
       "symbol": "JUP",
       "points": 360,
-      "weekChangePercent": 1.64
+      "weekChangePercent": -1.51
     },
     {
       "id": "raydium",
       "symbol": "RAY",
       "points": 360,
-      "weekChangePercent": 2.84
+      "weekChangePercent": 0.68
     }
   ],
   "lighthouse": {
@@ -280,9 +280,6 @@
   },
   "screenshots": [
     "a11y__focus-skip-link__1440.png",
-    "asset__down-ethereum__1440.png",
-    "asset__down-ethereum__1440__full.png",
-    "asset__down-ethereum__390.png",
     "asset__error__1024.png",
     "asset__error__1440.png",
     "asset__error__390.png",

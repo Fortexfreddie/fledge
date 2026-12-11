@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { classificationLabel, formatMarketUsd, type CatalogInstrument } from '../lib/market';
 import { useMarketCatalog, useMarketData } from '../lib/useMarketData';
@@ -108,6 +108,13 @@ export function AssetDetail() {
   const catalog = useMarketCatalog();
   const [prefill, setPrefill] = useState({ token: 0, text: '' });
   const instrument = catalog.data?.instruments.find(item => item.id === assetId);
+  const assetSentRef = useRef(false);
+  useEffect(() => {
+    if (instrument && !assetSentRef.current) {
+      assetSentRef.current = true;
+      window.dispatchEvent(new CustomEvent('pip:asset-selected', { detail: { asset: instrument.name } }));
+    }
+  }, [instrument]);
   if (catalog.status === 'ready' && !instrument) return <NotFound />;
 
   return (

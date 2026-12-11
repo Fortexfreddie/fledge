@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { useLearning } from '../components/LearningProvider';
 import { Button, ButtonLink, Card, EmptyOrError, Eyebrow } from '../components/ui';
@@ -7,6 +7,14 @@ export function YourSpace() {
   const { state, deleteReflection } = useLearning();
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
+  const emptySentRef = useRef(false);
+
+  useEffect(() => {
+    if (state.reflections.length === 0 && !emptySentRef.current) {
+      emptySentRef.current = true;
+      window.dispatchEvent(new CustomEvent('pip:notebook-empty'));
+    }
+  }, [state.reflections.length]);
 
   function removeReflection(reflectionId: string) {
     if (deleteReflection(reflectionId)) {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CatalogInstrument, MarketHistoryPoint } from '../lib/market';
 import {
   RANGES,
@@ -67,6 +67,43 @@ export function MarketView({
   const jumpLeft = jumpIndex < 0 ? 50 : Math.min(82, Math.max(18, (jumpIndex / Math.max(1, points.length - 1)) * 100));
   const attribution = history.data?.attribution ?? price.data?.attribution;
   const hasCandleColumns = allPoints.some(point => point.open !== undefined);
+  const bigMoveSentRef = useRef<string | null>(null);
+  const scrubbedRef = useRef(false);
+  const errorSentRef = useRef(false);
+
+  useEffect(() => {
+    if (jump && bigMoveSentRef.current !== `${instrument.id}:${jump.at}`) {
+      bigMoveSentRef.current = `${instrument.id}:${jump.at}`;
+      window.dispatchEvent(new CustomEvent('pip:big-move', { detail: { day: dayLabel(jump.at), asset: instrument.id } }));
+    }
+  }, [jump, instrument.id]);
+
+  useEffect(() => {
+    const onScrubbed = () => {
+      scrubbedRef.current = true;
+    };
+    const onRetry = () => {
+      price.retry();
+      history.retry();
+    };
+    const timer = window.setTimeout(() => {
+      if (!scrubbedRef.current) window.dispatchEvent(new CustomEvent('pip:idle-chart'));
+    }, 45000);
+    window.addEventListener('chart-scrubbed', onScrubbed);
+    window.addEventListener('pip:retry-requested', onRetry);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('chart-scrubbed', onScrubbed);
+      window.removeEventListener('pip:retry-requested', onRetry);
+    };
+  }, [instrument.id]);
+
+  useEffect(() => {
+    if (price.status === 'error' && history.status === 'error' && !errorSentRef.current) {
+      errorSentRef.current = true;
+      window.dispatchEvent(new CustomEvent('pip:api-error'));
+    }
+  }, [price.status, history.status]);
 
   const failed = price.status === 'error' && history.status === 'error';
   if (failed) {

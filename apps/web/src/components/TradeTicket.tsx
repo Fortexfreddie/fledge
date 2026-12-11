@@ -257,6 +257,7 @@ export function TradeTicket({
   );
 
   return (
+    <div id="tour-trade">
     <Card className={`p-6 ${className}`}>
       <div className="flex items-start gap-2">
         <Icon name="lock" size={20} className="mt-0.5 shrink-0 text-learn-text" />
@@ -366,6 +367,7 @@ export function TradeTicket({
         </AuthGate>
       )}
     </Card>
+    </div>
   );
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router';
 import { Icon, type IconName } from './components/Icon';
 import { LearningProvider, useLearning } from './components/LearningProvider';
+import { PipProvider, usePip } from './components/PipProvider';
 import { LogoGlyph } from './components/Pip';
 import { Chip, cx } from './components/ui';
 import { Home } from './pages/Home';
@@ -38,8 +39,23 @@ function BrandMark() {
 function Layout() {
   const { pathname } = useLocation();
   const previousPath = useRef(pathname);
+  const greetedRef = useRef(false);
   const { state, storageIssue } = useLearning();
+  const pip = usePip();
   const xp = earnedXp(state);
+
+  useEffect(() => {
+    if (greetedRef.current) return;
+    greetedRef.current = true;
+    if (state.reflections.length === 0 && state.completedLessonIds.length === 0) {
+      pip.emit('first-visit');
+    }
+    // Runs once on mount; greeting preference is persisted by PipProvider.
+  }, []);
+
+  useEffect(() => {
+    if (storageIssue) window.dispatchEvent(new CustomEvent('pip:storage-unavailable'));
+  }, [storageIssue]);
 
   useEffect(() => {
     const heading = document.querySelector('main h1');
@@ -99,7 +115,7 @@ function Layout() {
         </div>
       </header>
 
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-page px-4 pb-24 pt-4 sm:px-8 sm:pb-16 sm:pt-10 lg:pt-12">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-page px-4 pb-32 pt-4 sm:px-8 sm:pb-24 sm:pt-10 lg:pt-12">
         {storageIssue && (
           <div className="mb-6 flex items-start gap-3 rounded-control border-2 border-learn bg-learn-tint px-4 py-3 text-caption font-bold text-learn-text" role="status">
             <Icon name="info" size={18} className="mt-0.5" />
@@ -147,18 +163,20 @@ function Layout() {
 export function App() {
   return (
     <LearningProvider>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route index element={<Home />} />
-          <Route path="explore" element={<Explore />} />
-          <Route path="explore/:assetId" element={<AssetDetail />} />
-          <Route path="portfolio" element={<Portfolio />} />
-          <Route path="learn" element={<Learn />} />
-          <Route path="learn/:lessonId" element={<LessonDetail />} />
-          <Route path="your-space" element={<YourSpace />} />
-          <Route path="*" element={<NotFound />} />
-        </Route>
-      </Routes>
+      <PipProvider>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<Home />} />
+            <Route path="explore" element={<Explore />} />
+            <Route path="explore/:assetId" element={<AssetDetail />} />
+            <Route path="portfolio" element={<Portfolio />} />
+            <Route path="learn" element={<Learn />} />
+            <Route path="learn/:lessonId" element={<LessonDetail />} />
+            <Route path="your-space" element={<YourSpace />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+      </PipProvider>
     </LearningProvider>
   );
 }

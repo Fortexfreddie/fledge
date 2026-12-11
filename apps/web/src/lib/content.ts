@@ -76,12 +76,16 @@ export interface Lesson {
   topic: string;
   minutes: string;
   description: string;
-  sections: { title: string; text: string }[];
+  sections: { id: string; title: string; text: string; simpler: string }[];
   question: string;
-  answers: { id: string; text: string }[];
+  answers: { id: string; text: string; whyNot: string }[];
   correctAnswer: string;
   explanation: string;
   reflection: string;
+  answerSectionId: string;
+  recap: string;
+  starters: string[];
+  tryIt: { label: string; path: string };
 }
 
 export const lessons: Lesson[] = [
@@ -89,52 +93,52 @@ export const lessons: Lesson[] = [
     id: 'practice-money', title: 'Meet your practice money', topic: 'The basics', minutes: '2 min',
     description: 'Understand the numbers before you explore an asset. A short lesson to find your feet.',
     sections: [
-      { title: 'Practice money gives you room to learn.', text: 'A practice portfolio uses virtual USD. You can use it to understand how a portfolio works. It cannot be withdrawn, redeemed, or spent.' },
-      { title: 'An example helps you look around.', text: 'The portfolio in this version of Fledge is an example. Its prices and holdings are fictional, and practice trades are unavailable. Your learning answers and reflections can be saved on this device.' },
-      { title: 'A small question is a useful first step.', text: 'Before choosing an asset, ask what it represents, why its price might change, and what you still need to understand. You do not need to make a trade to learn something.' }
+      { id: 'practice-money-1', title: 'Practice money gives you room to learn.', simpler: 'Practice money is pretend money for learning. You cannot take it out or spend it for real.', text: 'A practice portfolio uses virtual USD. You can use it to understand how a portfolio works. It cannot be withdrawn, redeemed, or spent.' },
+      { id: 'practice-money-2', title: 'An example helps you look around.', simpler: 'The portfolio here is an example with made-up amounts. Reading it is a safe way to learn.', text: 'The portfolio in this version of Fledge is an example. Its prices and holdings are fictional, and practice trades are unavailable. Your learning answers and reflections can be saved on this device.' },
+      { id: 'practice-money-3', title: 'A small question is a useful first step.', simpler: 'Asking what an asset is, and why its price moves, teaches you even without trading.', text: 'Before choosing an asset, ask what it represents, why its price might change, and what you still need to understand. You do not need to make a trade to learn something.' }
     ],
     question: 'What can you do with virtual USD?',
     answers: [
-      { id: 'spend', text: 'Withdraw it as real money.' },
-      { id: 'learn', text: 'Use it to understand a practice portfolio.' },
-      { id: 'guarantee', text: 'Guarantee a future profit.' }
+      { id: 'spend', text: 'Withdraw it as real money.', whyNot: 'Virtual USD has no cash value — it cannot be withdrawn. Its job is learning, safely.' },
+      { id: 'learn', text: 'Use it to understand a practice portfolio.', whyNot: '' },
+      { id: 'guarantee', text: 'Guarantee a future profit.', whyNot: 'Practice money teaches, but no price move is guaranteed — up or down.' }
     ],
     correctAnswer: 'learn', explanation: 'Virtual USD is for learning. It has no cash value and does not predict future results.',
-    reflection: 'What would you like to understand before your first practice decision?'
+    reflection: 'What would you like to understand before your first practice decision?', answerSectionId: 'practice-money-1', recap: 'Virtual USD is for learning — it has no cash value.', starters: ['I noticed…', 'I am still unsure about…', 'I wonder why…'], tryIt: { label: 'See the practice portfolio', path: '/portfolio' }
   },
   {
     id: 'portfolio-mix', title: 'Get to know your mix', topic: 'Your portfolio', minutes: '3 min',
     description: 'See how cash and holdings make up a portfolio.',
     sections: [
-      { title: 'Your portfolio includes cash.', text: 'The example portfolio holds 70 virtual USD in cash and 30 virtual USD in assets. Together, they make up its 100 virtual USD total value.' },
-      { title: 'Allocation means your mix.', text: 'Allocation describes how much of a portfolio is in each asset or in cash. Here, cash is 70%, Tesla xStock exposure is 20%, and SOL is 10%. These are example amounts, not a suggested mix.' },
-      { title: 'A mix does not remove risk.', text: 'Holding different assets can spread some risks. Several assets can still fall together. Keeping cash also has trade-offs. First understand each part of the portfolio and what it represents.' }
+      { id: 'portfolio-mix-1', title: 'Your portfolio includes cash.', simpler: 'Cash is money kept aside. Together with holdings it makes the whole practice total.', text: 'The example portfolio holds 70 virtual USD in cash and 30 virtual USD in assets. Together, they make up its 100 virtual USD total value.' },
+      { id: 'portfolio-mix-2', title: 'Allocation means your mix.', simpler: 'Allocation is just the shares: how much is cash, and how much is in each asset.', text: 'Allocation describes how much of a portfolio is in each asset or in cash. Here, cash is 70%, Tesla xStock exposure is 20%, and SOL is 10%. These are example amounts, not a suggested mix.' },
+      { id: 'portfolio-mix-3', title: 'A mix does not remove risk.', simpler: 'Spreading out can help a little, but different assets can still fall together.', text: 'Holding different assets can spread some risks. Several assets can still fall together. Keeping cash also has trade-offs. First understand each part of the portfolio and what it represents.' }
     ],
     question: 'In the example, which amount belongs in the portfolio total?',
     answers: [
-      { id: 'holdings', text: 'Only the 30 virtual USD held in assets.' },
-      { id: 'cash', text: 'Only the 70 virtual USD held in cash.' },
-      { id: 'both', text: 'Both cash and holdings: 100 virtual USD.' }
+      { id: 'holdings', text: 'Only the 30 virtual USD held in assets.', whyNot: 'Holdings count, but cash counts too. The total includes both parts.' },
+      { id: 'cash', text: 'Only the 70 virtual USD held in cash.', whyNot: 'Cash counts, but holdings count as well. Add them together for the total.' },
+      { id: 'both', text: 'Both cash and holdings: 100 virtual USD.', whyNot: '' }
     ],
     correctAnswer: 'both', explanation: 'A portfolio total includes the value of both cash and holdings. Allocation shows how that total is divided.',
-    reflection: 'What do you notice about the cash and holdings in the example?'
+    reflection: 'What do you notice about the cash and holdings in the example?', answerSectionId: 'portfolio-mix-1', recap: 'The total is cash plus holdings: 70 + 30 = 100.', starters: ['I noticed the cash is…', 'I am still unsure about allocation because…', 'I wonder what would change if…'], tryIt: { label: 'Look at the example portfolio', path: '/portfolio' }
   },
   {
     id: 'price-and-risk', title: 'Pause before the price', topic: 'Making a decision', minutes: '3 min',
     description: 'Look beyond a price move and make room for uncertainty.',
     sections: [
-      { title: 'A price move is one piece of information.', text: 'A rising price does not tell you what will happen next. A falling price does not automatically make something a bargain. The time period, source, and reliability of the data matter.' },
-      { title: 'Missing information is a reason to pause.', text: 'If the latest price is missing or its update time is unknown, you cannot assume it is current. Fledge keeps trading unavailable until the required data and trading policies are ready.' },
-      { title: 'Write down a reason you can revisit.', text: 'Describe what you want to learn, what you understand about an asset, and what could go differently from what you expect. A useful reflection is about your thinking, not whether a price went up.' }
+      { id: 'price-and-risk-1', title: 'A price move is one piece of information.', simpler: 'One price move does not tell you what happens next. It is one clue, not the whole story.', text: 'A rising price does not tell you what will happen next. A falling price does not automatically make something a bargain. The time period, source, and reliability of the data matter.' },
+      { id: 'price-and-risk-2', title: 'Missing information is a reason to pause.', simpler: 'If a price is missing or old, pause. Guessing fills the gap with fiction.', text: 'If the latest price is missing or its update time is unknown, you cannot assume it is current. Fledge keeps trading unavailable until the required data and trading policies are ready.' },
+      { id: 'price-and-risk-3', title: 'Write down a reason you can revisit.', simpler: 'Writing why you are curious helps you learn later, whatever the price does.', text: 'Describe what you want to learn, what you understand about an asset, and what could go differently from what you expect. A useful reflection is about your thinking, not whether a price went up.' }
     ],
     question: 'An asset has no usable price. What is a useful next step?',
     answers: [
-      { id: 'zero', text: 'Assume its value is zero.' },
-      { id: 'pause', text: 'Pause and look for reliable information.' },
-      { id: 'rush', text: 'Rush to buy before the price comes back.' }
+      { id: 'zero', text: 'Assume its value is zero.', whyNot: 'Missing is not the same as zero. Unavailable just means we do not know yet.' },
+      { id: 'pause', text: 'Pause and look for reliable information.', whyNot: '' },
+      { id: 'rush', text: 'Rush to buy before the price comes back.', whyNot: 'Rushing skips the understanding step, and nobody can promise a price will come back.' }
     ],
     correctAnswer: 'pause', explanation: 'Missing data is not a price of zero. Waiting for reliable information is part of making a considered decision.',
-    reflection: 'What information would help you feel ready to evaluate an asset?'
+    reflection: 'What information would help you feel ready to evaluate an asset?', answerSectionId: 'price-and-risk-2', recap: 'Missing data is a reason to pause, not a price of zero.', starters: ['I noticed the price…', 'I still need to find out…', 'I wonder why…'], tryIt: { label: 'Explore an asset chart', path: '/explore' }
   }
 ];
 

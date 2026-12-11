@@ -33,6 +33,21 @@ export function ReflectionForm({
     field.current?.focus();
   }, [prefillToken, prefillText]);
 
+  // Sentence-starter chips (lesson page) insert text only; the learner writes the thought.
+  useEffect(() => {
+    const onInsert = (event: Event) => {
+      const starter = String(((event as CustomEvent).detail?.text ?? '') as string);
+      if (!starter) return;
+      setText(current => {
+        const next = `${current}${current && !/\s$/.test(current) ? ' ' : ''}${starter} `;
+        return next.slice(0, 1000);
+      });
+      field.current?.focus();
+    };
+    window.addEventListener('reflection:insert', onInsert);
+    return () => window.removeEventListener('reflection:insert', onInsert);
+  }, []);
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const issue = addReflection(text, instrumentId);

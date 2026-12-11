@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { lessons } from '../lib/content';
 import { useMarketCatalog } from '../lib/useMarketData';
 import { Icon } from '../components/Icon';
@@ -18,6 +18,7 @@ function NotebookCard({
   prefillText: string;
 }) {
   return (
+    <div id="tour-notebook">
     <Card className="p-7 sm:p-8">
       <div className="flex flex-wrap items-start gap-6">
         <div className="min-w-48 flex-1">
@@ -36,6 +37,7 @@ function NotebookCard({
         </div>
       </div>
     </Card>
+    </div>
   );
 }
 
@@ -73,6 +75,16 @@ export function Home() {
   function askWhy(question: string) {
     setPrefill(current => ({ token: current.token + 1, text: question }));
   }
+
+  useEffect(() => {
+    const focusNotebook = () => {
+      const area = document.querySelector('#tour-notebook textarea');
+      area?.scrollIntoView({ block: 'center' });
+      if (area instanceof HTMLTextAreaElement) area.focus();
+    };
+    window.addEventListener('pip:focus-notebook', focusNotebook);
+    return () => window.removeEventListener('pip:focus-notebook', focusNotebook);
+  }, []);
 
   return (
     <>
@@ -113,7 +125,7 @@ export function Home() {
           <NotebookCard prefillToken={prefill.token} prefillText={prefill.text} />
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-6" id="tour-portfolio">
           <PracticePortfolio />
           {nextLesson && <LessonCard lesson={nextLesson} completed={completed} total={lessons.length} />}
         </div>
@@ -123,7 +135,11 @@ export function Home() {
         <MarketWatch
           instruments={instruments}
           selectedId={selected?.id ?? ''}
-          onSelect={setSelectedId}
+          onSelect={id => {
+            setSelectedId(id);
+            const target = instruments.find(item => item.id === id);
+            if (target) window.dispatchEvent(new CustomEvent('pip:asset-selected', { detail: { asset: target.name } }));
+          }}
           className="mt-8"
         />
       )}

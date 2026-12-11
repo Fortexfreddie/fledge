@@ -125,6 +125,98 @@
     stroke-dashoffset: 1600;
     animation: fledge-draw 600ms ease-out forwards;
   }
+
+  /* ---- Pip moods (Phase 4). Poses are static transforms; motion is in
+     keyframes that the reduced-motion block below disables. ---- */
+  .pip-svg {
+    transition: transform 300ms ease-out;
+    transform-origin: 50% 90%;
+  }
+
+  .pip-pupil {
+    transform: translate(var(--pip-px, 0px), var(--pip-py, 0px));
+    transition: transform 120ms ease-out;
+  }
+
+  .pip-lid {
+    transform-box: fill-box;
+    transform-origin: 50% 0%;
+    transform: scaleY(0);
+  }
+
+  .pip-wing-l,
+  .pip-wing-r {
+    transform-box: fill-box;
+    transition: transform 200ms ease-out;
+  }
+
+  .pip-wing-l {
+    transform-origin: 90% 20%;
+  }
+
+  .pip-wing-r {
+    transform-origin: 10% 20%;
+  }
+
+  .pip-beak {
+    transform-box: fill-box;
+    transform-origin: 50% 10%;
+    transition: transform 150ms ease-out;
+  }
+
+  .pip-svg[data-mood='idle'] .pip-lid {
+    animation: fledge-pip-blink 5s ease-in-out infinite;
+  }
+
+  .pip-svg[data-mood='idle'] .pip-body-group {
+    animation: fledge-pip-bob 3s ease-in-out infinite alternate;
+  }
+
+  .pip-svg[data-mood='happy'] {
+    animation: fledge-pip-hop 400ms ease-out 1;
+  }
+
+  .pip-svg[data-mood='happy'] .pip-wing-l {
+    transform: rotate(-18deg);
+  }
+
+  .pip-svg[data-mood='happy'] .pip-wing-r {
+    transform: rotate(18deg);
+  }
+
+  .pip-svg[data-mood='curious'] {
+    transform: rotate(6deg);
+  }
+
+  .pip-svg[data-mood='thinking'] {
+    --pip-px: -2px;
+    --pip-py: -2px;
+  }
+
+  .pip-svg[data-mood='sleepy'] .pip-lid {
+    transform: scaleY(0.55);
+  }
+
+  .pip-svg[data-mood='sleepy'] .pip-body-group {
+    animation: fledge-pip-breathe 4s ease-in-out infinite alternate;
+  }
+
+  .pip-svg[data-mood='explain'] .pip-wing-l {
+    transform: rotate(-28deg);
+  }
+
+  .pip-svg[data-mood='explain'] .pip-wing-r {
+    transform: rotate(28deg);
+  }
+
+  .pip-svg[data-mood='explain'] .pip-beak {
+    transform: scaleY(1.5);
+  }
+
+  .pip-tour-outline {
+    outline: 3px solid #1cb0f6 !important;
+    outline-offset: 3px;
+  }
 }
 
 @keyframes fledge-breathe {
@@ -143,10 +235,66 @@
   }
 }
 
+@keyframes fledge-pip-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(0);
+  }
+  95% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes fledge-pip-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes fledge-pip-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-14px);
+  }
+  70% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fledge-pip-breathe {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.015);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .skeleton,
-  .chart-draw {
+  .chart-draw,
+  .pip-svg,
+  .pip-svg .pip-body-group,
+  .pip-svg .pip-lid {
     animation: none;
+  }
+
+  .pip-svg {
+    transition: none;
+  }
+
+  .pip-pupil,
+  .pip-wing-l,
+  .pip-wing-r,
+  .pip-beak {
+    transition: none;
   }
 
   .chart-draw {

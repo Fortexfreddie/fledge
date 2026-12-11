@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T21:32:34.678Z",
+  "generatedAt": "2026-12-11T21:44:13.676Z",
   "baseUrl": "http://127.0.0.1:4173",
   "apiUrl": "http://127.0.0.1:3000",
   "browser": {
@@ -207,9 +207,23 @@
             "width": 119,
             "height": 36,
             "text": "Explore"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 27,
+        "smallTargetCount": 29,
         "firstViewport": [
           {
             "tag": "section",
@@ -233,15 +247,15 @@
             "heading": "Market watch"
           }
         ],
-        "pageHeight": 2212,
+        "pageHeight": 2244,
         "viewportHeight": 900,
-        "scrollScreens": 2.46
+        "scrollScreens": 2.49
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 48,
+        "passes": 49,
         "incomplete": 2,
-        "inapplicable": 41,
+        "inapplicable": 40,
         "rulesRun": 91
       },
       "axe": [],
@@ -452,9 +466,23 @@
             "width": 119,
             "height": 36,
             "text": "Explore"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 27,
+        "smallTargetCount": 29,
         "firstViewport": [
           {
             "tag": "section",
@@ -478,15 +506,15 @@
             "heading": "Market watch"
           }
         ],
-        "pageHeight": 2337,
+        "pageHeight": 2369,
         "viewportHeight": 900,
-        "scrollScreens": 2.6
+        "scrollScreens": 2.63
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 49,
+        "passes": 50,
         "incomplete": 2,
-        "inapplicable": 40,
+        "inapplicable": 39,
         "rulesRun": 91
       },
       "axe": [],
@@ -697,9 +725,23 @@
             "width": 119,
             "height": 36,
             "text": "Explore"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 27,
+        "smallTargetCount": 29,
         "firstViewport": [
           {
             "tag": "section",
@@ -723,15 +765,15 @@
             "heading": "Market watch"
           }
         ],
-        "pageHeight": 3110,
+        "pageHeight": 3142,
         "viewportHeight": 900,
-        "scrollScreens": 3.46
+        "scrollScreens": 3.49
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 49,
+        "passes": 50,
         "incomplete": 2,
-        "inapplicable": 40,
+        "inapplicable": 39,
         "rulesRun": 91
       },
       "axe": [],
@@ -942,9 +984,23 @@
             "width": 119,
             "height": 36,
             "text": "Explore"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 27,
+        "smallTargetCount": 29,
         "firstViewport": [
           {
             "tag": "section",
@@ -968,15 +1024,15 @@
             "heading": "Market watch"
           }
         ],
-        "pageHeight": 3546,
+        "pageHeight": 3578,
         "viewportHeight": 844,
-        "scrollScreens": 4.2
+        "scrollScreens": 4.24
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 49,
+        "passes": 50,
         "incomplete": 2,
-        "inapplicable": 40,
+        "inapplicable": 39,
         "rulesRun": 91
       },
       "axe": [],
@@ -1040,9 +1096,23 @@
             "width": 147,
             "height": 36,
             "text": "Powered by CoinGecko"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 6,
+        "smallTargetCount": 8,
         "firstViewport": [
           {
             "tag": "header",
@@ -1059,15 +1129,15 @@
             "heading": "The asset registry"
           }
         ],
-        "pageHeight": 1337,
+        "pageHeight": 1369,
         "viewportHeight": 900,
-        "scrollScreens": 1.49
+        "scrollScreens": 1.52
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 43,
+        "passes": 44,
         "incomplete": 0,
-        "inapplicable": 46,
+        "inapplicable": 45,
         "rulesRun": 89
       },
       "axe": [],
@@ -1131,9 +1201,23 @@
             "width": 147,
             "height": 36,
             "text": "Powered by CoinGecko"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 6,
+        "smallTargetCount": 8,
         "firstViewport": [
           {
             "tag": "header",
@@ -1150,15 +1234,15 @@
             "heading": "The asset registry"
           }
         ],
-        "pageHeight": 1629,
+        "pageHeight": 1661,
         "viewportHeight": 900,
-        "scrollScreens": 1.81
+        "scrollScreens": 1.85
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 43,
+        "passes": 44,
         "incomplete": 0,
-        "inapplicable": 46,
+        "inapplicable": 45,
         "rulesRun": 89
       },
       "axe": [],
@@ -1222,9 +1306,23 @@
             "width": 147,
             "height": 36,
             "text": "Powered by CoinGecko"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 6,
+        "smallTargetCount": 8,
         "firstViewport": [
           {
             "tag": "header",
@@ -1241,15 +1339,15 @@
             "heading": "The asset registry"
           }
         ],
-        "pageHeight": 1827,
+        "pageHeight": 1859,
         "viewportHeight": 900,
-        "scrollScreens": 2.03
+        "scrollScreens": 2.07
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 43,
+        "passes": 44,
         "incomplete": 0,
-        "inapplicable": 46,
+        "inapplicable": 45,
         "rulesRun": 89
       },
       "axe": [],
@@ -1313,9 +1411,23 @@
             "width": 147,
             "height": 36,
             "text": "Powered by CoinGecko"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 6,
+        "smallTargetCount": 8,
         "firstViewport": [
           {
             "tag": "header",
@@ -1332,16 +1444,16 @@
             "heading": "The asset registry"
           }
         ],
-        "pageHeight": 2493,
+        "pageHeight": 2525,
         "viewportHeight": 844,
-        "scrollScreens": 2.95
+        "scrollScreens": 2.99
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 43,
-        "incomplete": 0,
-        "inapplicable": 46,
-        "rulesRun": 89
+        "passes": 44,
+        "incomplete": 1,
+        "inapplicable": 45,
+        "rulesRun": 90
       },
       "axe": [],
       "contrast": [],
@@ -1462,7 +1574,7 @@
             "text": "$25"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(1) > details.mt-4.rounded-control:nth-child(4) > summary.inline-flex.min-h-9:nth-child(1)",
+            "selector": "div.space-y-6:nth-child(2) > div:nth-child(1) > section.card.p-6:nth-child(1) > details.mt-4.rounded-control:nth-child(4) > summary.inline-flex.min-h-9:nth-child(1)",
             "tag": "summary",
             "width": 130,
             "height": 36,
@@ -1474,9 +1586,23 @@
             "width": 275,
             "height": 36,
             "text": "Understand prices and risk"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 16,
+        "smallTargetCount": 18,
         "firstViewport": [
           {
             "tag": "a",
@@ -1500,15 +1626,15 @@
             "heading": "Your market view"
           }
         ],
-        "pageHeight": 1724,
+        "pageHeight": 1756,
         "viewportHeight": 900,
-        "scrollScreens": 1.92
+        "scrollScreens": 1.95
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 46,
+        "passes": 47,
         "incomplete": 3,
-        "inapplicable": 43,
+        "inapplicable": 42,
         "rulesRun": 92
       },
       "axe": [],
@@ -1630,7 +1756,7 @@
             "text": "$25"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(1) > details.mt-4.rounded-control:nth-child(4) > summary.inline-flex.min-h-9:nth-child(1)",
+            "selector": "div.space-y-6:nth-child(2) > div:nth-child(1) > section.card.p-6:nth-child(1) > details.mt-4.rounded-control:nth-child(4) > summary.inline-flex.min-h-9:nth-child(1)",
             "tag": "summary",
             "width": 130,
             "height": 36,
@@ -1642,9 +1768,23 @@
             "width": 275,
             "height": 36,
             "text": "Understand prices and risk"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 16,
+        "smallTargetCount": 18,
         "firstViewport": [
           {
             "tag": "a",
@@ -1668,15 +1808,15 @@
             "heading": "Your market view"
           }
         ],
-        "pageHeight": 1888,
+        "pageHeight": 1920,
         "viewportHeight": 900,
-        "scrollScreens": 2.1
+        "scrollScreens": 2.13
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 46,
+        "passes": 47,
         "incomplete": 3,
-        "inapplicable": 43,
+        "inapplicable": 42,
         "rulesRun": 92
       },
       "axe": [],
@@ -1798,7 +1938,7 @@
             "text": "$25"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(1) > details.mt-4.rounded-control:nth-child(4) > summary.inline-flex.min-h-9:nth-child(1)",
+            "selector": "div.space-y-6:nth-child(2) > div:nth-child(1) > section.card.p-6:nth-child(1) > details.mt-4.rounded-control:nth-child(4) > summary.inline-flex.min-h-9:nth-child(1)",
             "tag": "summary",
             "width": 130,
             "height": 36,
@@ -1810,9 +1950,23 @@
             "width": 275,
             "height": 36,
             "text": "Understand prices and risk"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 16,
+        "smallTargetCount": 18,
         "firstViewport": [
           {
             "tag": "a",
@@ -1836,15 +1990,15 @@
             "heading": "Your market view"
           }
         ],
-        "pageHeight": 2560,
+        "pageHeight": 2592,
         "viewportHeight": 900,
-        "scrollScreens": 2.84
+        "scrollScreens": 2.88
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 46,
+        "passes": 47,
         "incomplete": 3,
-        "inapplicable": 43,
+        "inapplicable": 42,
         "rulesRun": 92
       },
       "axe": [],
@@ -1966,7 +2120,7 @@
             "text": "$25"
           },
           {
-            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(1) > details.mt-4.rounded-control:nth-child(4) > summary.inline-flex.min-h-9:nth-child(1)",
+            "selector": "div.space-y-6:nth-child(2) > div:nth-child(1) > section.card.p-6:nth-child(1) > details.mt-4.rounded-control:nth-child(4) > summary.inline-flex.min-h-9:nth-child(1)",
             "tag": "summary",
             "width": 130,
             "height": 36,
@@ -1978,9 +2132,23 @@
             "width": 275,
             "height": 36,
             "text": "Understand prices and risk"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 16,
+        "smallTargetCount": 18,
         "firstViewport": [
           {
             "tag": "a",
@@ -2004,15 +2172,15 @@
             "heading": "Your market view"
           }
         ],
-        "pageHeight": 3061,
+        "pageHeight": 3093,
         "viewportHeight": 844,
-        "scrollScreens": 3.63
+        "scrollScreens": 3.66
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 46,
+        "passes": 47,
         "incomplete": 3,
-        "inapplicable": 43,
+        "inapplicable": 42,
         "rulesRun": 92
       },
       "axe": [],
@@ -2041,9 +2209,23 @@
             "width": 181,
             "height": 36,
             "text": "Your notebook, 0 saved reflections"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 1,
+        "smallTargetCount": 3,
         "firstViewport": [
           {
             "tag": "header",
@@ -2060,15 +2242,15 @@
             "heading": "Practice portfolio"
           }
         ],
-        "pageHeight": 1155,
+        "pageHeight": 1187,
         "viewportHeight": 900,
-        "scrollScreens": 1.28
+        "scrollScreens": 1.32
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 41,
+        "passes": 43,
         "incomplete": 0,
-        "inapplicable": 48,
+        "inapplicable": 46,
         "rulesRun": 89
       },
       "axe": [],
@@ -2102,9 +2284,23 @@
             "width": 181,
             "height": 36,
             "text": "Your notebook, 0 saved reflections"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 1,
+        "smallTargetCount": 3,
         "firstViewport": [
           {
             "tag": "header",
@@ -2121,15 +2317,15 @@
             "heading": "Practice portfolio"
           }
         ],
-        "pageHeight": 1248,
+        "pageHeight": 1280,
         "viewportHeight": 900,
-        "scrollScreens": 1.39
+        "scrollScreens": 1.42
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 41,
+        "passes": 43,
         "incomplete": 0,
-        "inapplicable": 48,
+        "inapplicable": 46,
         "rulesRun": 89
       },
       "axe": [],
@@ -2163,9 +2359,23 @@
             "width": 181,
             "height": 36,
             "text": "Your notebook, 0 saved reflections"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 1,
+        "smallTargetCount": 3,
         "firstViewport": [
           {
             "tag": "header",
@@ -2182,16 +2392,16 @@
             "heading": "Practice portfolio"
           }
         ],
-        "pageHeight": 1793,
+        "pageHeight": 1825,
         "viewportHeight": 900,
-        "scrollScreens": 1.99
+        "scrollScreens": 2.03
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 41,
-        "incomplete": 0,
-        "inapplicable": 48,
-        "rulesRun": 89
+        "passes": 43,
+        "incomplete": 1,
+        "inapplicable": 46,
+        "rulesRun": 90
       },
       "axe": [],
       "contrast": [],
@@ -2224,9 +2434,23 @@
             "width": 48,
             "height": 36,
             "text": "Your notebook, 0 saved reflections"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 1,
+        "smallTargetCount": 3,
         "firstViewport": [
           {
             "tag": "header",
@@ -2243,16 +2467,16 @@
             "heading": "Practice portfolio"
           }
         ],
-        "pageHeight": 2261,
+        "pageHeight": 2293,
         "viewportHeight": 844,
-        "scrollScreens": 2.68
+        "scrollScreens": 2.72
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 41,
-        "incomplete": 0,
-        "inapplicable": 48,
-        "rulesRun": 89
+        "passes": 43,
+        "incomplete": 1,
+        "inapplicable": 46,
+        "rulesRun": 90
       },
       "axe": [],
       "contrast": [],
@@ -2292,9 +2516,23 @@
             "width": 154,
             "height": 18,
             "text": "Your saved reflections"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 2,
+        "smallTargetCount": 4,
         "firstViewport": [
           {
             "tag": "header",
@@ -2318,15 +2556,15 @@
             "heading": "Start with the basics."
           }
         ],
-        "pageHeight": 1110,
+        "pageHeight": 1142,
         "viewportHeight": 900,
-        "scrollScreens": 1.23
+        "scrollScreens": 1.27
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 43,
+        "passes": 44,
         "incomplete": 2,
-        "inapplicable": 46,
+        "inapplicable": 45,
         "rulesRun": 91
       },
       "axe": [],
@@ -2362,9 +2600,23 @@
             "width": 154,
             "height": 18,
             "text": "Your saved reflections"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 2,
+        "smallTargetCount": 4,
         "firstViewport": [
           {
             "tag": "header",
@@ -2388,15 +2640,15 @@
             "heading": "Start with the basics."
           }
         ],
-        "pageHeight": 1228,
+        "pageHeight": 1260,
         "viewportHeight": 900,
-        "scrollScreens": 1.36
+        "scrollScreens": 1.4
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 43,
+        "passes": 44,
         "incomplete": 2,
-        "inapplicable": 46,
+        "inapplicable": 45,
         "rulesRun": 91
       },
       "axe": [],
@@ -2432,9 +2684,23 @@
             "width": 154,
             "height": 18,
             "text": "Your saved reflections"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 2,
+        "smallTargetCount": 4,
         "firstViewport": [
           {
             "tag": "header",
@@ -2458,15 +2724,15 @@
             "heading": "Start with the basics."
           }
         ],
-        "pageHeight": 1612,
+        "pageHeight": 1644,
         "viewportHeight": 900,
-        "scrollScreens": 1.79
+        "scrollScreens": 1.83
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 43,
+        "passes": 44,
         "incomplete": 2,
-        "inapplicable": 46,
+        "inapplicable": 45,
         "rulesRun": 91
       },
       "axe": [],
@@ -2502,9 +2768,23 @@
             "width": 154,
             "height": 18,
             "text": "Your saved reflections"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 2,
+        "smallTargetCount": 4,
         "firstViewport": [
           {
             "tag": "header",
@@ -2528,15 +2808,15 @@
             "heading": "Start with the basics."
           }
         ],
-        "pageHeight": 1906,
+        "pageHeight": 1938,
         "viewportHeight": 844,
-        "scrollScreens": 2.26
+        "scrollScreens": 2.3
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 43,
+        "passes": 44,
         "incomplete": 2,
-        "inapplicable": 46,
+        "inapplicable": 45,
         "rulesRun": 91
       },
       "axe": [],
@@ -2574,6 +2854,27 @@
             "text": "Back to Learn"
           },
           {
+            "selector": "div.mt-6.grid:nth-child(3) > article.card.p-6:nth-child(1) > section.flex.gap-4:nth-child(1) > div:nth-child(2) > button.btn.btn-ghost:nth-child(3)",
+            "tag": "button",
+            "width": 177,
+            "height": 36,
+            "text": "Pip, explain this"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > article.card.p-6:nth-child(1) > section.flex.gap-4:nth-child(2) > div:nth-child(2) > button.btn.btn-ghost:nth-child(3)",
+            "tag": "button",
+            "width": 177,
+            "height": 36,
+            "text": "Pip, explain this"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > article.card.p-6:nth-child(1) > section.flex.gap-4:nth-child(3) > div:nth-child(2) > button.btn.btn-ghost:nth-child(3)",
+            "tag": "button",
+            "width": 177,
+            "height": 36,
+            "text": "Pip, explain this"
+          },
+          {
             "selector": "form.mt-4:nth-child(3) > fieldset:nth-child(1) > div.mt-3.space-y-2:nth-child(2) > label.flex.cursor-pointer:nth-child(1) > input.mt-0.5:nth-child(1)",
             "tag": "input",
             "width": 13,
@@ -2593,28 +2894,49 @@
             "width": 13,
             "height": 13,
             "text": ""
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(2) > div.mt-3.flex:nth-child(2) > button.pill:nth-child(1)",
+            "tag": "button",
+            "width": 174,
+            "height": 36,
+            "text": "I noticed the cash is…"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(2) > div.mt-3.flex:nth-child(2) > button.pill:nth-child(2)",
+            "tag": "button",
+            "width": 320,
+            "height": 36,
+            "text": "I am still unsure about allocation because…"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(2) > div.mt-3.flex:nth-child(2) > button.pill:nth-child(3)",
+            "tag": "button",
+            "width": 249,
+            "height": 36,
+            "text": "I wonder what would change if…"
           }
         ],
-        "smallTargetCount": 5,
+        "smallTargetCount": 11,
         "firstViewport": [
           {
             "tag": "div",
             "className": "",
             "top": 118,
-            "height": 995,
+            "height": 1131,
             "heading": "Get to know your mix"
           }
         ],
-        "pageHeight": 1245,
+        "pageHeight": 1413,
         "viewportHeight": 900,
-        "scrollScreens": 1.38
+        "scrollScreens": 1.57
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 41,
-        "incomplete": 1,
-        "inapplicable": 48,
-        "rulesRun": 90
+        "passes": 42,
+        "incomplete": 2,
+        "inapplicable": 47,
+        "rulesRun": 91
       },
       "axe": [],
       "contrast": [],
@@ -2651,6 +2973,27 @@
             "text": "Back to Learn"
           },
           {
+            "selector": "div.mt-6.grid:nth-child(3) > article.card.p-6:nth-child(1) > section.flex.gap-4:nth-child(1) > div:nth-child(2) > button.btn.btn-ghost:nth-child(3)",
+            "tag": "button",
+            "width": 177,
+            "height": 36,
+            "text": "Pip, explain this"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > article.card.p-6:nth-child(1) > section.flex.gap-4:nth-child(2) > div:nth-child(2) > button.btn.btn-ghost:nth-child(3)",
+            "tag": "button",
+            "width": 177,
+            "height": 36,
+            "text": "Pip, explain this"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > article.card.p-6:nth-child(1) > section.flex.gap-4:nth-child(3) > div:nth-child(2) > button.btn.btn-ghost:nth-child(3)",
+            "tag": "button",
+            "width": 177,
+            "height": 36,
+            "text": "Pip, explain this"
+          },
+          {
             "selector": "form.mt-4:nth-child(3) > fieldset:nth-child(1) > div.mt-3.space-y-2:nth-child(2) > label.flex.cursor-pointer:nth-child(1) > input.mt-0.5:nth-child(1)",
             "tag": "input",
             "width": 13,
@@ -2670,28 +3013,49 @@
             "width": 13,
             "height": 13,
             "text": ""
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(2) > div.mt-3.flex:nth-child(2) > button.pill:nth-child(1)",
+            "tag": "button",
+            "width": 174,
+            "height": 36,
+            "text": "I noticed the cash is…"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(2) > div.mt-3.flex:nth-child(2) > button.pill:nth-child(2)",
+            "tag": "button",
+            "width": 252,
+            "height": 36,
+            "text": "I am still unsure about allocation because…"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(2) > div.mt-3.flex:nth-child(2) > button.pill:nth-child(3)",
+            "tag": "button",
+            "width": 249,
+            "height": 36,
+            "text": "I wonder what would change if…"
           }
         ],
-        "smallTargetCount": 5,
+        "smallTargetCount": 11,
         "firstViewport": [
           {
             "tag": "div",
             "className": "",
             "top": 170,
-            "height": 1152,
+            "height": 1288,
             "heading": "Get to know your mix"
           }
         ],
-        "pageHeight": 1454,
+        "pageHeight": 1622,
         "viewportHeight": 900,
-        "scrollScreens": 1.62
+        "scrollScreens": 1.8
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 41,
-        "incomplete": 1,
-        "inapplicable": 48,
-        "rulesRun": 90
+        "passes": 42,
+        "incomplete": 2,
+        "inapplicable": 47,
+        "rulesRun": 91
       },
       "axe": [],
       "contrast": [],
@@ -2728,6 +3092,27 @@
             "text": "Back to Learn"
           },
           {
+            "selector": "div.mt-6.grid:nth-child(3) > article.card.p-6:nth-child(1) > section.flex.gap-4:nth-child(1) > div:nth-child(2) > button.btn.btn-ghost:nth-child(3)",
+            "tag": "button",
+            "width": 177,
+            "height": 36,
+            "text": "Pip, explain this"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > article.card.p-6:nth-child(1) > section.flex.gap-4:nth-child(2) > div:nth-child(2) > button.btn.btn-ghost:nth-child(3)",
+            "tag": "button",
+            "width": 177,
+            "height": 36,
+            "text": "Pip, explain this"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > article.card.p-6:nth-child(1) > section.flex.gap-4:nth-child(3) > div:nth-child(2) > button.btn.btn-ghost:nth-child(3)",
+            "tag": "button",
+            "width": 177,
+            "height": 36,
+            "text": "Pip, explain this"
+          },
+          {
             "selector": "form.mt-4:nth-child(3) > fieldset:nth-child(1) > div.mt-3.space-y-2:nth-child(2) > label.flex.cursor-pointer:nth-child(1) > input.mt-0.5:nth-child(1)",
             "tag": "input",
             "width": 13,
@@ -2747,28 +3132,49 @@
             "width": 13,
             "height": 13,
             "text": ""
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(2) > div.mt-3.flex:nth-child(2) > button.pill:nth-child(1)",
+            "tag": "button",
+            "width": 174,
+            "height": 36,
+            "text": "I noticed the cash is…"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(2) > div.mt-3.flex:nth-child(2) > button.pill:nth-child(2)",
+            "tag": "button",
+            "width": 320,
+            "height": 36,
+            "text": "I am still unsure about allocation because…"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(2) > div.mt-3.flex:nth-child(2) > button.pill:nth-child(3)",
+            "tag": "button",
+            "width": 249,
+            "height": 36,
+            "text": "I wonder what would change if…"
           }
         ],
-        "smallTargetCount": 5,
+        "smallTargetCount": 11,
         "firstViewport": [
           {
             "tag": "div",
             "className": "",
             "top": 162,
-            "height": 1373,
+            "height": 1585,
             "heading": "Get to know your mix"
           }
         ],
-        "pageHeight": 1668,
+        "pageHeight": 1912,
         "viewportHeight": 900,
-        "scrollScreens": 1.85
+        "scrollScreens": 2.12
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 41,
-        "incomplete": 1,
-        "inapplicable": 48,
-        "rulesRun": 90
+        "passes": 42,
+        "incomplete": 2,
+        "inapplicable": 47,
+        "rulesRun": 91
       },
       "axe": [],
       "contrast": [],
@@ -2805,6 +3211,27 @@
             "text": "Back to Learn"
           },
           {
+            "selector": "div.mt-6.grid:nth-child(3) > article.card.p-6:nth-child(1) > section.flex.gap-4:nth-child(1) > div:nth-child(2) > button.btn.btn-ghost:nth-child(3)",
+            "tag": "button",
+            "width": 177,
+            "height": 36,
+            "text": "Pip, explain this"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > article.card.p-6:nth-child(1) > section.flex.gap-4:nth-child(2) > div:nth-child(2) > button.btn.btn-ghost:nth-child(3)",
+            "tag": "button",
+            "width": 177,
+            "height": 36,
+            "text": "Pip, explain this"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > article.card.p-6:nth-child(1) > section.flex.gap-4:nth-child(3) > div:nth-child(2) > button.btn.btn-ghost:nth-child(3)",
+            "tag": "button",
+            "width": 177,
+            "height": 36,
+            "text": "Pip, explain this"
+          },
+          {
             "selector": "form.mt-4:nth-child(3) > fieldset:nth-child(1) > div.mt-3.space-y-2:nth-child(2) > label.flex.cursor-pointer:nth-child(1) > input.mt-0.5:nth-child(1)",
             "tag": "input",
             "width": 13,
@@ -2824,28 +3251,49 @@
             "width": 13,
             "height": 13,
             "text": ""
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(2) > div.mt-3.flex:nth-child(2) > button.pill:nth-child(1)",
+            "tag": "button",
+            "width": 174,
+            "height": 36,
+            "text": "I noticed the cash is…"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(2) > div.mt-3.flex:nth-child(2) > button.pill:nth-child(2)",
+            "tag": "button",
+            "width": 306,
+            "height": 36,
+            "text": "I am still unsure about allocation because…"
+          },
+          {
+            "selector": "div.mt-6.grid:nth-child(3) > div.space-y-6:nth-child(2) > section.card.p-6:nth-child(2) > div.mt-3.flex:nth-child(2) > button.pill:nth-child(3)",
+            "tag": "button",
+            "width": 249,
+            "height": 36,
+            "text": "I wonder what would change if…"
           }
         ],
-        "smallTargetCount": 5,
+        "smallTargetCount": 11,
         "firstViewport": [
           {
             "tag": "div",
             "className": "",
             "top": 86,
-            "height": 1854,
+            "height": 2110,
             "heading": "Get to know your mix"
           }
         ],
-        "pageHeight": 2130,
+        "pageHeight": 2418,
         "viewportHeight": 844,
-        "scrollScreens": 2.52
+        "scrollScreens": 2.86
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 41,
-        "incomplete": 1,
-        "inapplicable": 48,
-        "rulesRun": 90
+        "passes": 42,
+        "incomplete": 2,
+        "inapplicable": 47,
+        "rulesRun": 91
       },
       "axe": [],
       "contrast": [],
@@ -2880,9 +3328,23 @@
             "width": 173,
             "height": 36,
             "text": "Find a small idea"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 2,
+        "smallTargetCount": 4,
         "firstViewport": [
           {
             "tag": "header",
@@ -2899,15 +3361,15 @@
             "heading": "Your saved reflections"
           }
         ],
-        "pageHeight": 1000,
+        "pageHeight": 1032,
         "viewportHeight": 900,
-        "scrollScreens": 1.11
+        "scrollScreens": 1.15
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 35,
+        "passes": 37,
         "incomplete": 0,
-        "inapplicable": 54,
+        "inapplicable": 52,
         "rulesRun": 89
       },
       "axe": [],
@@ -2943,9 +3405,23 @@
             "width": 173,
             "height": 36,
             "text": "Find a small idea"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 2,
+        "smallTargetCount": 4,
         "firstViewport": [
           {
             "tag": "header",
@@ -2962,15 +3438,15 @@
             "heading": "Your saved reflections"
           }
         ],
-        "pageHeight": 1153,
+        "pageHeight": 1185,
         "viewportHeight": 900,
-        "scrollScreens": 1.28
+        "scrollScreens": 1.32
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 35,
+        "passes": 37,
         "incomplete": 0,
-        "inapplicable": 54,
+        "inapplicable": 52,
         "rulesRun": 89
       },
       "axe": [],
@@ -3006,9 +3482,23 @@
             "width": 173,
             "height": 36,
             "text": "Find a small idea"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 2,
+        "smallTargetCount": 4,
         "firstViewport": [
           {
             "tag": "header",
@@ -3025,16 +3515,16 @@
             "heading": "Your saved reflections"
           }
         ],
-        "pageHeight": 1205,
+        "pageHeight": 1237,
         "viewportHeight": 900,
-        "scrollScreens": 1.34
+        "scrollScreens": 1.37
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 35,
-        "incomplete": 0,
-        "inapplicable": 54,
-        "rulesRun": 89
+        "passes": 37,
+        "incomplete": 1,
+        "inapplicable": 52,
+        "rulesRun": 90
       },
       "axe": [],
       "contrast": [],
@@ -3069,9 +3559,23 @@
             "width": 173,
             "height": 36,
             "text": "Find a small idea"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 2,
+        "smallTargetCount": 4,
         "firstViewport": [
           {
             "tag": "header",
@@ -3088,16 +3592,16 @@
             "heading": "Your saved reflections"
           }
         ],
-        "pageHeight": 1589,
+        "pageHeight": 1621,
         "viewportHeight": 844,
-        "scrollScreens": 1.88
+        "scrollScreens": 1.92
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 36,
-        "incomplete": 0,
-        "inapplicable": 53,
-        "rulesRun": 89
+        "passes": 37,
+        "incomplete": 1,
+        "inapplicable": 52,
+        "rulesRun": 90
       },
       "axe": [],
       "contrast": [],
@@ -3125,9 +3629,23 @@
             "width": 181,
             "height": 36,
             "text": "Your notebook, 0 saved reflections"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 1,
+        "smallTargetCount": 3,
         "firstViewport": [
           {
             "tag": "div",
@@ -3143,9 +3661,9 @@
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 30,
+        "passes": 38,
         "incomplete": 0,
-        "inapplicable": 59,
+        "inapplicable": 51,
         "rulesRun": 89
       },
       "axe": [],
@@ -3174,9 +3692,23 @@
             "width": 181,
             "height": 36,
             "text": "Your notebook, 0 saved reflections"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 1,
+        "smallTargetCount": 3,
         "firstViewport": [
           {
             "tag": "div",
@@ -3192,9 +3724,9 @@
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 30,
+        "passes": 38,
         "incomplete": 0,
-        "inapplicable": 59,
+        "inapplicable": 51,
         "rulesRun": 89
       },
       "axe": [],
@@ -3223,9 +3755,23 @@
             "width": 181,
             "height": 36,
             "text": "Your notebook, 0 saved reflections"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 1,
+        "smallTargetCount": 3,
         "firstViewport": [
           {
             "tag": "div",
@@ -3241,9 +3787,9 @@
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 30,
+        "passes": 38,
         "incomplete": 0,
-        "inapplicable": 59,
+        "inapplicable": 51,
         "rulesRun": 89
       },
       "axe": [],
@@ -3272,9 +3818,23 @@
             "width": 48,
             "height": 36,
             "text": "Your notebook, 0 saved reflections"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(1)",
+            "tag": "button",
+            "width": 103,
+            "height": 36,
+            "text": "Show me"
+          },
+          {
+            "selector": "div.pointer-events-auto.flex:nth-child(1) > div.w-[calc(100vw-2rem)].max-w-sm:nth-child(1) > div.card.p-4:nth-child(1) > div.mt-3.flex:nth-child(2) > button.btn.btn-secondary:nth-child(2)",
+            "tag": "button",
+            "width": 127,
+            "height": 36,
+            "text": "I'll explore"
           }
         ],
-        "smallTargetCount": 1,
+        "smallTargetCount": 3,
         "firstViewport": [
           {
             "tag": "div",
@@ -3290,10 +3850,10 @@
       },
       "axeMeta": {
         "version": "4.11.0",
-        "passes": 31,
-        "incomplete": 0,
-        "inapplicable": 58,
-        "rulesRun": 89
+        "passes": 38,
+        "incomplete": 1,
+        "inapplicable": 51,
+        "rulesRun": 90
       },
       "axe": [],
       "contrast": [],
@@ -3345,7 +3905,7 @@
         "maxLength": 1000,
         "counterText": "1000/1,000 characters"
       },
-      "after-save-toast-1440": "Reflection saved in this browser.",
+      "after-save-toast-1440": "Reflection saved in this browser. | Hi, I'm Pip. This is practice money, so you can't break anything. Want a quick look around?Show meI'll explore",
       "stored-1440": null,
       "persisted-after-reload-1440": "Your saved reflections0 saved",
       "limit-390": {
@@ -3353,7 +3913,7 @@
         "maxLength": 1000,
         "counterText": "1000/1,000 characters"
       },
-      "after-save-toast-390": "Reflection saved in this browser.",
+      "after-save-toast-390": "Reflection saved in this browser. | Hi, I'm Pip. This is practice money, so you can't break anything. Want a quick look around?Show meI'll explore",
       "stored-390": null,
       "persisted-after-reload-390": "Your saved reflections0 saved"
     }
@@ -3391,19 +3951,12 @@
     "files": [
       "asset__up-tesla-xstock__1440.png",
       "asset__up-tesla-xstock__1440__full.png",
-      "asset__up-tesla-xstock__390.png",
-      "asset__down-ethereum__1440.png",
-      "asset__down-ethereum__1440__full.png",
-      "asset__down-ethereum__390.png"
+      "asset__up-tesla-xstock__390.png"
     ],
     "found": {
       "up": {
         "href": "/explore/tesla-xstock",
-        "chip": "Up 0.4%\n▲ 0.4%"
-      },
-      "down": {
-        "href": "/explore/ethereum",
-        "chip": "Down 1.1%\n▼ 1.1%"
+        "chip": "Up 1.0%\n▲ 1.0%"
       }
     }
   },
@@ -3579,7 +4132,7 @@
       },
       {
         "role": "img",
-        "name": "Price chart up 5.5% over this period. 15 observations, from $93,257.11",
+        "name": "Price chart up 7.5% over this period. 15 observations, from $91,576.02",
         "tag": "div",
         "top": 403,
         "width": 735,
@@ -3996,6 +4549,54 @@
         "outline": "solid 3px rgb(28, 176, 246)",
         "outlineVisible": true,
         "selector": "btn btn-secondary btn-sm"
+      },
+      {
+        "role": "button",
+        "name": "Dismiss Pip message",
+        "tag": "button",
+        "top": 694,
+        "width": 44,
+        "height": 44,
+        "inViewport": true,
+        "outline": "solid 3px rgb(28, 176, 246)",
+        "outlineVisible": true,
+        "selector": "-m-2 grid size-11 shrink-0 place-items-center rounded-chip t"
+      },
+      {
+        "role": "button",
+        "name": "Show me",
+        "tag": "button",
+        "top": 750,
+        "width": 103,
+        "height": 36,
+        "inViewport": true,
+        "outline": "solid 3px rgb(28, 176, 246)",
+        "outlineVisible": true,
+        "selector": "btn btn-secondary btn-sm"
+      },
+      {
+        "role": "button",
+        "name": "I'll explore",
+        "tag": "button",
+        "top": 750,
+        "width": 127,
+        "height": 36,
+        "inViewport": true,
+        "outline": "solid 3px rgb(28, 176, 246)",
+        "outlineVisible": true,
+        "selector": "btn btn-secondary btn-sm"
+      },
+      {
+        "role": "button",
+        "name": "Pip, your guide",
+        "tag": "button",
+        "top": 812,
+        "width": 72,
+        "height": 72,
+        "inViewport": true,
+        "outline": "solid 3px rgb(28, 176, 246)",
+        "outlineVisible": true,
+        "selector": "grid size-14 place-items-center rounded-full border-2 border"
       }
     ],
     "clipped": [

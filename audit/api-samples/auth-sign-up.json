@@ -1,0 +1,13 @@
+{
+  "name": "sign-up-throwaway-local-account",
+  "method": "POST",
+  "path": "/api/v1/auth/sign-up",
+  "status": 201,
+  "ms": 233,
+  "body": {
+    "contractVersion": "1",
+    "accountId": "bd1fc9b6-4f7a-4b54-a1ef-ca0a7b292e0f",
+    "activeRoundId": null,
+    "role": "teen"
+  }
+}

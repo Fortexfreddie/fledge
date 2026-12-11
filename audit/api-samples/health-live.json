@@ -1,0 +1,10 @@
+{
+  "name": "health-live",
+  "method": "GET",
+  "path": "/health/live",
+  "status": 200,
+  "ms": 103,
+  "body": {
+    "status": "ok"
+  }
+}

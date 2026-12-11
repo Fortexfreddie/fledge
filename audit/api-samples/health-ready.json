@@ -1,0 +1,14 @@
+{
+  "name": "health-ready",
+  "method": "GET",
+  "path": "/health/ready",
+  "status": 200,
+  "ms": 351,
+  "body": {
+    "status": "ready",
+    "database": "ready",
+    "verifiedIdentity": "postgresql-cookie-sessions",
+    "liveReferenceFills": "disabled",
+    "provider": "not-configured"
+  }
+}

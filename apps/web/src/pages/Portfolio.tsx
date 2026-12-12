@@ -2,6 +2,7 @@ import { formatUsd } from '../lib/model';
 import { practiceAssetTotal, practiceCash, practiceTotal } from '../lib/progress';
 import { Icon } from '../components/Icon';
 import { PracticePortfolio } from '../components/PracticePortfolio';
+import { AuthGate } from '../components/TradeTicket';
 import { ButtonLink, Card, Eyebrow } from '../components/ui';
 
 export function Portfolio() {
@@ -47,6 +48,18 @@ export function Portfolio() {
         </div>
 
         <div className="space-y-6">
+          <Card className="p-7">
+            <h2 className="text-title">Your practice account</h2>
+            <div className="mt-3">
+              <AuthGate>
+                <p className="text-caption font-bold text-ink-soft">
+                  Your server practice portfolio (cash, holdings and average cost) will appear here once practice
+                  trading is switched on for your account.
+                </p>
+              </AuthGate>
+            </div>
+          </Card>
+
           <Card className="p-7">
             <h2 className="text-title">Your mix tells a story.</h2>
             <p className="mt-2 text-caption font-bold text-ink-soft">

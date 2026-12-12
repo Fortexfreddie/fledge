@@ -1,18 +1,127 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { classificationLabel } from '../lib/market';
-import { useMarketCatalog } from '../lib/useMarketData';
+import { classificationLabel, formatMarketUsd, type CatalogInstrument } from '../lib/market';
+import { useMarketCatalog, useMarketData } from '../lib/useMarketData';
 import { Icon } from '../components/Icon';
 import { MarketView } from '../components/MarketView';
 import { ReflectionForm } from '../components/ReflectionForm';
-import { Button, ButtonLink, Card, EmptyOrError, Eyebrow, Skeleton } from '../components/ui';
+import { TradeTicket } from '../components/TradeTicket';
+import { ResurfaceCard } from '../components/LearningFeatures';
+import { ButtonLink, Card, EmptyOrError, Eyebrow, Skeleton } from '../components/ui';
 import { NotFound } from './YourSpace';
+
+/** Server replay preview (public endpoints, Phase 0 observed 200). RAY only:
+ * the API's recorded replay covers one fixed lesson, not arbitrary assets. */
+function ReplayPreviewCard() {
+  const [state, setState] = useState<
+    | { kind: 'loading' }
+    | { kind: 'error' }
+    | { kind: 'ready'; date: string; priceUsd: string; unitsBought: string; allowed: boolean; reason: string; afterAllocation: string }
+  >({ kind: 'loading' });
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const base = import.meta.env?.VITE_API_BASE_URL?.trim().replace(/\/$/, '') ?? '';
+        const lessonRes = await fetch(`${base}/api/v1/replay/lesson`, { signal: AbortSignal.timeout(10000) });
+        if (!lessonRes.ok) throw new Error('lesson');
+        const lesson = (await lessonRes.json()) as { decisionDate?: string; terms?: { openingBuyUsd?: string } };
+        const date = lesson.decisionDate ?? '2026-12-06';
+        const amount = lesson.terms?.openingBuyUsd ?? '20';
+        const previewRes = await fetch(`${base}/api/v1/replay/preview?date=${encodeURIComponent(date)}&amountUsd=${encodeURIComponent(amount)}`, {
+          signal: AbortSignal.timeout(10000)
+        });
+        if (!previewRes.ok) throw new Error('preview');
+        const preview = (await previewRes.json()) as {
+          priceUsd?: string; unitsBought?: string; allowed?: boolean; reason?: string;
+          after?: { allocationPercent?: string };
+        };
+        if (!alive) return;
+        setState({
+          kind: 'ready',
+          date,
+          priceUsd: preview.priceUsd ?? 'Unavailable',
+          unitsBought: preview.unitsBought ?? '—',
+          allowed: preview.allowed === true,
+          reason: typeof preview.reason === 'string' ? preview.reason : '',
+          afterAllocation: preview.after?.allocationPercent ?? '—'
+        });
+      } catch {
+        if (alive) setState({ kind: 'error' });
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  return (
+    <Card className="p-6">
+      <Eyebrow>Replay a past decision</Eyebrow>
+      <h2 className="mt-1 text-title">What if you had practised this buy?</h2>
+      {state.kind === 'loading' && <p className="mt-2 text-caption font-bold text-ink-soft">Loading the recorded replay…</p>}
+      {state.kind === 'error' && (
+        <p className="mt-2 text-caption font-bold text-ink-soft">
+          The recorded replay is unavailable right now. The chart above still shows real recorded prices.
+        </p>
+      )}
+      {state.kind === 'ready' && (
+        <>
+          <p className="mt-2 text-caption font-bold text-ink-soft">
+            On <span className="num">{state.date}</span>, RAY’s completed daily price was{' '}
+            <span className="num">{state.priceUsd.startsWith('$') ? state.priceUsd : formatMarketUsd(state.priceUsd)}</span>.
+            A $20 practice buy would have got about <span className="num">{state.unitsBought} RAY</span>, and RAY would have
+            been about <span className="num">{Number(state.afterAllocation).toFixed(1)}%</span> of the example portfolio.
+          </p>
+          <p className="mt-2 text-caption text-ink-muted">
+            {state.allowed
+              ? 'That buy fits the lesson’s limit.'
+              : `That buy goes past the lesson’s limit${state.reason ? `: ${state.reason}` : ''}.`}
+            {' '}Recorded past prices, not a forecast. Source: GeckoTerminal via the replay service.
+          </p>
+        </>
+      )}
+    </Card>
+  );
+}
+
+function AssetResurface({ instrument }: { instrument: CatalogInstrument }) {
+  const { history } = useMarketData(instrument.id);
+  const points = history.data?.history.points ?? [];
+  return <ResurfaceCard instrumentId={instrument.id} points={points} />;
+}
+
+function TradePanel({ instrument }: { instrument: CatalogInstrument }) {
+  const { price, history } = useMarketData(instrument.id);
+  const priceDecimal =
+    price.data?.snapshot.decimalPrice ?? null;
+  return (
+    <>
+      <TradeTicket instrument={instrument} priceDecimal={priceDecimal} coverageComplete={history.data?.history.coverage.complete} />
+      <div>
+        <ButtonLink to="/learn/price-and-risk" variant="ghost" size="sm">
+          Understand prices and risk
+          <Icon name="arrow" size={14} />
+        </ButtonLink>
+      </div>
+      {instrument.id === 'raydium' && <ReplayPreviewCard />}
+    </>
+  );
+}
 
 export function AssetDetail() {
   const { assetId } = useParams();
   const catalog = useMarketCatalog();
   const [prefill, setPrefill] = useState({ token: 0, text: '' });
   const instrument = catalog.data?.instruments.find(item => item.id === assetId);
+  const assetSentRef = useRef(false);
+  useEffect(() => {
+    if (instrument && !assetSentRef.current) {
+      assetSentRef.current = true;
+      window.dispatchEvent(new CustomEvent('pip:asset-selected', { detail: { asset: instrument.name } }));
+    }
+  }, [instrument]);
   if (catalog.status === 'ready' && !instrument) return <NotFound />;
 
   return (
@@ -52,6 +161,7 @@ export function AssetDetail() {
         <div className="mt-6 grid gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
             <MarketView instrument={instrument} onAskWhy={question => setPrefill(current => ({ token: current.token + 1, text: question }))} />
+            <AssetResurface instrument={instrument} />
 
             <Card className="p-6">
               <div className="flex items-start gap-3">
@@ -79,29 +189,12 @@ export function AssetDetail() {
           </div>
 
           <div className="space-y-6">
-            <Card className="p-6">
-              <Icon name="lock" size={22} className="text-learn-text" />
-              <h2 className="mt-2 text-title">Room to understand first.</h2>
-              <p className="mt-2 text-caption font-bold text-ink-soft">
-                Practice trading is currently unavailable for this asset. You can still explore the data and build your
-                understanding.
-              </p>
-              <Button variant="secondary" className="mt-4 w-full" disabled aria-describedby="trading-availability">
-                Practice trading unavailable
-              </Button>
-              <p id="trading-availability" className="mt-2 text-caption text-ink-muted">
-                Source coverage, units, freshness, and numeric policies require review before trading can begin.
-              </p>
-              <ButtonLink to="/learn/price-and-risk" variant="ghost" size="sm" className="mt-3">
-                Understand prices and risk
-                <Icon name="arrow" size={14} />
-              </ButtonLink>
-            </Card>
+            <TradePanel instrument={instrument} />
 
             <Card className="p-6">
               <Eyebrow>Your notebook</Eyebrow>
               <h2 className="mt-1 text-title">What’s your next question?</h2>
-              <ReflectionForm className="mt-4" prefillToken={prefill.token} prefillText={prefill.text} />
+              <ReflectionForm className="mt-4" instrumentId={instrument.id} prefillToken={prefill.token} prefillText={prefill.text} />
             </Card>
           </div>
         </div>

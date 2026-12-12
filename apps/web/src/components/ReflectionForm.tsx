@@ -7,12 +7,14 @@ export function ReflectionForm({
   prompt = 'What is one thing you noticed or want to understand?',
   prefillToken = 0,
   prefillText = '',
-  className = ''
+  className = '',
+  instrumentId
 }: {
   prompt?: string;
   prefillToken?: number;
   prefillText?: string;
   className?: string;
+  instrumentId?: string;
 }) {
   const fieldId = useId();
   const helpId = `${fieldId}-help`;
@@ -31,9 +33,33 @@ export function ReflectionForm({
     field.current?.focus();
   }, [prefillToken, prefillText]);
 
+  // Sentence-starter chips (lesson page) insert text only; the learner writes the thought.
+  useEffect(() => {
+    const onInsert = (event: Event) => {
+      const starter = String(((event as CustomEvent).detail?.text ?? '') as string);
+      if (!starter) return;
+      setText(current => {
+        const next = `${current}${current && !/\s$/.test(current) ? ' ' : ''}${starter} `;
+        return next.slice(0, 1000);
+      });
+      field.current?.focus();
+    };
+    window.addEventListener('reflection:insert', onInsert);
+    return () => window.removeEventListener('reflection:insert', onInsert);
+  }, []);
+
+  useEffect(() => {
+    const onFocus = () => {
+      field.current?.scrollIntoView({ block: 'center', behavior: 'auto' });
+      field.current?.focus();
+    };
+    window.addEventListener('reflection:focus', onFocus);
+    return () => window.removeEventListener('reflection:focus', onFocus);
+  }, []);
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const issue = addReflection(text);
+    const issue = addReflection(text, instrumentId);
     setError(issue);
     if (issue) {
       field.current?.focus();
@@ -41,6 +67,7 @@ export function ReflectionForm({
     }
     setText('');
     setToast('Reflection saved in this browser.');
+    window.dispatchEvent(new CustomEvent('pip:reflection-saved'));
   }
 
   return (

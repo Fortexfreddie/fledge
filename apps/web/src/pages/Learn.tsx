@@ -1,10 +1,12 @@
-import { useRef, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router';
-import { lessons, type Lesson } from '../lib/content';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { lessons } from '../lib/lessons';
+import type { Lesson } from '../lib/content';
 import { Icon } from '../components/Icon';
 import { useLearning } from '../components/LearningProvider';
 import { LessonPath } from '../components/LessonPath';
 import { Pip } from '../components/Pip';
+import { usePip } from '../components/PipProvider';
 import { ReflectionForm } from '../components/ReflectionForm';
 import { Button, ButtonLink, Card, Chip, Eyebrow, SectionHeading, cx } from '../components/ui';
 import { NotFound } from './YourSpace';
@@ -112,11 +114,79 @@ export function Learn() {
 
 function LessonContent({ lesson }: { lesson: Lesson }) {
   const { completeLesson, state } = useLearning();
+  const pip = usePip();
+  const navigate = useNavigate();
   const [answer, setAnswer] = useState('');
   const [result, setResult] = useState<'idle' | 'missing' | 'incorrect' | 'correct' | 'save-error'>('idle');
+  const [revealed, setRevealed] = useState(false);
+  const [outlinedId, setOutlinedId] = useState<string | null>(null);
   const firstAnswer = useRef<HTMLInputElement>(null);
+  const wrongCountRef = useRef(0);
+  const idleSentRef = useRef(false);
+  const sectionRefs = useRef(new Map<string, HTMLElement>());
   const index = lessons.findIndex(item => item.id === lesson.id);
   const nextLesson = lessons[index + 1];
+
+  useEffect(() => {
+    const minutes = Number.parseInt(lesson.minutes, 10);
+    pip.emit('lesson-open', {
+      mood: 'curious',
+      text: `This one takes about ${Number.isFinite(minutes) ? minutes : 3} minutes.`
+    });
+  }, [lesson.id]);
+
+  // Pupils look toward the section in view (no text, no budget cost).
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      entries => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const rect = entry.boundingClientRect;
+          const dx = ((rect.left + rect.width / 2) / Math.max(1, window.innerWidth) - 0.5) * 2;
+          const dy = ((rect.top + rect.height / 2) / Math.max(1, window.innerHeight) - 0.5) * 2;
+          pip.look(dx * 3, dy * 3);
+        }
+      },
+      { rootMargin: '-35% 0px -35% 0px' }
+    );
+    sectionRefs.current.forEach(el => observer.observe(el));
+    return () => {
+      observer.disconnect();
+      pip.clearLook();
+    };
+  }, [lesson.id]);
+
+  // Idle 45s in a lesson: one gentle nudge.
+  useEffect(() => {
+    let timer = window.setTimeout(fire, 45000);
+    function fire() {
+      if (!idleSentRef.current) {
+        idleSentRef.current = true;
+        pip.emit('lesson-idle', {
+          mood: 'thinking',
+          text: 'Stuck? I can explain this section more simply.'
+        });
+      }
+    }
+    const reset = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(fire, 45000);
+    };
+    window.addEventListener('pointerdown', reset);
+    window.addEventListener('keydown', reset);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pointerdown', reset);
+      window.removeEventListener('keydown', reset);
+    };
+  }, [lesson.id]);
+
+  function outlineSection(sectionId: string) {
+    setOutlinedId(sectionId);
+    const el = sectionRefs.current.get(sectionId);
+    el?.scrollIntoView({ block: 'center', behavior: 'auto' });
+    window.setTimeout(() => setOutlinedId(current => (current === sectionId ? null : current)), 6000);
+  }
 
   function checkAnswer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -127,9 +197,48 @@ function LessonContent({ lesson }: { lesson: Lesson }) {
     }
     if (answer !== lesson.correctAnswer) {
       setResult('incorrect');
+      wrongCountRef.current += 1;
+      const chosen = lesson.answers.find(option => option.id === answer);
+      if (wrongCountRef.current === 1 && chosen?.whyNot) {
+        pip.emit('lesson-wrong-1', { mood: 'thinking', text: chosen.whyNot, force: true });
+      } else if (wrongCountRef.current === 2) {
+        pip.emit('lesson-wrong-2', {
+          mood: 'thinking',
+          text: 'Good try — the idea is in the lesson. Want me to show you where?',
+          force: true,
+          actions: [{ label: 'Show me where', onClick: () => outlineSection(lesson.answerSectionId) }]
+        });
+      } else if (wrongCountRef.current >= 3) {
+        pip.emit('lesson-wrong-3', {
+          mood: 'curious',
+          text: 'Still tricky? I can show you the exact section that teaches this.',
+          force: true,
+          actions: [
+            {
+              label: 'Show me the answer',
+              onClick: () => {
+                outlineSection(lesson.answerSectionId);
+                setRevealed(true);
+              }
+            }
+          ]
+        });
+      }
       return;
     }
-    setResult(completeLesson(lesson.id) ? 'correct' : 'save-error');
+    const saved = completeLesson(lesson.id);
+    setResult(saved ? 'correct' : 'save-error');
+    if (saved) {
+      pip.emit('lesson-correct', {
+        mood: 'happy',
+        text: lesson.recap,
+        force: true,
+        actions: [
+          ...(nextLesson ? [{ label: 'Next lesson', onClick: () => void navigate(`/learn/${nextLesson.id}`) }] : []),
+          { label: lesson.tryIt.label, onClick: () => void navigate(lesson.tryIt.path) }
+        ]
+      });
+    }
   }
 
   return (
@@ -149,13 +258,31 @@ function LessonContent({ lesson }: { lesson: Lesson }) {
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <article className="card p-6 lg:col-span-2">
           {lesson.sections.map((section, sectionIndex) => (
-            <section key={section.title} className="flex gap-4 border-b-2 border-line py-4 first:pt-0 last:border-0 last:pb-0">
+            <section
+              key={section.id}
+              ref={el => {
+                if (el) sectionRefs.current.set(section.id, el);
+                else sectionRefs.current.delete(section.id);
+              }}
+              className={cx(
+                'flex gap-4 border-b-2 border-line py-4 first:pt-0 last:border-0 last:pb-0',
+                outlinedId === section.id && 'pip-tour-outline'
+              )}
+            >
               <span className="num shrink-0 text-caption font-extrabold text-ink-muted" aria-hidden="true">
                 0{sectionIndex + 1}
               </span>
               <div>
                 <h2 className="text-title">{section.title}</h2>
                 <p className="mt-1 text-body text-ink-soft">{section.text}</p>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm mt-1 -ml-2"
+                  onClick={() => pip.emit('lesson-explain', { mood: 'explain', text: section.simpler, force: true })}
+                >
+                  <Icon name="help" size={14} />
+                  Pip, explain this
+                </button>
               </div>
             </section>
           ))}
@@ -198,11 +325,16 @@ function LessonContent({ lesson }: { lesson: Lesson }) {
               <div id="quiz-feedback" className="mt-3 text-caption font-bold text-ink-soft" role="status">
                 {result === 'missing' && 'Choose an answer, then check it.'}
                 {result === 'incorrect' && 'Take another look. You can revisit the explanation above and try again.'}
+                {result === 'incorrect' && revealed && (
+                  <span className="mt-1 block rounded-control border-2 border-learn bg-learn-tint px-3 py-2 text-learn-text">
+                    {lesson.explanation}
+                  </span>
+                )}
                 {result === 'save-error' &&
                   'You have the right answer, but your progress was not saved. Allow browser storage, then try again.'}
                 {result === 'correct' && (
                   <div className="flex items-start gap-3 rounded-control border-2 border-brand bg-brand-tint p-4 text-ink">
-                    <Pip size={56} className="animate-hop shrink-0" />
+                    <Pip size={56} mood="happy" className="shrink-0" />
                     <div>
                       <p className="text-body font-extrabold">That is it. A little more understanding.</p>
                       <p className="mt-1 text-caption font-bold text-ink-soft">{lesson.explanation}</p>
@@ -234,6 +366,18 @@ function LessonContent({ lesson }: { lesson: Lesson }) {
 
           <Card className="p-6">
             <h2 className="text-title">Keep a thought for later.</h2>
+            <div className="mt-3 flex flex-wrap gap-2" aria-label="Sentence starters">
+              {lesson.starters.map(starter => (
+                <button
+                  key={starter}
+                  type="button"
+                  className="pill"
+                  onClick={() => window.dispatchEvent(new CustomEvent('reflection:insert', { detail: { text: starter } }))}
+                >
+                  {starter}
+                </button>
+              ))}
+            </div>
             <ReflectionForm className="mt-4" prompt={lesson.reflection} />
           </Card>
         </div>

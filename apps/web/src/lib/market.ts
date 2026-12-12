@@ -10,8 +10,8 @@ export interface CatalogInstrument {
   network: string | null;
   mint: string | null;
   caveat: string;
-  tradeEnabled: false;
-  validationStatus: 'unvalidated';
+  tradeEnabled: boolean;
+  validationStatus: 'unvalidated' | 'validated' | 'test-only-fixture';
   disabledReasons: string[];
 }
 export interface MarketSnapshot {
@@ -24,7 +24,7 @@ export interface MarketSnapshot {
   providerUpdatedAt: string | null;
   lastTradeAt: string | null;
   retrievedAt: string;
-  validationStatus: 'unvalidated';
+  validationStatus: 'unvalidated' | 'validated' | 'test-only-fixture';
 }
 export interface MarketHistoryPoint {
   at: string;
@@ -42,12 +42,12 @@ export interface MarketHistory {
   unitBasis: string;
   unitBasisVersion: string;
   retrievedAt: string;
-  coverage: { from: string | null; to: string | null; gaps: 'not-filled'; complete: false };
+  coverage: { from: string | null; to: string | null; gaps: 'not-filled'; complete: boolean };
   points: MarketHistoryPoint[];
 }
 export interface CatalogResponse { contractVersion: '1'; instruments: CatalogInstrument[]; attribution: MarketAttribution }
-export interface PriceResponse { snapshot: MarketSnapshot; tradeEnabled: false; disabledReasons: string[]; attribution: MarketAttribution }
-export interface HistoryResponse { history: MarketHistory; tradeEnabled: false; disabledReasons: string[]; attribution: MarketAttribution }
+export interface PriceResponse { snapshot: MarketSnapshot; tradeEnabled: boolean; disabledReasons: string[]; attribution: MarketAttribution }
+export interface HistoryResponse { history: MarketHistory; tradeEnabled: boolean; disabledReasons: string[]; attribution: MarketAttribution }
 
 const classifications: Classification[] = ['tokenized-equity-exposure', 'crypto-market-reference', 'native-solana', 'solana-protocol-token'];
 const decimalPattern = /^(0|[1-9]\d{0,29})(\.\d{1,64})?$/;
@@ -89,8 +89,8 @@ function attribution(value: unknown): MarketAttribution {
   return { label: text(result.label), url: url.href };
 }
 function disabled(value: Record<string, unknown>) {
-  if (value.tradeEnabled !== false) return invalid();
-  return { tradeEnabled: false as const, disabledReasons: reasons(value.disabledReasons), attribution: attribution(value.attribution) };
+  if (typeof value.tradeEnabled !== 'boolean') return invalid();
+  return { tradeEnabled: value.tradeEnabled as boolean, disabledReasons: reasons(value.disabledReasons), attribution: attribution(value.attribution) };
 }
 
 export function parseCatalog(value: unknown): CatalogResponse {
@@ -98,12 +98,12 @@ export function parseCatalog(value: unknown): CatalogResponse {
   if (!Array.isArray(response.instruments) || response.instruments.length > 8) return invalid();
   const instruments = response.instruments.map(raw => {
     const item = record(raw);
-    if (!classifications.includes(item.classification as Classification) || !['coin-reference', 'solana-token'].includes(String(item.sourcePattern)) || item.tradeEnabled !== false || item.validationStatus !== 'unvalidated') return invalid();
+    if (!classifications.includes(item.classification as Classification) || !['coin-reference', 'solana-token'].includes(String(item.sourcePattern)) || typeof item.tradeEnabled !== 'boolean' || !['unvalidated', 'validated', 'test-only-fixture'].includes(String(item.validationStatus))) return invalid();
     return {
       id: text(item.id), name: text(item.name), symbol: text(item.symbol),
       classification: item.classification as Classification, sourcePattern: item.sourcePattern as CatalogInstrument['sourcePattern'],
       unitBasis: text(item.unitBasis), network: nullableText(item.network), mint: nullableText(item.mint), caveat: text(item.caveat),
-      tradeEnabled: false as const, validationStatus: 'unvalidated' as const, disabledReasons: reasons(item.disabledReasons)
+      tradeEnabled: item.tradeEnabled as boolean, validationStatus: item.validationStatus as CatalogInstrument['validationStatus'], disabledReasons: reasons(item.disabledReasons)
     };
   });
   if (new Set(instruments.map(item => item.id)).size !== instruments.length) return invalid();
@@ -113,7 +113,7 @@ export function parseCatalog(value: unknown): CatalogResponse {
 export function parsePrice(value: unknown, instrumentId: string): PriceResponse {
   const response = envelope(value);
   const item = record(response.snapshot);
-  if (item.instrumentId !== instrumentId || item.currency !== 'USD' || item.validationStatus !== 'unvalidated') return invalid();
+  if (item.instrumentId !== instrumentId || item.currency !== 'USD' || !['unvalidated', 'validated', 'test-only-fixture'].includes(String(item.validationStatus))) return invalid();
   return {
     ...disabled(response),
     snapshot: {
@@ -129,7 +129,7 @@ export function parseHistory(value: unknown, instrumentId: string): HistoryRespo
   const response = envelope(value);
   const item = record(response.history);
   const coverage = record(item.coverage);
-  if (item.instrumentId !== instrumentId || item.currency !== 'USD' || !['coin-reference', 'solana-token'].includes(String(item.sourceKind)) || !Array.isArray(item.points) || item.points.length > 1000 || coverage.complete !== false || coverage.gaps !== 'not-filled' || item.priceSourceCompatibility !== 'needs-manual-verification') return invalid();
+  if (item.instrumentId !== instrumentId || item.currency !== 'USD' || !['coin-reference', 'solana-token'].includes(String(item.sourceKind)) || !Array.isArray(item.points) || item.points.length > 1000 || typeof coverage.complete !== 'boolean' || coverage.gaps !== 'not-filled' || item.priceSourceCompatibility !== 'needs-manual-verification') return invalid();
   const points = item.points.map(raw => {
     const point = record(raw);
     const result: MarketHistoryPoint = { at: time(point.at), price: decimal(point.price) };
@@ -149,7 +149,7 @@ export function parseHistory(value: unknown, instrumentId: string): HistoryRespo
     ...disabled(response), history: {
       instrumentId, sourceId: text(item.sourceId), sourceKind: item.sourceKind as MarketHistory['sourceKind'], currency: 'USD',
       unitBasis: text(item.unitBasis), unitBasisVersion: text(item.unitBasisVersion), retrievedAt: time(item.retrievedAt),
-      coverage: { from, to, gaps: 'not-filled', complete: false }, points
+      coverage: { from, to, gaps: 'not-filled', complete: coverage.complete as boolean }, points
     }
   };
 }
@@ -187,9 +187,11 @@ export function formatMarketUsd(value: string | null | undefined) {
   const [whole = '', fraction = ''] = value.split('.');
   return `$${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${fraction.padEnd(2, '0')}`;
 }
+const marketDateFormatter = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'short' });
+
 export function formatMarketDate(value: string | null | undefined) {
   if (!value || !Number.isFinite(Date.parse(value))) return 'Unavailable';
-  return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'short' }).format(new Date(value));
+  return marketDateFormatter.format(new Date(value));
 }
 export function classificationLabel(value: Classification) {
   return { 'tokenized-equity-exposure': 'Tokenized equity exposure', 'crypto-market-reference': 'Crypto market reference', 'native-solana': 'Native SOL', 'solana-protocol-token': 'Solana protocol token' }[value];

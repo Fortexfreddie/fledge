@@ -1,5 +1,32 @@
-import type { Lesson } from '../lib/content';
+import type { LessonSummary } from '../lib/content';
+import { activityDayKeys, currentWeekDayKeys } from '../lib/activityDays';
+import { useLearning } from './LearningProvider';
 import { ButtonLink, Card, Chip, Eyebrow } from './ui';
+
+/** Forgiving Mon–Sun practice dots: filled on days with a reflection or a lesson completion. No resets, no red.
+ *  One rule (Phase B1): a day is the user's local calendar day — see lib/activityDays. */
+function WeeklyDots() {
+  const { state } = useLearning();
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+  const weekKeys = currentWeekDayKeys();
+  const active = activityDayKeys(state);
+  const filled = weekKeys.filter(key => active.has(key)).length;
+  return (
+    <div className="mt-3 flex items-center gap-2">
+      <span className="text-eyebrow text-learn-text">This week</span>
+      <span className="flex gap-1" role="img" aria-label={`Practised on ${filled} of 7 days this week`}>
+        {days.map((day, index) => (
+          <span
+            key={day}
+            title={day}
+            className={`size-3 rounded-full border-2 ${active.has(weekKeys[index]!) ? 'border-brand bg-brand' : 'border-line-strong bg-white'}`}
+          />
+        ))}
+      </span>
+      <span className="sr-only">Monday to Sunday. A filled dot means a reflection or a finished lesson that day.</span>
+    </div>
+  );
+}
 
 export function LessonCard({
   lesson,
@@ -7,7 +34,7 @@ export function LessonCard({
   total,
   className = ''
 }: {
-  lesson: Lesson;
+  lesson: LessonSummary;
   completed: number;
   total: number;
   className?: string;
@@ -36,6 +63,7 @@ export function LessonCard({
           {completed} of {total}
         </span>
       </div>
+      <WeeklyDots />
       <ButtonLink to={`/learn/${lesson.id}`} className="mt-3 w-full">
         Continue
       </ButtonLink>

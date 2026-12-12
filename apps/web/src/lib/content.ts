@@ -76,67 +76,37 @@ export interface Lesson {
   topic: string;
   minutes: string;
   description: string;
-  sections: { title: string; text: string }[];
+  sections: { id: string; title: string; text: string; simpler: string }[];
   question: string;
-  answers: { id: string; text: string }[];
+  answers: { id: string; text: string; whyNot: string }[];
   correctAnswer: string;
   explanation: string;
   reflection: string;
+  answerSectionId: string;
+  recap: string;
+  starters: string[];
+  tryIt: { label: string; path: string };
 }
 
-export const lessons: Lesson[] = [
-  {
-    id: 'practice-money', title: 'Meet your practice money', topic: 'The basics', minutes: '2 min',
-    description: 'Understand the numbers before you explore an asset. A short lesson to find your feet.',
-    sections: [
-      { title: 'Practice money gives you room to learn.', text: 'A practice portfolio uses virtual USD. You can use it to understand how a portfolio works. It cannot be withdrawn, redeemed, or spent.' },
-      { title: 'An example helps you look around.', text: 'The portfolio in this version of Fledge is an example. Its prices and holdings are fictional, and practice trades are unavailable. Your learning answers and reflections can be saved on this device.' },
-      { title: 'A small question is a useful first step.', text: 'Before choosing an asset, ask what it represents, why its price might change, and what you still need to understand. You do not need to make a trade to learn something.' }
-    ],
-    question: 'What can you do with virtual USD?',
-    answers: [
-      { id: 'spend', text: 'Withdraw it as real money.' },
-      { id: 'learn', text: 'Use it to understand a practice portfolio.' },
-      { id: 'guarantee', text: 'Guarantee a future profit.' }
-    ],
-    correctAnswer: 'learn', explanation: 'Virtual USD is for learning. It has no cash value and does not predict future results.',
-    reflection: 'What would you like to understand before your first practice decision?'
-  },
-  {
-    id: 'portfolio-mix', title: 'Get to know your mix', topic: 'Your portfolio', minutes: '3 min',
-    description: 'See how cash and holdings make up a portfolio.',
-    sections: [
-      { title: 'Your portfolio includes cash.', text: 'The example portfolio holds 70 virtual USD in cash and 30 virtual USD in assets. Together, they make up its 100 virtual USD total value.' },
-      { title: 'Allocation means your mix.', text: 'Allocation describes how much of a portfolio is in each asset or in cash. Here, cash is 70%, Tesla xStock exposure is 20%, and SOL is 10%. These are example amounts, not a suggested mix.' },
-      { title: 'A mix does not remove risk.', text: 'Holding different assets can spread some risks. Several assets can still fall together. Keeping cash also has trade-offs. First understand each part of the portfolio and what it represents.' }
-    ],
-    question: 'In the example, which amount belongs in the portfolio total?',
-    answers: [
-      { id: 'holdings', text: 'Only the 30 virtual USD held in assets.' },
-      { id: 'cash', text: 'Only the 70 virtual USD held in cash.' },
-      { id: 'both', text: 'Both cash and holdings: 100 virtual USD.' }
-    ],
-    correctAnswer: 'both', explanation: 'A portfolio total includes the value of both cash and holdings. Allocation shows how that total is divided.',
-    reflection: 'What do you notice about the cash and holdings in the example?'
-  },
-  {
-    id: 'price-and-risk', title: 'Pause before the price', topic: 'Making a decision', minutes: '3 min',
-    description: 'Look beyond a price move and make room for uncertainty.',
-    sections: [
-      { title: 'A price move is one piece of information.', text: 'A rising price does not tell you what will happen next. A falling price does not automatically make something a bargain. The time period, source, and reliability of the data matter.' },
-      { title: 'Missing information is a reason to pause.', text: 'If the latest price is missing or its update time is unknown, you cannot assume it is current. Fledge keeps trading unavailable until the required data and trading policies are ready.' },
-      { title: 'Write down a reason you can revisit.', text: 'Describe what you want to learn, what you understand about an asset, and what could go differently from what you expect. A useful reflection is about your thinking, not whether a price went up.' }
-    ],
-    question: 'An asset has no usable price. What is a useful next step?',
-    answers: [
-      { id: 'zero', text: 'Assume its value is zero.' },
-      { id: 'pause', text: 'Pause and look for reliable information.' },
-      { id: 'rush', text: 'Rush to buy before the price comes back.' }
-    ],
-    correctAnswer: 'pause', explanation: 'Missing data is not a price of zero. Waiting for reliable information is part of making a considered decision.',
-    reflection: 'What information would help you feel ready to evaluate an asset?'
-  }
+/** Lightweight lesson metadata for the initial route (full bodies live in lib/lessons.ts, loaded by the lazy Learn route). */
+export interface LessonSummary {
+  id: string;
+  title: string;
+  topic: string;
+  minutes: string;
+  description: string;
+}
+
+export const lessonSummaries: LessonSummary[] = [
+  { id: 'practice-money', title: 'Meet your practice money', topic: 'The basics', minutes: '2 min', description: 'Understand the numbers before you explore an asset. A short lesson to find your feet.' },
+  { id: 'portfolio-mix', title: 'Get to know your mix', topic: 'Your portfolio', minutes: '3 min', description: 'See how cash and holdings make up a portfolio.' },
+  { id: 'price-and-risk', title: 'Pause before the price', topic: 'Making a decision', minutes: '3 min', description: 'Look beyond a price move and make room for uncertainty.' },
+  { id: 'average-cost', title: 'One price from two buys', topic: 'Your portfolio', minutes: '3 min', description: 'Average cost blends two buys into one fair comparison price. (Drafted by agent — needs human review.)' },
+  { id: 'gains-and-losses', title: 'Gains, losses and what they mean', topic: 'Making a decision', minutes: '3 min', description: 'Unrealised vs realised, in plain words. (Drafted by agent — needs human review.)' }
 ];
+
+export const lessonIds: string[] = lessonSummaries.map(lesson => lesson.id);
+
 
 export const exampleHoldings = [
   { instrumentId: 'tesla-xstock', value: '20.00', allocation: '20', units: '0.07285974' },

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { historyGeometry, selectHistory } from '../src/lib/chart.ts';
+import { formatPriceString, range24h, sparkline } from '../src/lib/marketView.ts';
 import { formatMarketUsd, parseCatalog, parseHistory, parsePrice } from '../src/lib/market.ts';
 
 const attribution = { label: 'Data provided by CoinGecko', url: 'https://www.coingecko.com/en/api' };
@@ -37,7 +38,8 @@ describe('public market response boundary', () => {
     for (const change of [{ instrumentId: 'solana' }, { currency: 'EUR' }, { decimalPrice: '0' }, { decimalPrice: '1e5' }, { retrievedAt: 'invalid' }]) {
       assert.throws(() => parsePrice({ ...envelope, snapshot: { ...snapshot, ...change } }, 'bitcoin'));
     }
-    assert.throws(() => parsePrice({ ...envelope, tradeEnabled: true, snapshot }, 'bitcoin'));
+    assert.equal(parsePrice({ ...envelope, tradeEnabled: true, snapshot: { ...snapshot, validationStatus: 'validated' } }, 'bitcoin').tradeEnabled, true);
+    assert.throws(() => parsePrice({ ...envelope, tradeEnabled: 'yes', snapshot }, 'bitcoin'));
     assert.throws(() => parsePrice({ ...envelope, contractVersion: '2', snapshot }, 'bitcoin'));
     assert.throws(() => parsePrice({ ...envelope, attribution: { ...attribution, url: 'https://example.com/' }, snapshot }, 'bitcoin'));
   });
@@ -53,7 +55,8 @@ describe('public market response boundary', () => {
     assert.throws(() => parseHistory({ ...envelope, history: { ...history, points: [history.points[0], history.points[0]] } }, 'bitcoin'));
     assert.throws(() => parseHistory({ ...envelope, history: { ...history, points: [{ at: retrieved, price: '12' }, ...history.points] } }, 'bitcoin'));
     assert.throws(() => parseHistory({ ...envelope, history: { ...history, coverage: { ...history.coverage, from: retrieved } } }, 'bitcoin'));
-    assert.throws(() => parseHistory({ ...envelope, history: { ...history, coverage: { ...history.coverage, complete: true } } }, 'bitcoin'));
+    assert.equal(parseHistory({ ...envelope, history: { ...history, coverage: { ...history.coverage, complete: true } } }, 'bitcoin').history.coverage.complete, true);
+    assert.throws(() => parseHistory({ ...envelope, history: { ...history, coverage: { ...history.coverage, complete: 'yes' } } }, 'bitcoin'));
   });
 
   it('requires real OHLCV for candles and keeps coin samples as price-only points', () => {
@@ -102,5 +105,16 @@ describe('chart coverage and coordinates', () => {
     assert.ok(geometry.lower < 10 && geometry.upper > 14);
     assert.ok(Number.isFinite(geometry.vertical('12')));
     assert.ok(geometry.horizontal(observed) > 12 && geometry.horizontal(observed) < geometry.width);
+  });
+
+  it('uses candle extremes and keeps exact prices in market rows', () => {
+    assert.deepEqual(range24h([{ at: observed, price: '12.5', open: '12', high: '15', low: '10', volume: '12345.6789' }]), { low: 10, high: 15 });
+    assert.equal(formatPriceString('12345.67890123456789'), '$12,345.67890123456789');
+    assert.equal(formatPriceString(undefined), 'Unavailable');
+  });
+
+  it('preserves missing intervals in compact sparklines', () => {
+    assert.equal(sparkline(points)?.path.match(/M/g)?.length, 2);
+    assert.equal(sparkline([]), null);
   });
 });

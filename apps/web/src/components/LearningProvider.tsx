@@ -1,12 +1,13 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { lessons } from '../lib/content';
+import { lessonIds } from '../lib/content';
 import { learningStorageKey, loadLearning, saveLearning, type LearningState } from '../lib/model';
 
 interface LearningContextValue {
   state: LearningState;
   storageIssue: string;
   completeLesson: (lessonId: string) => boolean;
-  addReflection: (text: string) => string;
+  recordPrediction: () => boolean;
+  addReflection: (text: string, instrumentId?: string) => string;
   deleteReflection: (reflectionId: string) => boolean;
 }
 
@@ -29,19 +30,27 @@ export function LearningProvider({ children }: { children: ReactNode }) {
   }
 
   function completeLesson(lessonId: string): boolean {
-    if (!lessons.some(lesson => lesson.id === lessonId)) return false;
+    if (!lessonIds.includes(lessonId)) return false;
     if (state.completedLessonIds.includes(lessonId)) return true;
-    return persist({ ...state, completedLessonIds: [...state.completedLessonIds, lessonId] });
+    return persist({
+      ...state,
+      completedLessonIds: [...state.completedLessonIds, lessonId],
+      completedAt: { ...state.completedAt, [lessonId]: new Date().toISOString() }
+    });
   }
 
-  function addReflection(text: string): string {
+  function recordPrediction(): boolean {
+    return persist({ ...state, predictionsMade: Math.min(10000, state.predictionsMade + 1) });
+  }
+
+  function addReflection(text: string, instrumentId?: string): string {
     const trimmed = text.trim();
     if (!trimmed) return 'Write a thought before saving your reflection.';
     if (trimmed.length > 1000) return 'Keep your reflection to 1,000 characters or fewer.';
     if (state.reflections.length >= 20) return 'This example holds up to 20 reflections. Delete one from Your space to make room.';
     const next = {
       ...state,
-      reflections: [{ id: crypto.randomUUID(), text: trimmed, createdAt: new Date().toISOString() }, ...state.reflections]
+      reflections: [{ id: crypto.randomUUID(), text: trimmed, createdAt: new Date().toISOString(), ...(instrumentId ? { instrumentId } : {}) }, ...state.reflections]
     };
     return persist(next) ? '' : 'Your reflection was not saved. Your draft is still here. Please try again.';
   }
@@ -50,7 +59,7 @@ export function LearningProvider({ children }: { children: ReactNode }) {
     return persist({ ...state, reflections: state.reflections.filter(reflection => reflection.id !== reflectionId) });
   }
 
-  return <LearningContext value={{ state, storageIssue, completeLesson, addReflection, deleteReflection }}>{children}</LearningContext>;
+  return <LearningContext value={{ state, storageIssue, completeLesson, recordPrediction, addReflection, deleteReflection }}>{children}</LearningContext>;
 }
 
 export function useLearning(): LearningContextValue {

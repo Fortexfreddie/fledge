@@ -1,16 +1,20 @@
-import { useEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router';
 import { Icon, type IconName } from './components/Icon';
 import { LearningProvider, useLearning } from './components/LearningProvider';
+import { PipProvider, usePip } from './components/PipProvider';
 import { LogoGlyph } from './components/Pip';
-import { Chip, cx } from './components/ui';
+import { Chip, Skeleton, cx } from './components/ui';
 import { Home } from './pages/Home';
-import { Explore } from './pages/Explore';
-import { AssetDetail } from './pages/AssetDetail';
-import { Portfolio } from './pages/Portfolio';
-import { Learn, LessonDetail } from './pages/Learn';
-import { YourSpace, NotFound } from './pages/YourSpace';
 import { earnedXp } from './lib/progress';
+
+const Explore = lazy(() => import('./pages/Explore').then(m => ({ default: m.Explore })));
+const AssetDetail = lazy(() => import('./pages/AssetDetail').then(m => ({ default: m.AssetDetail })));
+const Portfolio = lazy(() => import('./pages/Portfolio').then(m => ({ default: m.Portfolio })));
+const Learn = lazy(() => import('./pages/Learn').then(m => ({ default: m.Learn })));
+const LessonDetail = lazy(() => import('./pages/Learn').then(m => ({ default: m.LessonDetail })));
+const YourSpace = lazy(() => import('./pages/YourSpace').then(m => ({ default: m.YourSpace })));
+const NotFound = lazy(() => import('./pages/YourSpace').then(m => ({ default: m.NotFound })));
 
 const navigation: { path: string; label: string; icon: IconName }[] = [
   { path: '/', label: 'Workspace', icon: 'home' },
@@ -38,8 +42,23 @@ function BrandMark() {
 function Layout() {
   const { pathname } = useLocation();
   const previousPath = useRef(pathname);
+  const greetedRef = useRef(false);
   const { state, storageIssue } = useLearning();
+  const pip = usePip();
   const xp = earnedXp(state);
+
+  useEffect(() => {
+    if (greetedRef.current) return;
+    greetedRef.current = true;
+    if (state.reflections.length === 0 && state.completedLessonIds.length === 0) {
+      pip.emit('first-visit');
+    }
+    // Runs once on mount; greeting preference is persisted by PipProvider.
+  }, []);
+
+  useEffect(() => {
+    if (storageIssue) window.dispatchEvent(new CustomEvent('pip:storage-unavailable'));
+  }, [storageIssue]);
 
   useEffect(() => {
     const heading = document.querySelector('main h1');
@@ -71,10 +90,10 @@ function Layout() {
               aria-label={`Your notebook, ${state.reflections.length} saved ${state.reflections.length === 1 ? 'reflection' : 'reflections'}`}
             >
               <Icon name="pencil" size={16} />
-              Your notebook
+              <span className="hidden sm:inline">Your notebook</span>
             </Link>
             <span
-              className="grid size-9 place-items-center rounded-full border-2 border-brand bg-brand-tint text-caption font-extrabold text-brand-text"
+              className="hidden size-9 place-items-center rounded-full border-2 border-brand bg-brand-tint text-caption font-extrabold text-brand-text min-[640px]:grid"
               aria-hidden="true"
             >
               F
@@ -82,14 +101,14 @@ function Layout() {
           </div>
           <nav
             aria-label="Main navigation"
-            className="order-3 flex w-full flex-wrap items-center gap-1 xl:order-2 xl:w-auto xl:flex-nowrap"
+            className="order-3 hidden w-full flex-wrap items-center gap-1 min-[640px]:flex xl:order-2 xl:w-auto xl:flex-nowrap"
           >
             {navigation.map(item => (
               <NavLink
                 key={item.path}
                 to={item.path}
                 end={item.path === '/'}
-                className={({ isActive }) => cx('tab', 'max-sm:flex-1 max-sm:justify-center', isActive && 'tab-active')}
+                className={({ isActive }) => cx('tab', isActive && 'tab-active')}
               >
                 <Icon name={item.icon} size={18} />
                 <span>{item.label}</span>
@@ -99,14 +118,24 @@ function Layout() {
         </div>
       </header>
 
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-page px-4 pb-16 pt-10 sm:px-8 lg:pt-12">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-page px-4 pb-32 pt-4 sm:px-8 sm:pb-24 sm:pt-10 lg:pt-12">
         {storageIssue && (
           <div className="mb-6 flex items-start gap-3 rounded-control border-2 border-learn bg-learn-tint px-4 py-3 text-caption font-bold text-learn-text" role="status">
             <Icon name="info" size={18} className="mt-0.5" />
             <p>{storageIssue}</p>
           </div>
         )}
-        <Outlet />
+        <Suspense
+          fallback={
+            <div className="min-h-[480px]" aria-busy="true">
+              <span className="sr-only">Loading page…</span>
+              <Skeleton className="h-64 w-full" />
+              <Skeleton className="mt-4 h-40 w-full" />
+            </div>
+          }
+        >
+          <Outlet />
+        </Suspense>
       </main>
 
       <footer className="border-t-2 border-line bg-white">
@@ -115,6 +144,31 @@ function Layout() {
           <span>Practice balances use virtual USD. No real money.</span>
         </div>
       </footer>
+
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-line bg-white min-[640px]:hidden"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      >
+        <div className="flex">
+          {navigation.map(item => (
+            <NavLink
+              key={item.path}
+              to={item.path}
+              end={item.path === '/'}
+              className={({ isActive }) =>
+                cx(
+                  'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-caption font-extrabold',
+                  isActive ? 'bg-brand-tint text-brand-text' : 'text-ink-soft'
+                )
+              }
+            >
+              <Icon name={item.icon} size={20} />
+              <span>{item.label}</span>
+            </NavLink>
+          ))}
+        </div>
+      </nav>
     </div>
   );
 }
@@ -122,18 +176,20 @@ function Layout() {
 export function App() {
   return (
     <LearningProvider>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route index element={<Home />} />
-          <Route path="explore" element={<Explore />} />
-          <Route path="explore/:assetId" element={<AssetDetail />} />
-          <Route path="portfolio" element={<Portfolio />} />
-          <Route path="learn" element={<Learn />} />
-          <Route path="learn/:lessonId" element={<LessonDetail />} />
-          <Route path="your-space" element={<YourSpace />} />
-          <Route path="*" element={<NotFound />} />
-        </Route>
-      </Routes>
+      <PipProvider>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<Home />} />
+            <Route path="explore" element={<Explore />} />
+            <Route path="explore/:assetId" element={<AssetDetail />} />
+            <Route path="portfolio" element={<Portfolio />} />
+            <Route path="learn" element={<Learn />} />
+            <Route path="learn/:lessonId" element={<LessonDetail />} />
+            <Route path="your-space" element={<YourSpace />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+      </PipProvider>
     </LearningProvider>
   );
 }

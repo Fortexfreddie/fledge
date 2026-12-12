@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { classificationLabel, type Classification } from '../lib/market';
-import { useMarketCatalog } from '../lib/useMarketData';
+import { classificationLabel, formatMarketUsd, type CatalogInstrument, type Classification } from '../lib/market';
+import { dayChange, pointsInRange, weekChange } from '../lib/marketView';
+import { useMarketCatalog, useMarketData } from '../lib/useMarketData';
 import { Icon } from '../components/Icon';
-import { Button, Card, Coin, EmptyOrError, Eyebrow, Skeleton, cx } from '../components/ui';
+import { Sparkline } from '../components/Sparkline';
+import { MarketSources } from '../components/MarketSources';
+import { Button, Card, Chip, Coin, EmptyOrError, Eyebrow, Skeleton, cx } from '../components/ui';
 
 const groups: Record<Classification, string> = {
   'tokenized-equity-exposure': 'equity',
@@ -18,6 +21,37 @@ const filters = [
   { id: 'crypto', label: 'Crypto references' },
   { id: 'solana', label: 'Solana ecosystem' }
 ] as const;
+
+/** One registry row. Price/history come from the same 60s-cached requests
+ * the Market watch table uses — no extra network calls. */
+function ExploreRow({ instrument }: { instrument: CatalogInstrument }) {
+  const { price, history } = useMarketData(instrument.id);
+  const points = history.data?.history.points ?? [];
+  const priceText = formatMarketUsd(price.data?.snapshot.decimalPrice);
+  return (
+    <div><Link
+      to={`/explore/${instrument.id}`}
+      className="flex flex-wrap items-center gap-3 border-b-2 border-line px-1 py-3 transition-colors hover:bg-surface"
+    >
+      <Coin symbol={instrument.symbol} />
+      <span className="min-w-40 flex-1">
+        <span className="block text-body font-extrabold leading-tight">{instrument.name}</span>
+        <span className="block text-caption font-bold text-ink-soft">{instrument.symbol}</span>
+      </span>
+      <span className="hidden text-caption font-bold text-ink-soft lg:inline">{classificationLabel(instrument.classification)}</span>
+      <span className="num max-w-full break-all text-num-table">
+        {price.status === 'loading' ? <Skeleton className="ml-auto h-4 w-24" /> : priceText}
+      </span>
+      {history.status === 'loading' ? <Skeleton className="h-6 w-14" /> : <Chip change={history.status === 'error' ? null : dayChange(points)} />}
+      {history.status === 'loading' ? <Skeleton className="h-6 w-14" /> : <Chip change={history.status === 'error' ? null : weekChange(points)} />}
+      <Sparkline points={pointsInRange(points, '7D')} />
+      <span className="btn btn-secondary btn-sm" aria-hidden="true">
+        View chart
+        <Icon name="arrow" size={14} />
+      </span>
+    </Link><MarketSources compact snapshot={price.data?.snapshot} history={history.data?.history} /></div>
+  );
+}
 
 export function Explore() {
   const catalog = useMarketCatalog();
@@ -117,21 +151,7 @@ export function Explore() {
             <ul className="mt-4 border-t-2 border-line">
               {filtered.map(instrument => (
                 <li key={instrument.id}>
-                  <Link
-                    to={`/explore/${instrument.id}`}
-                    className="flex flex-wrap items-center gap-3 border-b-2 border-line px-1 py-3 transition-colors hover:bg-surface"
-                  >
-                    <Coin symbol={instrument.symbol} />
-                    <span className="min-w-40 flex-1">
-                      <span className="block text-body font-extrabold leading-tight">{instrument.name}</span>
-                      <span className="block text-caption font-bold text-ink-soft">{instrument.symbol}</span>
-                    </span>
-                    <span className="text-caption font-bold text-ink-soft">{classificationLabel(instrument.classification)}</span>
-                    <span className="btn btn-secondary btn-sm" aria-hidden="true">
-                      View chart
-                      <Icon name="arrow" size={14} />
-                    </span>
-                  </Link>
+                  <ExploreRow instrument={instrument} />
                 </li>
               ))}
             </ul>
@@ -159,7 +179,7 @@ export function Explore() {
           </p>
           {catalog.data && (
             <a
-              className="font-bold text-brand-text underline underline-offset-2"
+              className="inline-flex min-h-9 items-center px-1 font-bold text-brand-text underline underline-offset-2"
               href={catalog.data.attribution.url}
               target="_blank"
               rel="noreferrer"

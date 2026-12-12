@@ -1,4 +1,6 @@
 import type { MarketHistoryPoint } from './market';
+import { formatMarketUsd } from './market.ts';
+import { historyGeometry } from './chart.ts';
 
 export const RANGES = ['1D', '7D', '1M', '3M', '1Y'] as const;
 export type RangeKey = (typeof RANGES)[number];
@@ -147,9 +149,7 @@ export function formatPercent(value: number): string {
 }
 
 export function formatPriceString(value: string | null | undefined): string {
-  if (!value) return 'Unavailable';
-  const parsed = Number(value);
-  return formatAmount(Number.isFinite(parsed) ? parsed : null);
+  return formatMarketUsd(value);
 }
 
 export interface SparkGeometry {
@@ -159,20 +159,9 @@ export interface SparkGeometry {
 }
 
 export function sparkline(points: MarketHistoryPoint[], width = 112, height = 36, padding = 3): SparkGeometry | null {
-  const values = points
-    .map(point => numeric(point.price))
-    .filter((value): value is number => value !== null);
-  if (values.length < 2) return null;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const span = max - min || 1;
-  const step = (width - padding * 2) / (values.length - 1);
-  const path = values
-    .map((value, index) => {
-      const x = padding + index * step;
-      const y = height - padding - ((value - min) / span) * (height - padding * 2);
-      return `${index === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`;
-    })
-    .join(' ');
+  if (points.length < 2) return null;
+  const plot = historyGeometry(points, false, { width, height, left: padding, right: width - padding, top: padding, bottom: height - padding });
+  if (!plot) return null;
+  const path = plot.segments.map(segment => segment.map((point, index) => `${index === 0 ? 'M' : 'L'}${plot.horizontal(point.at).toFixed(1)} ${plot.vertical(point.price).toFixed(1)}`).join(' ')).join(' ');
   return { path, width, height };
 }

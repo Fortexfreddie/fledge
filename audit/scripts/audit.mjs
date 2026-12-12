@@ -505,8 +505,9 @@ async function captureRanges(browser) {
   const files = [];
   const { context, page } = await newPage(browser, 1440);
   await goto(page, '/');
-  for (const label of ['1D', '7D', '1M', '3M', '1Y']) {
+  for (const label of ['Available', '1D', '7D', '30D', '1M', '3M', '1Y']) {
     const pill = page.locator('main .pill', { hasText: label }).first();
+    if ((await pill.count()) === 0) continue;
     await pill.click();
     await sleep(900);
     files.push(await shot(page, 'workspace', `range-${label}`, 1440));

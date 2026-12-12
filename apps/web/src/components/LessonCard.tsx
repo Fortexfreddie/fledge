@@ -1,25 +1,16 @@
 import type { LessonSummary } from '../lib/content';
+import { activityDayKeys, currentWeekDayKeys } from '../lib/activityDays';
 import { useLearning } from './LearningProvider';
 import { ButtonLink, Card, Chip, Eyebrow } from './ui';
 
-/** Forgiving Mon–Sun practice dots: filled on days with a reflection or a lesson completion. No resets, no red. */
+/** Forgiving Mon–Sun practice dots: filled on days with a reflection or a lesson completion. No resets, no red.
+ *  One rule (Phase B1): a day is the user's local calendar day — see lib/activityDays. */
 function WeeklyDots() {
   const { state } = useLearning();
   const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
-  const now = new Date();
-  const monday = new Date(now);
-  monday.setHours(0, 0, 0, 0);
-  monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-  const active = new Set<string>();
-  for (const at of Object.values(state.completedAt)) active.add(at.slice(0, 10));
-  for (const reflection of state.reflections) active.add(reflection.createdAt.slice(0, 10));
-  const filled = days.map((_, index) => {
-    const day = new Date(monday);
-    day.setDate(monday.getDate() + index);
-    const key = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
-    // createdAt values are UTC ISO; compare in UTC date terms for reflections/completions stored as ISO.
-    return active.has(key) || active.has(day.toISOString().slice(0, 10));
-  }).filter(Boolean).length;
+  const weekKeys = currentWeekDayKeys();
+  const active = activityDayKeys(state);
+  const filled = weekKeys.filter(key => active.has(key)).length;
   return (
     <div className="mt-3 flex items-center gap-2">
       <span className="text-eyebrow text-learn-text">This week</span>
@@ -28,22 +19,13 @@ function WeeklyDots() {
           <span
             key={day}
             title={day}
-            className={`size-3 rounded-full border-2 ${filledDay(index, monday, state) ? 'border-brand bg-brand' : 'border-line-strong bg-white'}`}
+            className={`size-3 rounded-full border-2 ${active.has(weekKeys[index]!) ? 'border-brand bg-brand' : 'border-line-strong bg-white'}`}
           />
         ))}
       </span>
       <span className="sr-only">Monday to Sunday. A filled dot means a reflection or a finished lesson that day.</span>
     </div>
   );
-}
-
-function filledDay(index: number, monday: Date, state: { completedAt: Record<string, string>; reflections: { createdAt: string }[] }): boolean {
-  const day = new Date(monday);
-  day.setDate(monday.getDate() + index);
-  const localKey = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
-  const utcKey = day.toISOString().slice(0, 10);
-  const stamps = [...Object.values(state.completedAt), ...state.reflections.map(r => r.createdAt)];
-  return stamps.some(at => at.slice(0, 10) === localKey || at.slice(0, 10) === utcKey);
 }
 
 export function LessonCard({

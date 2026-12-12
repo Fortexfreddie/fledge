@@ -91,7 +91,7 @@ export function Home() {
       <section className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 flex-1 basis-80">
           <Eyebrow>Your workspace</Eyebrow>
-          <h1 className="mt-1 text-4xl leading-10 min-[640px]:text-hero">
+          <h1 className="mt-1 text-4xl leading-10 min-[640px]:text-hero" style={{ textWrap: 'balance' }}>
             Markets, <span className="text-brand-text">with context.</span>
           </h1>
           <p

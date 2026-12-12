@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+export * from './learning';
+
 export const CONTRACT_VERSION = '1' as const;
 // Bounds apply before decimal parsing. No exponent notation, JS numbers, NaN,
 // infinity, signed zero, whitespace, or unbounded numeric payloads.

@@ -36,6 +36,20 @@
       "when": 1796966245094,
       "tag": "0004_account_families",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797091737263,
+      "tag": "0005_daily_learning",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797092830203,
+      "tag": "0006_learning_first_answer",
+      "breakpoints": true
     }
   ]
 }

@@ -1,8 +1,10 @@
 import { sql } from 'drizzle-orm';
 import { bigserial, boolean, check, foreignKey, index, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
-import type { AccountRole, PrivateBuyContent, ReferenceSnapshot, Rules, TradeCommand } from '@fledge/contracts';
+import type { AccountRole, LearningNotebookEntry, PrivateBuyContent, ReferenceSnapshot, Rules, TradeCommand } from '@fledge/contracts';
 import type { TradeCalculation, Valuation } from '@fledge/simulation-core';
 import type { ReplayState } from '../modules/replay/replay-workflow';
+import type { PinnedLearningActivity } from '../modules/learning/content';
+import type { LearningQuestionProgress } from '../modules/learning/workflow';
 
 const time = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
@@ -246,3 +248,82 @@ export const roundCommands = pgTable('round_commands', {
   unique('round_command_idempotency').on(t.actorId, t.operation, t.key),
   foreignKey({ name: 'command_round_owner', columns: [t.roundId, t.actorId], foreignColumns: [rounds.id, rounds.ownerId] })
 ]);
+
+// Course learning is independent from trade-linked learning_content and family
+// visibility. No guardian foreign key grants access to these owner-only rows.
+export const learningProfiles = pgTable('learning_profiles', {
+  accountId: uuid('account_id').primaryKey().references(() => accounts.id),
+  timeZone: text('time_zone').notNull().default('UTC'),
+  timeZoneLocked: boolean('time_zone_locked').notNull().default(false),
+  createdAt: time('created_at').notNull()
+});
+
+export const learningAttempts = pgTable('learning_attempts', {
+  id: uuid('id').primaryKey(), accountId: uuid('account_id').notNull().references(() => learningProfiles.accountId),
+  kind: text('kind').$type<'mission' | 'challenge' | 'review' | 'quick' | 'practice'>().notNull(),
+  activityId: text('activity_id').notNull(), missionId: text('mission_id'), contentVersion: text('content_version').notNull(),
+  activity: jsonb('activity').$type<PinnedLearningActivity>().notNull(),
+  progress: jsonb('progress').$type<LearningQuestionProgress[]>().notNull(),
+  version: integer('version').notNull().default(0),
+  eligibleLocalDate: text('eligible_local_date'), reviewStage: integer('review_stage'),
+  createdAt: time('created_at').notNull(), updatedAt: time('updated_at').notNull(), completedAt: time('completed_at')
+}, (t) => [
+  unique('learning_attempt_owner').on(t.id, t.accountId),
+  uniqueIndex('learning_one_open_activity').on(t.accountId, t.kind, t.activityId).where(sql`${t.completedAt} IS NULL`),
+  index('learning_attempt_resume').on(t.accountId, t.updatedAt),
+  check('learning_attempt_kind', sql`${t.kind} IN ('mission', 'challenge', 'review', 'quick', 'practice')`),
+  check('learning_attempt_version', sql`${t.version} >= 0`),
+  check('learning_review_stage', sql`(${t.kind} = 'review' AND ${t.reviewStage} IS NOT NULL AND ${t.reviewStage} IN (1, 2)) OR (${t.kind} <> 'review' AND ${t.reviewStage} IS NULL)`),
+  check('learning_attempt_dates', sql`${t.updatedAt} >= ${t.createdAt} AND (${t.completedAt} IS NULL OR ${t.completedAt} >= ${t.createdAt})`)
+]);
+
+export const learningEvents = pgTable('learning_events', {
+  id: uuid('id').primaryKey(), sequence: bigserial('sequence', { mode: 'bigint' }).notNull().unique(),
+  accountId: uuid('account_id').notNull().references(() => learningProfiles.accountId),
+  attemptId: uuid('attempt_id').notNull(), questionId: text('question_id').notNull(),
+  type: text('type').$type<'answer' | 'hint'>().notNull(), choiceId: text('choice_id'), correct: boolean('correct'),
+  firstAnswer: boolean('first_answer').notNull(), withoutHint: boolean('without_hint').notNull(), createdAt: time('created_at').notNull()
+}, (t) => [
+  uniqueIndex('learning_first_answer_once').on(t.accountId, t.questionId).where(sql`${t.type} = 'answer' AND ${t.firstAnswer}`),
+  foreignKey({ name: 'learning_event_owned_attempt', columns: [t.attemptId, t.accountId], foreignColumns: [learningAttempts.id, learningAttempts.accountId] }),
+  index('learning_event_account_question').on(t.accountId, t.questionId, t.createdAt),
+  check('learning_event_type', sql`(${t.type} = 'answer' AND ${t.choiceId} IS NOT NULL AND ${t.correct} IS NOT NULL) OR (${t.type} = 'hint' AND ${t.choiceId} IS NULL AND ${t.correct} IS NULL AND NOT ${t.firstAnswer})`)
+]);
+
+export const learningAwards = pgTable('learning_awards', {
+  accountId: uuid('account_id').notNull().references(() => learningProfiles.accountId), questionId: text('question_id').notNull(),
+  attemptId: uuid('attempt_id').notNull(), xp: integer('xp').notNull(), createdAt: time('created_at').notNull()
+}, (t) => [
+  primaryKey({ columns: [t.accountId, t.questionId] }),
+  foreignKey({ name: 'learning_award_owned_attempt', columns: [t.attemptId, t.accountId], foreignColumns: [learningAttempts.id, learningAttempts.accountId] }),
+  check('learning_award_ten', sql`${t.xp} = 10`)
+]);
+
+export const learningDays = pgTable('learning_days', {
+  accountId: uuid('account_id').notNull().references(() => learningProfiles.accountId), localDate: text('local_date').notNull(),
+  timeZone: text('time_zone').notNull(), attemptId: uuid('attempt_id').notNull(), createdAt: time('created_at').notNull()
+}, (t) => [
+  primaryKey({ columns: [t.accountId, t.localDate] }),
+  foreignKey({ name: 'learning_day_owned_attempt', columns: [t.attemptId, t.accountId], foreignColumns: [learningAttempts.id, learningAttempts.accountId] }),
+  check('learning_day_format', sql`${t.localDate} ~ '^\\d{4}-\\d{2}-\\d{2}$'`)
+]);
+
+export const learningReviews = pgTable('learning_reviews', {
+  accountId: uuid('account_id').notNull().references(() => learningProfiles.accountId), missionId: text('mission_id').notNull(),
+  stage: integer('stage').notNull(), dueLocalDate: text('due_local_date'), completedAt: time('completed_at')
+}, (t) => [
+  primaryKey({ columns: [t.accountId, t.missionId] }),
+  check('learning_review_progress', sql`(${t.stage} IN (1,2) AND ${t.dueLocalDate} IS NOT NULL AND ${t.completedAt} IS NULL) OR (${t.stage} = 3 AND ${t.dueLocalDate} IS NULL AND ${t.completedAt} IS NOT NULL)`)
+]);
+
+export const learningNotebook = pgTable('learning_notebook', {
+  accountId: uuid('account_id').notNull().references(() => learningProfiles.accountId), itemId: text('item_id').notNull(),
+  entry: jsonb('entry').$type<LearningNotebookEntry>().notNull(), version: integer('version').notNull(),
+  removedAt: time('removed_at')
+}, (t) => [primaryKey({ columns: [t.accountId, t.itemId] }), check('learning_notebook_version', sql`${t.version} > 0`)]);
+
+export const learningCommands = pgTable('learning_commands', {
+  accountId: uuid('account_id').notNull().references(() => learningProfiles.accountId), operation: text('operation').notNull(),
+  key: text('key').notNull(), digest: text('digest').notNull(), result: jsonb('result').$type<Record<string, unknown>>().notNull(),
+  createdAt: time('created_at').notNull()
+}, (t) => [primaryKey({ columns: [t.accountId, t.operation, t.key] })]);

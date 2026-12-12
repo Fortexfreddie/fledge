@@ -26,16 +26,18 @@ import { FamilyController, ParentDashboardController } from './modules/family/fa
 import { FamilyService } from './modules/family/family.service';
 import { GuidedLessonController } from './modules/family/guided-lesson.controller';
 import { GuidedLessonService } from './modules/family/guided-lesson.service';
+import { LearningController, PublicLearningController } from './modules/learning/learning.controller';
+import { LearningService } from './modules/learning/learning.service';
 
 @Module({
   controllers: [
     HealthController, MarketController, TradingController, AccountController, RoundsController, AuthController, ReplayController,
-    FamilyController, ParentDashboardController, GuidedLessonController
+    FamilyController, ParentDashboardController, GuidedLessonController, LearningController, PublicLearningController
   ],
   providers: [
     AppConfig, Database, IdentityVerifier, OwnerGuard, MarketService, Clock, TradingRuntime, TradingService, AccountsService,
     ActorLimiter, RoundsService, AuthService, AuthLimiter, PasswordHasher, RecoveryMailer, BrowserMutationGuard, ReplayStore,
-    ReplaySourceService, FamilyService, GuidedLessonService
+    ReplaySourceService, FamilyService, GuidedLessonService, LearningService
   ]
 })
 export class AppModule {}

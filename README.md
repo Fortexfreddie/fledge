@@ -1,11 +1,12 @@
 # Fledge
 
-<<<<<<< HEAD
-Fledge helps a teenager and a parent practise one investing decision together. A learner starts with $100 of virtual cash and buys $20 of RAY. When the price rises, can they still buy $5 more without exceeding an agreed 25% limit? The learner can choose a smaller buy, keep the cash, or ask for a one-time exception. The adult can approve or decline. Only the learner can confirm the paper buy.
-the issue is most teens just practice theory or they jump straight into the market, real markets without understanding what they are doing
+Fledge is being built for teens who want to understand crypto before risking money. The proposed first course, *Crypto, from the beginning*, follows Satoshi’s original email, an early transfer of ten bitcoin, and the people who opened markets such as BTC/USDT. Teens can save discoveries, earn points for answering questions, and try what they learn on a Solana market with practice money. The curriculum draft includes twelve story cards, answers, and links to original records and teaching guides. [Daily learning research and plan](docs/DAILY_LEARNING_PLAN.md)
+
+> the issue is most teens just practice theory or they jump straight into the market, real markets without understanding what they are doing
+
+The working backend includes a historical investing exercise. A $100 practice portfolio opens with $80 in cash and $20 in RAY. When the price rises, can the learner still buy $5 more within the example’s 25% limit? They can try a smaller amount, keep the cash, or discuss a one-time exception with a linked parent. Only the learner can confirm the paper buy.
 
 **Built for CoinGecko Long Tail, Consumer Apps, from December 1, 2026 onward.** A teen and parent can now sign in separately and work through a two-day RAY concentration lesson with verified Solana pool data. The parent proposes an allocation limit and shares an invitation. Once the teen accepts, the parent has a dashboard for that learner’s paper portfolio and requests. The teen sees how the price move changes their buying room, then decides whether to spend. Judges can also try both sides without creating accounts. [Family API](docs/FAMILY_API.md) · [RAY lesson](apps/api/src/modules/replay) · [Product research](docs/HACKATHON_RESEARCH.md) · [Consumer Apps listing](https://superteam.fun/earn/listing/long-tail-consumer-apps-with-coingecko-data/)
-=======
 Fledge is a practice-investing and learning app for teenage and young adult beginners. The **React + TypeScript frontend** includes responsive Home, Explore, asset detail, Portfolio, Learn, and Your space screens. It currently runs in an explicit example mode with fictional financial data and device-local learning progress and reflections.
 
 The **NestJS + Fastify backend** includes PostgreSQL/Drizzle persistence, shared simulation/contracts, CoinGecko integration, Supabase bearer verification, and a tested solo round lifecycle. The frontend is not connected to these services yet. Actual Supabase-project sign-in still needs project configuration/validation, and live-reference trading remains disabled. All trading is paper bookkeeping; virtual USD is not USDC or redeemable money.
@@ -42,7 +43,6 @@ Open [docs/design/preview.html](docs/design/preview.html) directly in a browser 
 - Native PostgreSQL **18**; checks were run against the installed **18.1**. Use a supported, patched PostgreSQL version for any future deployment.
 
 Stable versions and peer ranges were checked against registry metadata. Nest 11 is deliberately pinned for the CommonJS workspace; Nest 12 is ESM-only and is not a drop-in upgrade here. Drizzle's advertised 1.0 beta is **not** used. `pnpm-lock.yaml` is included. Jest needs its VM-module flag for a transitive ESM dependency; the test commands already include it (Node prints an experimental VM warning).
->>>>>>> 19c30da (fix: fixed the merge conflicts)
 
 ## Install and start — no Docker
 

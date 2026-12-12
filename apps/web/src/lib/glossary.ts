@@ -79,5 +79,7 @@ export const glossaryByKey = new Map(glossary.map(entry => [entry.key, entry]));
 /** Map the stat-tile labels used in the UI to glossary keys. */
 export const glossaryKeyForLabel: Record<string, string> = {
   '24h range': 'range-24h',
-  '24h volume': 'volume-24h'
+  '24h volume': 'volume-24h',
+  'Observed 24h range': 'range-24h',
+  'Latest daily volume': 'volume-24h'
 };

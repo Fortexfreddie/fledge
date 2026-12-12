@@ -95,7 +95,7 @@ function AssetResurface({ instrument }: { instrument: CatalogInstrument }) {
 function TradePanel({ instrument }: { instrument: CatalogInstrument }) {
   const { price, history } = useMarketData(instrument.id);
   const priceDecimal =
-    price.data?.snapshot.decimalPrice ?? history.data?.history.points.at(-1)?.price ?? null;
+    price.data?.snapshot.decimalPrice ?? null;
   return (
     <>
       <TradeTicket instrument={instrument} priceDecimal={priceDecimal} coverageComplete={history.data?.history.coverage.complete} />

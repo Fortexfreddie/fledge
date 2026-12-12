@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import type { MarketHistoryPoint } from '../lib/market';
+import { formatMarketUsd, type MarketHistoryPoint } from '../lib/market';
+import { historyGeometry } from '../lib/chart';
 import { formatAmount, formatPercent, seriesChange } from '../lib/marketView';
 
 const WIDTH = 800;
@@ -23,62 +24,38 @@ interface Geometry {
   lower: number;
   span: number;
   startIndex: number;
+  horizontal: (at: string) => number;
+  vertical: (price: string | number) => number;
 }
 
 /**
  * Sampled prices split at gaps larger than 1.8x the usual cadence, so empty
  * intervals are never bridged by a line.
  */
-function geometry(points: MarketHistoryPoint[]): Geometry | null {
-  const values = points.map(point => Number(point.price)).filter(value => Number.isFinite(value));
+function geometry(points: MarketHistoryPoint[], candles: boolean): Geometry | null {
+  const plot = historyGeometry(points, candles, { width: WIDTH, height: HEIGHT, left: LEFT, right: RIGHT, top: TOP, bottom: BOTTOM });
   const last = points.at(-1);
-  if (values.length < 2 || !last) return null;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const pad = Math.max((max - min) * 0.12, max * 0.005);
-  const lower = Math.max(0, min - pad);
-  const upper = max + pad;
+  if (!plot || !last) return null;
+  const { lower, upper } = plot;
   const span = upper - lower || 1;
-  const start = Date.parse(points[0]?.at ?? '');
-  const end = Date.parse(last.at);
-  const x = (at: string) => LEFT + (end === start ? 0 : (Date.parse(at) - start) / (end - start)) * (RIGHT - LEFT);
-  const y = (value: number) => TOP + ((upper - value) / span) * (BOTTOM - TOP);
-
-  const deltas = points
-    .slice(1)
-    .map((point, index) => Date.parse(point.at) - Date.parse(points[index]?.at ?? point.at))
-    .sort((a, b) => a - b);
-  const cadence = deltas[Math.floor(deltas.length / 2)] ?? 0;
-
-  const segments: Segment[] = [];
-  let run: { x: number; y: number }[] = [];
-  const flush = () => {
-    if (run.length >= 2) {
-      const first = run[0]!;
-      const tail = run.at(-1)!;
-      const line = run.map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ');
-      const area = `M${first.x.toFixed(1)} ${BOTTOM} ${line.replace(/^M/, 'L')} L${tail.x.toFixed(1)} ${BOTTOM} Z`;
-      segments.push({ line, area });
-    }
-    run = [];
-  };
-  points.forEach((point, index) => {
-    const previous = points[index - 1];
-    if (previous && cadence > 0 && Date.parse(point.at) - Date.parse(previous.at) > cadence * 1.8) flush();
-    run.push({ x: x(point.at), y: y(Number(point.price)) });
+  const segments: Segment[] = plot.segments.map(run => {
+    const first = run[0]!;
+    const tail = run.at(-1)!;
+    const line = run.map((point, index) => `${index === 0 ? 'M' : 'L'}${plot.horizontal(point.at).toFixed(1)} ${plot.vertical(point.price).toFixed(1)}`).join(' ');
+    return { line, area: `M${plot.horizontal(first.at).toFixed(1)} ${BOTTOM} ${line.replace(/^M/, 'L')} L${plot.horizontal(tail.at).toFixed(1)} ${BOTTOM} Z` };
   });
-  flush();
-  if (!segments.length) return null;
 
   return {
     segments,
-    lastX: x(last.at),
-    lastY: y(Number(last.price)),
+    lastX: plot.horizontal(last.at),
+    lastY: plot.vertical(last.price),
     gridY: [0.25, 0.5, 0.75].map(fraction => TOP + fraction * (BOTTOM - TOP)),
     upper,
     lower,
     span,
-    startIndex: 0
+    startIndex: 0,
+    horizontal: plot.horizontal,
+    vertical: plot.vertical
   };
 }
 
@@ -125,11 +102,13 @@ function formatTimeShort(at: string) {
 export function PriceChart({
   points,
   className = '',
-  guide = false
+  guide = false,
+  variant = 'line'
 }: {
   points: MarketHistoryPoint[];
   className?: string;
   guide?: boolean;
+  variant?: 'line' | 'candles';
 }) {
   const [scrub, setScrub] = useState<number | null>(null);
   const [announcement, setAnnouncement] = useState('');
@@ -137,7 +116,8 @@ export function PriceChart({
   const instructionsId = useId();
   const scrubbedRef = useRef(false);
 
-  const draw = points.length >= 2 ? geometry(points) : null;
+  const candles = variant === 'candles' && points.length > 0 && points.every(point => point.open !== undefined && point.high !== undefined && point.low !== undefined);
+  const draw = geometry(points, candles);
 
   // Debounced polite announcement for keyboard/pointer scrubbing.
   useEffect(() => {
@@ -148,7 +128,7 @@ export function PriceChart({
     const point = points[scrub];
     if (!point) return;
     const timer = window.setTimeout(() => {
-      setAnnouncement(`${formatTime(point.at)}: ${formatAmount(Number(point.price))}`);
+      setAnnouncement(`${formatTime(point.at)} UTC: ${formatMarketUsd(point.price)} USD`);
     }, 250);
     return () => window.clearTimeout(timer);
   }, [scrub, points]);
@@ -156,7 +136,7 @@ export function PriceChart({
   if (!draw || !points.length) {
     return (
       <div className={`flex h-60 items-center justify-center rounded-control bg-surface px-6 text-center text-caption font-bold text-ink-soft ${className}`}>
-        Not enough observations in this period. Try a longer range.
+        No observations in this period. Try the available range.
       </div>
     );
   }
@@ -235,7 +215,7 @@ export function PriceChart({
         ref={wrapRef}
         tabIndex={0}
         role="img"
-        aria-label={summarise(points, change)}
+        aria-label={`${candles ? 'Daily candlestick chart in USD. ' : 'Price chart in USD. '}${summarise(points, change)}`}
         aria-describedby={instructionsId}
         className="relative rounded-control"
         style={{ touchAction: 'pan-y' }}
@@ -259,7 +239,7 @@ export function PriceChart({
           aria-hidden="true"
           preserveAspectRatio="none"
         >
-          {draw.segments.map((segment, index) => (
+          {!candles && draw.segments.map((segment, index) => (
             <path key={`area-${index}`} d={segment.area} className={down ? 'fill-loss-tint' : 'fill-brand-tint'} />
           ))}
           {draw.gridY.map((y, index) => (
@@ -275,7 +255,7 @@ export function PriceChart({
               vectorEffect="non-scaling-stroke"
             />
           ))}
-          {draw.segments.map((segment, index) => (
+          {!candles && draw.segments.map((segment, index) => (
             <path
               key={`line-${index}`}
               d={segment.line}
@@ -287,6 +267,15 @@ export function PriceChart({
               vectorEffect="non-scaling-stroke"
             />
           ))}
+          {candles && points.map(point => {
+            const rising = Number(point.price) >= Number(point.open);
+            const candleWidth = Math.min(18, (RIGHT - LEFT) / Math.max(1, points.length) * .6);
+            const candleClass = rising ? 'stroke-gain-line fill-gain-line' : 'stroke-loss-line fill-loss-line';
+            return <g key={point.at} className={`price-candle ${candleClass}`}>
+              <line x1={draw.horizontal(point.at)} x2={draw.horizontal(point.at)} y1={draw.vertical(point.high!)} y2={draw.vertical(point.low!)} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+              <rect x={draw.horizontal(point.at) - candleWidth / 2} y={Math.min(draw.vertical(point.open!), draw.vertical(point.price))} width={candleWidth} height={Math.max(1.5, Math.abs(draw.vertical(point.open!) - draw.vertical(point.price)))} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+            </g>;
+          })}
           <circle cx={draw.lastX} cy={draw.lastY} r={5} className={`${down ? 'fill-loss-line' : 'fill-gain-line'} stroke-white`} strokeWidth={3.5} vectorEffect="non-scaling-stroke" />
         </svg>
 
@@ -326,7 +315,7 @@ export function PriceChart({
               style={{ left: `clamp(104px, ${scrubXPct}%, calc(100% - 104px))`, transform: 'translateX(-50%)' }}
               aria-hidden="true"
             >
-              <span className="num block text-num-table">{formatAmount(Number(scrubPoint.price))}</span>
+              <span className="num block break-all text-num-table">{formatMarketUsd(scrubPoint.price)} USD</span>
               <span className="block text-caption font-bold text-ink-soft">{formatTime(scrubPoint.at)} UTC</span>
               {scrubPctFromStart !== null && (
                 <span className={`block text-caption font-extrabold ${scrubPctFromStart < 0 ? 'text-loss' : 'text-gain'}`}>
@@ -354,10 +343,10 @@ export function PriceChart({
       </p>
       {guide && (
         <ol className="mt-2 space-y-1 rounded-control border-2 border-line bg-surface px-4 py-3 text-caption font-bold text-ink-soft">
-          <li><strong className="text-ink">1 · The line</strong> is the price over time, left to right.</li>
+          <li><strong className="text-ink">1 · {candles ? 'The candles' : 'The line'}</strong> {candles ? 'show daily open, high, low, and close. Wicks mark the range; bodies run from open to close. Green closes at or above open; red closes below open.' : 'shows the price over time, left to right.'}</li>
           <li><strong className="text-ink">2 · The dashed lines</strong> are reference levels — prices to compare against, not predictions.</li>
           <li><strong className="text-ink">3 · The dot</strong> is the latest price in this range.</li>
-          <li>Green means higher than at the start of the range; red means lower. {hasGaps ? 'A break in the line means some prices are missing — the gap is shown, not filled in.' : ''}</li>
+          <li>{!candles && 'Green means higher than at the start of the range; red means lower. '}{hasGaps ? 'A gap means some observations are missing. Empty intervals are not filled.' : 'Only returned observations are shown.'}</li>
         </ol>
       )}
     </div>

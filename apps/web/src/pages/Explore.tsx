@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { classificationLabel, type CatalogInstrument, type Classification } from '../lib/market';
-import { dayChange, formatPriceString, pointsInRange, weekChange } from '../lib/marketView';
+import { classificationLabel, formatMarketUsd, type CatalogInstrument, type Classification } from '../lib/market';
+import { dayChange, pointsInRange, weekChange } from '../lib/marketView';
 import { useMarketCatalog, useMarketData } from '../lib/useMarketData';
 import { Icon } from '../components/Icon';
 import { Sparkline } from '../components/Sparkline';
+import { MarketSources } from '../components/MarketSources';
 import { Button, Card, Chip, Coin, EmptyOrError, Eyebrow, Skeleton, cx } from '../components/ui';
 
 const groups: Record<Classification, string> = {
@@ -26,11 +27,9 @@ const filters = [
 function ExploreRow({ instrument }: { instrument: CatalogInstrument }) {
   const { price, history } = useMarketData(instrument.id);
   const points = history.data?.history.points ?? [];
-  const priceText = price.data
-    ? formatPriceString(price.data.snapshot.decimalPrice)
-    : formatPriceString(points.at(-1)?.price);
+  const priceText = formatMarketUsd(price.data?.snapshot.decimalPrice);
   return (
-    <Link
+    <div><Link
       to={`/explore/${instrument.id}`}
       className="flex flex-wrap items-center gap-3 border-b-2 border-line px-1 py-3 transition-colors hover:bg-surface"
     >
@@ -40,8 +39,8 @@ function ExploreRow({ instrument }: { instrument: CatalogInstrument }) {
         <span className="block text-caption font-bold text-ink-soft">{instrument.symbol}</span>
       </span>
       <span className="hidden text-caption font-bold text-ink-soft lg:inline">{classificationLabel(instrument.classification)}</span>
-      <span className="num text-num-table">
-        {price.status === 'loading' && !priceText ? <Skeleton className="ml-auto h-4 w-24" /> : priceText}
+      <span className="num max-w-full break-all text-num-table">
+        {price.status === 'loading' ? <Skeleton className="ml-auto h-4 w-24" /> : priceText}
       </span>
       {history.status === 'loading' ? <Skeleton className="h-6 w-14" /> : <Chip change={history.status === 'error' ? null : dayChange(points)} />}
       {history.status === 'loading' ? <Skeleton className="h-6 w-14" /> : <Chip change={history.status === 'error' ? null : weekChange(points)} />}
@@ -50,7 +49,7 @@ function ExploreRow({ instrument }: { instrument: CatalogInstrument }) {
         View chart
         <Icon name="arrow" size={14} />
       </span>
-    </Link>
+    </Link><MarketSources compact snapshot={price.data?.snapshot} history={history.data?.history} /></div>
   );
 }
 

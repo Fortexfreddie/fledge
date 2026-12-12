@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { historyGeometry, selectHistory } from '../src/lib/chart.ts';
+import { formatPriceString, range24h, sparkline } from '../src/lib/marketView.ts';
 import { formatMarketUsd, parseCatalog, parseHistory, parsePrice } from '../src/lib/market.ts';
 
 const attribution = { label: 'Data provided by CoinGecko', url: 'https://www.coingecko.com/en/api' };
@@ -104,5 +105,16 @@ describe('chart coverage and coordinates', () => {
     assert.ok(geometry.lower < 10 && geometry.upper > 14);
     assert.ok(Number.isFinite(geometry.vertical('12')));
     assert.ok(geometry.horizontal(observed) > 12 && geometry.horizontal(observed) < geometry.width);
+  });
+
+  it('uses candle extremes and keeps exact prices in market rows', () => {
+    assert.deepEqual(range24h([{ at: observed, price: '12.5', open: '12', high: '15', low: '10', volume: '12345.6789' }]), { low: 10, high: 15 });
+    assert.equal(formatPriceString('12345.67890123456789'), '$12,345.67890123456789');
+    assert.equal(formatPriceString(undefined), 'Unavailable');
+  });
+
+  it('preserves missing intervals in compact sparklines', () => {
+    assert.equal(sparkline(points)?.path.match(/M/g)?.length, 2);
+    assert.equal(sparkline([]), null);
   });
 });

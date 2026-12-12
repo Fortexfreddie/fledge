@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CatalogInstrument, MarketHistoryPoint } from '../lib/market';
 import {
-  RANGES,
   dayLabel,
   formatAmount,
   formatCompactUsd,
@@ -15,6 +14,7 @@ import {
 import { useMarketData } from '../lib/useMarketData';
 import { Icon } from './Icon';
 import { PriceChart } from './PriceChart';
+import { MarketSources } from './MarketSources';
 import { ReplayGuessCard, WhatIfCard } from './LearningFeatures';
 import { Callout, Card, Chip, Coin, EmptyOrError, RangePill, Skeleton, StatTile } from './ui';
 import { formatMarketDate, formatMarketUsd } from '../lib/market';
@@ -27,13 +27,13 @@ function StatTiles({ points }: { points: MarketHistoryPoint[] }) {
     <div className="mt-5 grid gap-3 sm:grid-cols-2">
       {range && (
         <StatTile
-          label="24h range"
+          label="Observed 24h range"
           value={`${formatAmount(range.low)} – ${formatAmount(range.high)}`}
-          hint="Lowest to highest today."
+          hint="Returned prices in the final observed 24 hours, in USD."
         />
       )}
       {volume !== null && (
-        <StatTile label="24h volume" value={formatCompactUsd(volume)} hint="How much traded today." />
+        <StatTile label="Latest daily volume" value={formatCompactUsd(volume)} hint="USD volume for the final returned daily observation." />
       )}
     </div>
   );
@@ -48,7 +48,8 @@ export function MarketView({
   onAskWhy: (question: string) => void;
   className?: string;
 }) {
-  const [range, setRange] = useState<RangeKey>('7D');
+  const [range, setRange] = useState<RangeKey | 'available'>('available');
+  const [chartStyle, setChartStyle] = useState<'line' | 'candles'>(instrument.sourcePattern === 'solana-token' ? 'candles' : 'line');
   const [guideOpen, setGuideOpen] = useState(() => {
     try {
       return window.localStorage.getItem('fledge.chart-guide.v1') === '1';
@@ -59,9 +60,9 @@ export function MarketView({
   const { price, history } = useMarketData(instrument.id);
 
   const allPoints = history.data?.history.points ?? [];
-  const points = pointsInRange(allPoints, range);
+  const points = range === 'available' ? allPoints : pointsInRange(allPoints, range);
   const snapshot = price.data?.snapshot;
-  const priceText = snapshot ? formatMarketUsd(snapshot.decimalPrice) : formatMarketUsd(allPoints.at(-1)?.price);
+  const priceText = formatMarketUsd(snapshot?.decimalPrice);
   const change = seriesChange(points);
   const jump = largestStep(points);
   const jumpIndex = jump ? points.findIndex(point => point.at === jump.at) : -1;
@@ -132,9 +133,9 @@ export function MarketView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-title">Your market view</h2>
         <div className="flex items-center gap-1" role="group" aria-label="Chart period">
-          {RANGES.map(option => (
+          {(['available', '1D', '7D', ...(instrument.sourcePattern === 'solana-token' ? ['1M' as const] : [])] as const).map(option => (
             <RangePill key={option} active={range === option} onClick={() => setRange(option)}>
-              {option}
+              {option === 'available' ? 'Available' : option === '1M' ? '30D' : option}
             </RangePill>
           ))}
         </div>
@@ -147,14 +148,17 @@ export function MarketView({
           <p className="text-caption font-bold text-ink-soft">{instrument.symbol}</p>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-3">
-          {price.status === 'loading' && !priceText ? (
-            <Skeleton className="h-9 w-40" />
+          {price.status === 'loading' ? (
+            <span role="status"><span className="sr-only">Loading reference price</span><Skeleton className="h-9 w-40" /></span>
           ) : (
-            <p className="num text-num-lg">{priceText}</p>
+            <p className="num max-w-full break-all text-num-lg" data-reference-price>{priceText}</p>
           )}
           <Chip change={change} />
         </div>
       </div>
+      <p className="mt-2 text-caption text-ink-soft">Reference price in USD per {instrument.unitBasis === 'raw-token' ? 'raw token unit' : instrument.unitBasis === 'native-SOL' ? 'native SOL' : 'coin'}. {instrument.validationStatus === 'unvalidated' ? 'Source validation pending.' : ''}</p>
+      {price.status === 'error' && <div className="mt-3" role="alert"><p className="text-caption font-bold text-ink-soft">The reference price is unavailable. History is shown separately.</p><button type="button" className="btn btn-secondary btn-sm mt-2" onClick={price.retry}>Retry price</button></div>}
+      {hasCandleColumns && <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Chart type">{(['line', 'candles'] as const).map(option => <RangePill key={option} active={chartStyle === option} onClick={() => setChartStyle(option)}>{option === 'line' ? 'Line' : 'Candles'}</RangePill>)}</div>}
 
       <div className="relative mt-4">
         {jump && (
@@ -163,7 +167,7 @@ export function MarketView({
           </div>
         )}
         {history.status === 'loading' ? (
-          <div className="flex h-64 flex-col justify-between" aria-hidden="true">
+          <div className="flex h-64 flex-col justify-between" role="status"><span className="sr-only">Loading price history</span>
             <Skeleton className="h-3 w-full" />
             <Skeleton className="h-3 w-4/5" />
             <Skeleton className="h-3 w-2/3" />
@@ -178,7 +182,7 @@ export function MarketView({
             />
           </div>
         ) : (
-          <PriceChart points={points} className="mt-2" guide={guideOpen} />
+          <PriceChart key={`${instrument.id}:${range}:${chartStyle}`} points={points} className="mt-2" guide={guideOpen} variant={chartStyle} />
         )}
       </div>
 
@@ -225,7 +229,7 @@ export function MarketView({
                       <>
                         <td className="num py-1 pr-3 text-right">{formatMarketUsd(point.high)}</td>
                         <td className="num py-1 pr-3 text-right">{formatMarketUsd(point.low)}</td>
-                        <td className="num py-1 text-right">{formatCompactUsd(Number(point.volume))}</td>
+                        <td className="num py-1 text-right">{formatMarketUsd(point.volume)}</td>
                       </>
                     )}
                   </tr>
@@ -234,10 +238,11 @@ export function MarketView({
             </table>
           </div>
           <p className="mt-2 text-caption text-ink-muted">
-            Coverage is incomplete. Empty intervals are not filled.
+            {history.data?.history.coverage.complete ? 'The source reports complete coverage.' : 'Coverage is incomplete.'} Empty intervals are not filled. Period controls select returned observations relative to the latest observation.
           </p>
         </details>
       )}
+      <MarketSources snapshot={snapshot} history={history.data?.history} />
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-caption text-ink-muted">
         <span className="inline-flex items-center gap-1">

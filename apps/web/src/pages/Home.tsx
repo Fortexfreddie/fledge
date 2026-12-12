@@ -119,6 +119,8 @@ export function Home() {
                 retry={catalog.retry}
               />
             </Card>
+          ) : catalog.status === 'ready' ? (
+            <Card className="p-6"><h2 className="text-title">No assets are available</h2><p className="mt-2 text-body text-ink-soft">The market service returned an empty catalog. Your notebook and lessons are still available.</p></Card>
           ) : (
             <MarketViewSkeleton />
           )}
@@ -134,6 +136,7 @@ export function Home() {
       {catalog.status === 'ready' && (
         <MarketWatch
           instruments={instruments}
+          attribution={catalog.data!.attribution}
           selectedId={selected?.id ?? ''}
           onSelect={id => {
             setSelectedId(id);

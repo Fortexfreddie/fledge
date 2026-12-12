@@ -1,0 +1,139 @@
+import { useEffect, useRef } from 'react';
+import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router';
+import { Icon, type IconName } from './components/Icon';
+import { LearningProvider, useLearning } from './components/LearningProvider';
+import { LogoGlyph } from './components/Pip';
+import { Chip, cx } from './components/ui';
+import { Home } from './pages/Home';
+import { Explore } from './pages/Explore';
+import { AssetDetail } from './pages/AssetDetail';
+import { Portfolio } from './pages/Portfolio';
+import { Learn, LessonDetail } from './pages/Learn';
+import { YourSpace, NotFound } from './pages/YourSpace';
+import { earnedXp } from './lib/progress';
+
+const navigation: { path: string; label: string; icon: IconName }[] = [
+  { path: '/', label: 'Workspace', icon: 'home' },
+  { path: '/explore', label: 'Markets', icon: 'markets' },
+  { path: '/portfolio', label: 'Portfolio', icon: 'portfolio' },
+  { path: '/learn', label: 'Learn', icon: 'learn' }
+];
+
+function BrandMark() {
+  return (
+    <Link to="/" className="flex items-center gap-3" aria-label="Fledge home">
+      <span className="inline-flex size-11 items-center justify-center rounded-control bg-brand shadow-lip-brand">
+        <LogoGlyph className="size-6" />
+      </span>
+      <span className="text-heading font-black">
+        fledge
+        <span className="text-brand" aria-hidden="true">
+          .
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+function Layout() {
+  const { pathname } = useLocation();
+  const previousPath = useRef(pathname);
+  const { state, storageIssue } = useLearning();
+  const xp = earnedXp(state);
+
+  useEffect(() => {
+    const heading = document.querySelector('main h1');
+    document.title = `${heading?.textContent ?? 'Your workspace'} | Fledge`;
+    if (previousPath.current !== pathname) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      if (heading instanceof HTMLElement) heading.focus({ preventScroll: true });
+    }
+    previousPath.current = pathname;
+  }, [pathname]);
+
+  return (
+    <div className="min-h-screen bg-surface text-ink">
+      <a className="skip-link" href="#main-content" onClick={() => document.getElementById('main-content')?.focus()}>
+        Skip to content
+      </a>
+
+      <header className="border-b-2 border-line bg-white">
+        <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 sm:px-8">
+          <BrandMark />
+          <div className="order-2 ml-auto flex items-center gap-2 xl:order-3">
+            <Chip tone="reward">
+              <Icon name="bolt" size={16} className="text-reward-text" />
+              <span className="num">{xp} XP</span>
+            </Chip>
+            <Link
+              to="/your-space"
+              className="btn btn-secondary btn-sm"
+              aria-label={`Your notebook, ${state.reflections.length} saved ${state.reflections.length === 1 ? 'reflection' : 'reflections'}`}
+            >
+              <Icon name="pencil" size={16} />
+              Your notebook
+            </Link>
+            <span
+              className="grid size-9 place-items-center rounded-full border-2 border-brand bg-brand-tint text-caption font-extrabold text-brand-text"
+              aria-hidden="true"
+            >
+              F
+            </span>
+          </div>
+          <nav
+            aria-label="Main navigation"
+            className="order-3 flex w-full flex-wrap items-center gap-1 xl:order-2 xl:w-auto xl:flex-nowrap"
+          >
+            {navigation.map(item => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                end={item.path === '/'}
+                className={({ isActive }) => cx('tab', 'max-sm:flex-1 max-sm:justify-center', isActive && 'tab-active')}
+              >
+                <Icon name={item.icon} size={18} />
+                <span>{item.label}</span>
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+      </header>
+
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-page px-4 pb-16 pt-10 sm:px-8 lg:pt-12">
+        {storageIssue && (
+          <div className="mb-6 flex items-start gap-3 rounded-control border-2 border-learn bg-learn-tint px-4 py-3 text-caption font-bold text-learn-text" role="status">
+            <Icon name="info" size={18} className="mt-0.5" />
+            <p>{storageIssue}</p>
+          </div>
+        )}
+        <Outlet />
+      </main>
+
+      <footer className="border-t-2 border-line bg-white">
+        <div className="mx-auto flex max-w-page flex-wrap items-center justify-between gap-2 px-4 py-6 text-caption font-bold text-ink-soft sm:px-8">
+          <span>Fledge is a space to learn, not financial advice.</span>
+          <span>Practice balances use virtual USD. No real money.</span>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    <LearningProvider>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<Home />} />
+          <Route path="explore" element={<Explore />} />
+          <Route path="explore/:assetId" element={<AssetDetail />} />
+          <Route path="portfolio" element={<Portfolio />} />
+          <Route path="learn" element={<Learn />} />
+          <Route path="learn/:lessonId" element={<LessonDetail />} />
+          <Route path="your-space" element={<YourSpace />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Routes>
+    </LearningProvider>
+  );
+}

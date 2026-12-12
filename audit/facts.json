@@ -1,0 +1,477 @@
+{
+  "generatedAt": "2026-12-10T15:04:00.217Z",
+  "commit": "2cd9ed72084d3a9a994d38cfcb8f247bf79d3a24",
+  "node": "v24.21.0",
+  "browser": {
+    "channel": "msedge",
+    "version": "158.0.4370.33"
+  },
+  "baseUrl": "http://127.0.0.1:4173",
+  "apiUrl": "http://127.0.0.1:3000",
+  "stack": {
+    "workspace": {
+      "name": "fledge",
+      "packageManager": "pnpm@12.28.0",
+      "engines": {
+        "node": ">=24.21.0 <25",
+        "pnpm": "12.28.0"
+      }
+    },
+    "web": {
+      "name": "@fledge/web",
+      "scripts": {
+        "dev": "vite --host 127.0.0.1",
+        "build": "tsc --noEmit && vite build",
+        "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
+        "test": "node --experimental-strip-types --test test/model.test.ts test/market.test.ts",
+        "preview": "vite preview --host 127.0.0.1"
+      },
+      "dependencies": {
+        "@fontsource-variable/geist": "5.3.1",
+        "@fontsource-variable/geist-mono": "5.3.1",
+        "@fontsource/inter": "5.3.1",
+        "@fontsource/nunito": "5.3.1",
+        "@phosphor-icons/react": "2.1.10",
+        "framer-motion": "15.0.1",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+        "react-router": "8.5.3"
+      },
+      "devDependencies": {
+        "@tailwindcss/vite": "4.3.5",
+        "@types/react": "19.3.3",
+        "@types/react-dom": "19.3.0",
+        "@vitejs/plugin-react": "6.3.1",
+        "tailwindcss": "4.3.5",
+        "vite": "8.4.1"
+      }
+    },
+    "api": {
+      "name": "@fledge/api",
+      "scripts": {
+        "dev": "ts-node src/main.ts",
+        "start": "node dist/main.js",
+        "db:generate": "drizzle-kit generate",
+        "db:migrate": "ts-node --project tsconfig.tools.json scripts/migrate.ts",
+        "market:probe": "ts-node --project tsconfig.tools.json scripts/market-probe.ts"
+      },
+      "dependencies": {
+        "@fastify/cookie": "11.1.5",
+        "@fastify/cors": "11.4.3",
+        "@fastify/helmet": "13.2.1",
+        "@fastify/rate-limit": "11.3.0",
+        "@fledge/contracts": "workspace:*",
+        "@fledge/simulation-core": "workspace:*",
+        "@nestjs/common": "11.2.12",
+        "@nestjs/core": "11.2.12",
+        "@nestjs/platform-fastify": "11.2.12",
+        "@nestjs/swagger": "11.4.8",
+        "@node-rs/argon2": "2.2.2",
+        "decimal.js": "10.6.0",
+        "dotenv": "18.0.10",
+        "drizzle-orm": "0.45.4",
+        "fastify": "5.12.8",
+        "lossless-json": "4.3.4",
+        "nodemailer": "10.6.4",
+        "pg": "8.23.1",
+        "reflect-metadata": "0.2.2",
+        "rxjs": "7.8.2",
+        "zod": "4.6.7"
+      }
+    },
+    "rootScripts": {
+      "build": "tsc -b && pnpm --filter @fledge/web build",
+      "build:web": "pnpm --filter @fledge/web build",
+      "typecheck": "tsc -b && tsc -p tsconfig.test.json --noEmit && pnpm --filter @fledge/web typecheck",
+      "lint": "eslint .",
+      "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.config.cjs --runInBand && pnpm --filter @fledge/web test",
+      "test:integration": "node scripts/run-integration.cjs",
+      "dev": "pnpm build && pnpm --filter @fledge/api dev",
+      "dev:web": "pnpm --filter @fledge/web dev",
+      "preview:web": "pnpm --filter @fledge/web preview",
+      "start": "pnpm --filter @fledge/api start",
+      "db:generate": "pnpm --filter @fledge/api db:generate",
+      "db:migrate": "pnpm --filter @fledge/api db:migrate",
+      "market:probe": "pnpm --filter @fledge/api market:probe",
+      "db:start": "node scripts/local-postgres.cjs start",
+      "db:stop": "node scripts/local-postgres.cjs stop"
+    },
+    "rootDependencies": {
+      "dotenv": "18.0.10"
+    },
+    "rootDevDependencies": {
+      "@eslint/js": "10.0.1",
+      "@nestjs/testing": "11.2.12",
+      "@types/jest": "30.0.0",
+      "@types/node": "24.19.4",
+      "axe-core": "4.11.0",
+      "chrome-launcher": "1.2.1",
+      "eslint": "10.16.0",
+      "jest": "30.5.2",
+      "lighthouse": "13.0.1",
+      "playwright": "1.56.1",
+      "ts-jest": "29.4.15",
+      "ts-node": "10.9.2",
+      "typescript": "6.0.3",
+      "typescript-eslint": "8.74.0"
+    }
+  },
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/api/v1/instruments",
+      "purpose": "Asset catalog",
+      "latency": {
+        "endpoint": "/api/v1/instruments",
+        "runs": [
+          {
+            "status": 200,
+            "ms": 74.5
+          },
+          {
+            "status": 200,
+            "ms": 7.3
+          },
+          {
+            "status": 200,
+            "ms": 3.5
+          },
+          {
+            "status": 200,
+            "ms": 3.5
+          },
+          {
+            "status": 200,
+            "ms": 2.4
+          }
+        ],
+        "medianMs": 3.5
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/instruments/:id/price",
+      "purpose": "Current price",
+      "latency": {
+        "endpoint": "/api/v1/instruments/bitcoin/price",
+        "runs": [
+          {
+            "status": 200,
+            "ms": 2.4
+          },
+          {
+            "status": 200,
+            "ms": 5.4
+          },
+          {
+            "status": 200,
+            "ms": 3
+          },
+          {
+            "status": 200,
+            "ms": 3.8
+          },
+          {
+            "status": 200,
+            "ms": 3.9
+          }
+        ],
+        "medianMs": 3.8
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/instruments/:id/history",
+      "purpose": "Price history",
+      "latency": {
+        "endpoint": "/api/v1/instruments/bitcoin/history",
+        "runs": [
+          {
+            "status": 200,
+            "ms": 5.9
+          },
+          {
+            "status": 200,
+            "ms": 3.9
+          },
+          {
+            "status": 200,
+            "ms": 4.1
+          },
+          {
+            "status": 200,
+            "ms": 4.4
+          },
+          {
+            "status": 200,
+            "ms": 3.8
+          }
+        ],
+        "medianMs": 4.1
+      }
+    }
+  ],
+  "catalogSourceIds": [
+    "tesla-xstock",
+    "nvidia-xstock",
+    "apple-xstock",
+    "bitcoin",
+    "ethereum",
+    "solana",
+    "jupiter-exchange-solana",
+    "raydium"
+  ],
+  "trend": [
+    {
+      "id": "tesla-xstock",
+      "symbol": "TSLAX",
+      "points": 360,
+      "weekChangePercent": 0.47
+    },
+    {
+      "id": "nvidia-xstock",
+      "symbol": "NVDAX",
+      "points": 360,
+      "weekChangePercent": 0.65
+    },
+    {
+      "id": "apple-xstock",
+      "symbol": "AAPLX",
+      "points": 360,
+      "weekChangePercent": -1.9
+    },
+    {
+      "id": "bitcoin",
+      "symbol": "BTC",
+      "points": 360,
+      "weekChangePercent": 5.53
+    },
+    {
+      "id": "ethereum",
+      "symbol": "ETH",
+      "points": 360,
+      "weekChangePercent": 0.64
+    },
+    {
+      "id": "solana",
+      "symbol": "SOL",
+      "points": 360,
+      "weekChangePercent": 5.16
+    },
+    {
+      "id": "jupiter-exchange-solana",
+      "symbol": "JUP",
+      "points": 360,
+      "weekChangePercent": 1.31
+    },
+    {
+      "id": "raydium",
+      "symbol": "RAY",
+      "points": 360,
+      "weekChangePercent": -0.53
+    }
+  ],
+  "lighthouse": {
+    "desktop": {
+      "performance": 100,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 91,
+      "lcpMs": 628,
+      "cls": 0.002,
+      "tbtMs": 16,
+      "totalJsBytes": 112986,
+      "totalBytes": 516893
+    },
+    "mobile": {
+      "performance": 79,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 91,
+      "lcpMs": 1707,
+      "cls": 0,
+      "tbtMs": 872,
+      "totalJsBytes": 112986,
+      "totalBytes": 516901
+    }
+  },
+  "screenshots": [
+    "a11y__focus-skip-link__1440.png",
+    "asset__down-AAPLX__1440.png",
+    "asset__down-AAPLX__1440__full.png",
+    "asset__down-AAPLX__390.png",
+    "asset__error__1024.png",
+    "asset__error__1440.png",
+    "asset__error__390.png",
+    "asset__error__768.png",
+    "asset__loaded__1024.png",
+    "asset__loaded__1024__full.png",
+    "asset__loaded__1440.png",
+    "asset__loaded__1440__full.png",
+    "asset__loaded__390.png",
+    "asset__loaded__390__full.png",
+    "asset__loaded__768.png",
+    "asset__loaded__768__full.png",
+    "asset__loading__1024.png",
+    "asset__loading__1440.png",
+    "asset__loading__390.png",
+    "asset__loading__768.png",
+    "asset__up-BTC__1440.png",
+    "asset__up-BTC__1440__full.png",
+    "asset__up-BTC__390.png",
+    "explore__error__1024.png",
+    "explore__error__1440.png",
+    "explore__error__390.png",
+    "explore__error__768.png",
+    "explore__filter-equity__1440.png",
+    "explore__filter-equity__390.png",
+    "explore__loaded__1024.png",
+    "explore__loaded__1024__full.png",
+    "explore__loaded__1440.png",
+    "explore__loaded__1440__full.png",
+    "explore__loaded__390.png",
+    "explore__loaded__390__full.png",
+    "explore__loaded__768.png",
+    "explore__loaded__768__full.png",
+    "explore__loading__1024.png",
+    "explore__loading__1440.png",
+    "explore__loading__390.png",
+    "explore__loading__768.png",
+    "explore__search-no-match__1440.png",
+    "learn__error__1024.png",
+    "learn__error__1440.png",
+    "learn__error__390.png",
+    "learn__error__768.png",
+    "learn__loaded__1024.png",
+    "learn__loaded__1024__full.png",
+    "learn__loaded__1440.png",
+    "learn__loaded__1440__full.png",
+    "learn__loaded__390.png",
+    "learn__loaded__390__full.png",
+    "learn__loaded__768.png",
+    "learn__loaded__768__full.png",
+    "learn__loading__1024.png",
+    "learn__loading__1440.png",
+    "learn__loading__390.png",
+    "learn__loading__768.png",
+    "lesson__error__1024.png",
+    "lesson__error__1440.png",
+    "lesson__error__390.png",
+    "lesson__error__768.png",
+    "lesson__loaded__1024.png",
+    "lesson__loaded__1024__full.png",
+    "lesson__loaded__1440.png",
+    "lesson__loaded__1440__full.png",
+    "lesson__loaded__390.png",
+    "lesson__loaded__390__full.png",
+    "lesson__loaded__768.png",
+    "lesson__loaded__768__full.png",
+    "lesson__loading__1024.png",
+    "lesson__loading__1440.png",
+    "lesson__loading__390.png",
+    "lesson__loading__768.png",
+    "lesson__quiz-answered__1440.png",
+    "lesson__quiz-correct__1440.png",
+    "lesson__quiz-correct__1440__full.png",
+    "lesson__quiz-idle__1440.png",
+    "lesson__quiz-incorrect__1440.png",
+    "nav__to-learn__1440.png",
+    "nav__to-markets__1440.png",
+    "nav__to-notebook__1440.png",
+    "nav__to-portfolio__1440.png",
+    "notebook__after-reload__1440.png",
+    "notebook__after-reload__390.png",
+    "notebook__after-saving__1440.png",
+    "notebook__after-saving__390.png",
+    "notebook__empty-state__1440.png",
+    "notebook__empty-state__390.png",
+    "notebook__empty__1024.png",
+    "notebook__empty__1440.png",
+    "notebook__empty__390.png",
+    "notebook__empty__768.png",
+    "notebook__error__1024.png",
+    "notebook__error__1440.png",
+    "notebook__error__390.png",
+    "notebook__error__768.png",
+    "notebook__loaded__1024.png",
+    "notebook__loaded__1024__full.png",
+    "notebook__loaded__1440.png",
+    "notebook__loaded__1440__full.png",
+    "notebook__loaded__390.png",
+    "notebook__loaded__390__full.png",
+    "notebook__loaded__768.png",
+    "notebook__loaded__768__full.png",
+    "notebook__loading__1024.png",
+    "notebook__loading__1440.png",
+    "notebook__loading__390.png",
+    "notebook__loading__768.png",
+    "notfound__error__1024.png",
+    "notfound__error__1440.png",
+    "notfound__error__390.png",
+    "notfound__error__768.png",
+    "notfound__loaded__1024.png",
+    "notfound__loaded__1024__full.png",
+    "notfound__loaded__1440.png",
+    "notfound__loaded__1440__full.png",
+    "notfound__loaded__390.png",
+    "notfound__loaded__390__full.png",
+    "notfound__loaded__768.png",
+    "notfound__loaded__768__full.png",
+    "notfound__loading__1024.png",
+    "notfound__loading__1440.png",
+    "notfound__loading__390.png",
+    "notfound__loading__768.png",
+    "portfolio__error__1024.png",
+    "portfolio__error__1440.png",
+    "portfolio__error__390.png",
+    "portfolio__error__768.png",
+    "portfolio__loaded__1024.png",
+    "portfolio__loaded__1024__full.png",
+    "portfolio__loaded__1440.png",
+    "portfolio__loaded__1440__full.png",
+    "portfolio__loaded__390.png",
+    "portfolio__loaded__390__full.png",
+    "portfolio__loaded__768.png",
+    "portfolio__loaded__768__full.png",
+    "portfolio__loading__1024.png",
+    "portfolio__loading__1440.png",
+    "portfolio__loading__390.png",
+    "portfolio__loading__768.png",
+    "workspace__error-chart__1440.png",
+    "workspace__error__1024.png",
+    "workspace__error__1440.png",
+    "workspace__error__390.png",
+    "workspace__error__768.png",
+    "workspace__form-field-focus__1440.png",
+    "workspace__loaded__1024.png",
+    "workspace__loaded__1024__full.png",
+    "workspace__loaded__1440.png",
+    "workspace__loaded__1440__full.png",
+    "workspace__loaded__390.png",
+    "workspace__loaded__390__full.png",
+    "workspace__loaded__768.png",
+    "workspace__loaded__768__full.png",
+    "workspace__loading__1024.png",
+    "workspace__loading__1440.png",
+    "workspace__loading__390.png",
+    "workspace__loading__768.png",
+    "workspace__nav-tab-focus__1440.png",
+    "workspace__price-table-open__1440.png",
+    "workspace__primary-button-focus__1440.png",
+    "workspace__primary-button-hover__1440.png",
+    "workspace__primary-button-pressed__1440.png",
+    "workspace__range-1D__1440.png",
+    "workspace__range-1M__1440.png",
+    "workspace__range-1Y__1440.png",
+    "workspace__range-3M__1440.png",
+    "workspace__range-7D__1440.png",
+    "workspace__range-pill-focus__1440.png",
+    "workspace__reflection-limit__1440.png",
+    "workspace__reflection-limit__390.png",
+    "workspace__reflection-saved__1440.png",
+    "workspace__reflection-saved__390.png",
+    "workspace__reflection-typing__1440.png",
+    "workspace__reflection-typing__390.png",
+    "workspace__table-row-hover__1440.png"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "contractVersion": "1",
+  "history": {
+    "instrumentId": "bitcoin",
+    "sourceId": "fixture",
+    "sourceKind": "coin-reference",
+    "currency": "USD",
+    "unitBasis": "coin",
+    "unitBasisVersion": "1",
+    "priceSourceCompatibility": "needs-manual-verification",
+    "retrievedAt": "2026-12-10T11:54:02.016Z",
+    "coverage": {
+      "from": "2026-06-13T22:54:02.016Z",
+      "to": "2026-12-10T10:54:02.016Z",
+      "gaps": "not-filled",
+      "complete": false
+    },
+    "points": [
+      {
+        "at": "2026-06-13T22:54:02.016Z",
+        "price": "80455.19"
+      },
+      {
+        "at": "2026-06-14T10:54:02.016Z",
+        "price": "80407.91"
+      },
+      {
+        "at": "2026-06-14T22:54:02.016Z",
+        "price": "80599.06"
+      },
+      "… 357 more points"
+    ]
+  },
+  "tradeEnabled": false,
+  "disabledReasons": [],
+  "attribution": {
+    "label": "Powered by CoinGecko",
+    "url": "https://www.coingecko.com/"
+  }
+}

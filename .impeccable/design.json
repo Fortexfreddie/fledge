@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T00:00:00.000Z",
+  "title": "Design System: Fledge",
+  "extensions": {
+    "colorMeta": {
+      "primary": { "role": "primary", "displayName": "Forest green" },
+      "primary-soft": { "role": "primary", "displayName": "Learning surface" },
+      "feature": { "role": "primary", "displayName": "Portfolio anchor" },
+      "canvas": { "role": "neutral", "displayName": "Workspace canvas" },
+      "ink": { "role": "neutral", "displayName": "Readable ink" },
+      "positive": { "role": "semantic", "displayName": "Signed gain or confirmed save" },
+      "negative": { "role": "semantic", "displayName": "Signed loss or error" },
+      "warning": { "role": "semantic", "displayName": "Review or limited data" }
+    },
+    "typographyMeta": {
+      "amount": { "displayName": "Portfolio total", "purpose": "Geist with tabular numerals and explicit virtual currency." },
+      "title": { "displayName": "Screen title", "purpose": "One heading identifying the current task." },
+      "heading": { "displayName": "Section heading", "purpose": "Meaningful content groups." },
+      "body": { "displayName": "Reading text", "purpose": "Explanations and native form fields." },
+      "label": { "displayName": "Control label", "purpose": "Concise, visible navigation and form labels." },
+      "caption": { "displayName": "Supporting copy", "purpose": "Secondary context. Quotes and counters use Geist Mono." }
+    },
+    "shadows": [
+      { "name": "button-highlight", "value": "inset 0 1px 0 #ffffff12", "purpose": "Subtle highlight inside primary controls." }
+    ],
+    "motion": [
+      { "name": "feedback", "value": "180ms", "purpose": "Control feedback." },
+      { "name": "state", "value": "240ms", "purpose": "Small CSS state changes." },
+      { "name": "ease-standard", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Shared transition curve." },
+      { "name": "spring", "value": "stiffness: 280, damping: 28", "purpose": "Active navigation, modest pointer feedback, and list positions." },
+      { "name": "list-exit", "value": "140ms", "purpose": "Quick removal after filtering." },
+      { "name": "learning-bird", "value": "5px over 5s", "purpose": "Original decorative bird, visible lessons only; never financial activity." },
+      { "name": "reduced-motion", "value": "none", "purpose": "Remove nonessential transitions, pointer movement, and decorative loops." }
+    ],
+    "breakpoints": [
+      { "name": "featured-pair", "value": "768px" },
+      { "name": "navigation-rail", "value": "1024px" },
+      { "name": "market-and-learning", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary action",
+      "kind": "link",
+      "html": "<a class=\"ds-action\" href=\"#lesson\">Start this lesson</a>",
+      "css": ".ds-action{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:var(--radius-md);background:var(--color-primary);color:var(--color-surface);font:500 .8125rem/1.5 var(--font-family);text-decoration:none}.ds-action:hover{background:var(--color-primary-hover)}.ds-action:focus-visible{outline:3px solid var(--color-primary);outline-offset:3px}"
+    },
+    {
+      "name": "Practice portfolio",
+      "kind": "panel",
+      "html": "<section class=\"ds-portfolio\"><h2>Practice portfolio</h2><p>Total value in virtual USD</p><strong>$100.00</strong><p>Fictional holdings. No real money.</p></section>",
+      "css": ".ds-portfolio{padding:24px;border-radius:var(--radius-xl);background:var(--color-feature);color:var(--color-surface);font-family:var(--font-family)}.ds-portfolio h2{font-size:.875rem}.ds-portfolio p{font-size:.8125rem;color:var(--color-feature-muted)}.ds-portfolio strong{font-size:3rem;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Private reflection",
+      "kind": "field",
+      "html": "<label for=\"ds-reflection\">What caught your curiosity today?</label><textarea id=\"ds-reflection\" aria-describedby=\"ds-storage\"></textarea><p id=\"ds-storage\">Saved only in this browser.</p>",
+      "css": "label,textarea{font-family:var(--font-family)}label{display:block;margin-bottom:8px}textarea{width:100%;min-height:88px;padding:12px 16px;border:1px solid var(--color-border-strong);border-radius:var(--radius-md);font-size:1rem}textarea:focus-visible{outline:3px solid var(--color-primary);outline-offset:3px}"
+    },
+    {
+      "name": "Selected navigation",
+      "kind": "navigation",
+      "html": "<a class=\"ds-nav\" href=\"#home\" aria-current=\"page\">Home</a>",
+      "css": ".ds-nav{display:flex;align-items:center;min-height:48px;padding:8px 16px;border-radius:var(--radius-md);background:var(--color-primary-soft);color:var(--color-primary);font:500 .875rem var(--font-family);text-decoration:none}"
+    },
+    {
+      "name": "Example label",
+      "kind": "status",
+      "html": "<span class=\"ds-fixture\">Example mode</span>",
+      "css": ".ds-fixture{display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--color-border);border-radius:var(--radius-pill);background:var(--color-surface);color:var(--color-muted);font:400 .75rem var(--font-family)}"
+    },
+    {
+      "name": "Next lesson",
+      "kind": "learning",
+      "html": "<section class=\"ds-learning\"><span>2 min</span><h2>Meet your practice money</h2><p>Understand the numbers before you explore an asset.</p><a href=\"#lesson\">Start this lesson</a></section>",
+      "css": ".ds-learning{padding:24px;border-radius:var(--radius-xl);background:var(--color-primary-soft);color:var(--color-ink);font-family:var(--font-family)}.ds-learning h2{font-size:1.5rem;letter-spacing:-.04em}.ds-learning p{max-width:35ch;font-size:.8125rem;line-height:1.6}.ds-learning a{color:var(--color-primary)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "A personal market-learning workspace",
+    "overview": "One original forest-green identity combines approachable learning with precise market information. DESIGN.md is normative; this file supports the implemented React components.",
+    "keyCharacteristics": ["Strong portfolio anchor", "Readable market rows", "One next lesson", "Real local learning progress", "Honest data states", "Private reflection"],
+    "rules": [
+      { "name": "Color needs context", "body": "Pair financial changes with a sign and wording; selection has shape and aria-current.", "section": "colors" },
+      { "name": "Strong input boundaries", "body": "Use border-strong and the shared focus outline for fields.", "section": "colors" },
+      { "name": "Real learning state", "body": "Completion follows a successful knowledge check and save; no invented streak or rewards for trading.", "section": "components" },
+      { "name": "Honest example mode", "body": "All financial fixtures remain visibly fictional and isolated from backend trading.", "section": "components" }
+    ],
+    "dos": ["Keep token and reference changes together.", "Verify 320px and 200% text reflow.", "Preserve native keyboard and form semantics.", "Respect reduced motion and disable offscreen decoration."],
+    "donts": ["Do not invent quotes, history, or saved progress.", "Do not copy reference mascots.", "Do not imply guardian access to private reflections.", "Do not bypass disabled backend operations."]
+  }
+}

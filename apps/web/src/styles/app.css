@@ -1,0 +1,155 @@
+@import 'tailwindcss';
+@config '../tailwind.config.js';
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    scroll-padding-block: 24px;
+  }
+
+  body {
+    margin: 0;
+  }
+
+  h1,
+  h2,
+  h3,
+  p,
+  dl,
+  dd,
+  figure {
+    margin: 0;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a {
+    touch-action: manipulation;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
+
+  h1:focus,
+  main:focus {
+    outline: none;
+  }
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  ::selection {
+    background: #e4f7cf;
+    color: #1b2418;
+  }
+
+  .skip-link {
+    position: fixed;
+    z-index: 50;
+    top: 12px;
+    left: 16px;
+    padding: 12px 20px;
+    border: 2px solid #e3e6dd;
+    border-radius: 16px;
+    background: #fff;
+    color: #1b2418;
+    font-weight: 800;
+    transform: translateY(-200%);
+  }
+
+  .skip-link:focus {
+    transform: none;
+  }
+}
+
+@layer components {
+  .skeleton {
+    @apply bg-line rounded-chip;
+    animation: fledge-breathe 1.6s ease-in-out infinite;
+  }
+
+  /* Market watch table geometry. The only place with a fixed pixel grid. */
+  .market-grid {
+    display: grid;
+    grid-template-columns: 44px minmax(190px, 1fr) 148px 92px 92px 132px 104px;
+    align-items: center;
+    gap: 8px;
+    min-width: 960px;
+  }
+
+  /* Coin sizes used by the market view row and the compact table rows. */
+  .coin.coin-lg {
+    width: 52px;
+    height: 52px;
+    font-size: 13px;
+  }
+
+  .coin.coin-sm {
+    width: 36px;
+    height: 36px;
+    font-size: 11px;
+  }
+
+  /* The market table keeps a 960px inner grid. Paint containment stops that
+     grid from widening the page itself, so the table scrolls on its own. */
+  .market-scroll {
+    contain: paint;
+  }
+
+  .chart-draw {
+    stroke-dasharray: 1600;
+    stroke-dashoffset: 1600;
+    animation: fledge-draw 600ms ease-out forwards;
+  }
+}
+
+@keyframes fledge-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes fledge-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .chart-draw {
+    animation: none;
+  }
+
+  .chart-draw {
+    stroke-dashoffset: 0;
+  }
+}

@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { lessons } from '../src/lib/content.ts';
+import { lessons } from '../src/lib/lessons.ts';
+import { lessonSummaries } from '../src/lib/content.ts';
 import { parseLearning } from '../src/lib/model.ts';
 import { earnedXp } from '../src/lib/progress.ts';
 
 describe('schema v2 migration', () => {
+  it('keeps light summaries in sync with full lesson bodies', () => {
+    assert.deepEqual(lessonSummaries.map(s => s.id), lessons.map(l => l.id));
+    for (const summary of lessonSummaries) {
+      const full = lessons.find(l => l.id === summary.id);
+      assert.equal(summary.title, full?.title);
+      assert.equal(summary.minutes, full?.minutes);
+    }
+  });
   it('migrates v1 state tolerantly, preserving lessons and reflections', () => {
     const v1 = JSON.stringify({
       version: 1,

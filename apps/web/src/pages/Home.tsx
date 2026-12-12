@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { lessons } from '../lib/content';
+import { lessonSummaries } from '../lib/content';
 import { useMarketCatalog } from '../lib/useMarketData';
 import { Icon } from '../components/Icon';
 import { useLearning } from '../components/LearningProvider';
@@ -43,7 +43,7 @@ function NotebookCard({
 
 function MarketViewSkeleton() {
   return (
-    <Card className="p-7 sm:p-8" aria-hidden="true">
+    <Card className="min-h-[1849px] p-7 sm:min-h-[1531px] sm:p-8 lg:min-h-[1575px] xl:min-h-[1502px]" aria-hidden="true">
       <div className="flex items-center justify-between gap-3">
         <Skeleton className="h-7 w-44" />
         <Skeleton className="h-9 w-56" />
@@ -69,7 +69,7 @@ export function Home() {
 
   const instruments = catalog.data?.instruments ?? [];
   const selected = instruments.find(instrument => instrument.id === selectedId) ?? instruments[0];
-  const nextLesson = lessons.find(lesson => !state.completedLessonIds.includes(lesson.id)) ?? lessons[0];
+  const nextLesson = lessonSummaries.find(lesson => !state.completedLessonIds.includes(lesson.id)) ?? lessonSummaries[0];
   const completed = state.completedLessonIds.length;
 
   function askWhy(question: string) {
@@ -129,7 +129,7 @@ export function Home() {
 
         <div className="space-y-6" id="tour-portfolio">
           <PracticePortfolio />
-          {nextLesson && <LessonCard lesson={nextLesson} completed={completed} total={lessons.length} />}
+          {nextLesson && <LessonCard lesson={nextLesson} completed={completed} total={lessonSummaries.length} />}
         </div>
       </div>
 

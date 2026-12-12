@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { lessons, type Lesson } from '../lib/content';
+import { lessons } from '../lib/lessons';
+import type { Lesson } from '../lib/content';
 import { Icon } from '../components/Icon';
 import { useLearning } from '../components/LearningProvider';
 import { LessonPath } from '../components/LessonPath';

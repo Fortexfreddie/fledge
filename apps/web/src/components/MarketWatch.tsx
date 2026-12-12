@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { Link } from 'react-router';
 import { formatMarketUsd, type CatalogInstrument, type MarketAttribution } from '../lib/market';
 import { dayChange, pointsInRange, weekChange } from '../lib/marketView';
 import { useMarketData } from '../lib/useMarketData';
 import { Icon } from './Icon';
 import { Sparkline } from './Sparkline';
-import { TradeDrawer } from './TradeTicket';
 import { MarketSources } from './MarketSources';
 import { ButtonLink, Card, Chip, Coin, Skeleton, cx } from './ui';
+
+const TradeDrawer = lazy(() => import('./TradeTicket').then(m => ({ default: m.TradeDrawer })));
 
 /**
  * Data shown here comes from the market API, so there is no “Sample data”
@@ -132,7 +133,9 @@ export function MarketWatch({
       </div>
       <div className="px-6 py-3 text-caption"><a className="inline-flex min-h-9 items-center font-bold text-brand-text underline" href={attribution.url} target="_blank" rel="noreferrer">{attribution.label}</a></div>
       {drawer && (
-        <TradeDrawer instrument={drawer.instrument} priceDecimal={drawer.priceDecimal} onClose={() => setDrawer(null)} />
+        <Suspense fallback={null}>
+          <TradeDrawer instrument={drawer.instrument} priceDecimal={drawer.priceDecimal} onClose={() => setDrawer(null)} />
+        </Suspense>
       )}
     </Card>
   );

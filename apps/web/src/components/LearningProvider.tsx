@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { lessons } from '../lib/content';
+import { lessonIds } from '../lib/content';
 import { learningStorageKey, loadLearning, saveLearning, type LearningState } from '../lib/model';
 
 interface LearningContextValue {
@@ -30,7 +30,7 @@ export function LearningProvider({ children }: { children: ReactNode }) {
   }
 
   function completeLesson(lessonId: string): boolean {
-    if (!lessons.some(lesson => lesson.id === lessonId)) return false;
+    if (!lessonIds.includes(lessonId)) return false;
     if (state.completedLessonIds.includes(lessonId)) return true;
     return persist({
       ...state,

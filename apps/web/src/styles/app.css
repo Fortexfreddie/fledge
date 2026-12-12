@@ -1,6 +1,26 @@
 @import 'tailwindcss';
 @config '../tailwind.config.js';
 
+/* Size-matched local fallbacks so web-font swap does not reflow text
+   (Phase A3). Fontsource faces already use font-display: swap. */
+@font-face {
+  font-family: 'Nunito Fallback';
+  src: local('Arial');
+  size-adjust: 104%;
+  ascent-override: 96%;
+  descent-override: 26%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial');
+  size-adjust: 102%;
+  ascent-override: 98%;
+  descent-override: 26%;
+  line-gap-override: 0%;
+}
+
 @layer base {
   :root {
     color-scheme: light;

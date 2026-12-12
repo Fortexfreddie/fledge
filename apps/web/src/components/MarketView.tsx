@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import type { CatalogInstrument, MarketHistoryPoint } from '../lib/market';
 import {
   dayLabel,
@@ -12,10 +12,12 @@ import {
   volume24h
 } from '../lib/marketView';
 import { useMarketData } from '../lib/useMarketData';
+import { useNearViewport } from '../lib/useNearViewport';
 import { Icon } from './Icon';
 import { PriceChart } from './PriceChart';
 import { MarketSources } from './MarketSources';
-import { ReplayGuessCard, WhatIfCard } from './LearningFeatures';
+const ReplayGuessCard = lazy(() => import('./ReplayGuess').then(m => ({ default: m.ReplayGuessCard })));
+const WhatIfCard = lazy(() => import('./LearningFeatures').then(m => ({ default: m.WhatIfCard })));
 import { Callout, Card, Chip, Coin, EmptyOrError, RangePill, Skeleton, StatTile } from './ui';
 import { formatMarketDate, formatMarketUsd } from '../lib/market';
 
@@ -49,6 +51,7 @@ export function MarketView({
   className?: string;
 }) {
   const [range, setRange] = useState<RangeKey | 'available'>('available');
+  const { ref: nearRef, near } = useNearViewport<HTMLDivElement>('0px');
   const [chartStyle, setChartStyle] = useState<'line' | 'candles'>(instrument.sourcePattern === 'solana-token' ? 'candles' : 'line');
   const [guideOpen, setGuideOpen] = useState(() => {
     try {
@@ -147,13 +150,13 @@ export function MarketView({
           <p className="text-body font-extrabold leading-tight">{instrument.name}</p>
           <p className="text-caption font-bold text-ink-soft">{instrument.symbol}</p>
         </div>
-        <div className="ml-auto flex flex-wrap items-center gap-3">
+        <div className="ml-auto flex min-h-[83px] flex-wrap items-center gap-3 max-sm:basis-full sm:min-h-9">
           {price.status === 'loading' ? (
-            <span role="status"><span className="sr-only">Loading reference price</span><Skeleton className="h-9 w-40" /></span>
+            <span role="status"><span className="sr-only">Loading reference price</span><Skeleton className="h-9 w-44 max-sm:w-[199px]" /></span>
           ) : (
             <p className="num max-w-full break-all text-num-lg" data-reference-price>{priceText}</p>
           )}
-          <Chip change={change} />
+          <Chip change={change} className="min-w-24 justify-center" />
         </div>
       </div>
       <p className="mt-2 text-caption text-ink-soft">Reference price in USD per {instrument.unitBasis === 'raw-token' ? 'raw token unit' : instrument.unitBasis === 'native-SOL' ? 'native SOL' : 'coin'}. {instrument.validationStatus === 'unvalidated' ? 'Source validation pending.' : ''}</p>
@@ -186,11 +189,51 @@ export function MarketView({
         )}
       </div>
 
+      {history.status === 'loading' && (
+        <div aria-hidden="true">
+          <div className="mt-5 grid min-h-[158px] gap-3 sm:min-h-[129px] sm:grid-cols-2">
+            <Skeleton className="h-full min-h-[158px] sm:min-h-[129px]" />
+            <Skeleton className="hidden h-full min-h-[129px] sm:block" />
+          </div>
+          <div className="mt-5 min-h-[322px] max-[400px]:min-h-[349px] sm:min-h-[222px]">
+            <Skeleton className="h-full min-h-[322px] max-[400px]:min-h-[349px] sm:min-h-[222px]" />
+          </div>
+          <div className="mt-5 min-h-[447px] sm:min-h-[429px]">
+            <Skeleton className="h-full min-h-[447px] sm:min-h-[429px]" />
+          </div>
+          <div className="mt-4 h-16">
+            <Skeleton className="h-full" />
+          </div>
+        </div>
+      )}
+
       {history.status === 'ready' && <StatTiles points={allPoints} />}
 
-      {history.status === 'ready' && <WhatIfCard points={points} symbol={instrument.symbol} className="mt-5" />}
       {history.status === 'ready' && (
-        <ReplayGuessCard key={`${instrument.id}:${range}`} points={points} symbol={instrument.symbol} className="mt-5" />
+        <div ref={nearRef}>
+        {near ? (
+          <Suspense fallback={<div className="mt-5 min-h-[322px] max-[400px]:min-h-[349px] sm:min-h-[222px]" aria-hidden="true"><Skeleton className="h-full min-h-[322px] max-[400px]:min-h-[349px] sm:min-h-[222px]" /></div>}>
+            <WhatIfCard points={points} symbol={instrument.symbol} className="mt-5" />
+          </Suspense>
+        ) : (
+          <div className="mt-5 min-h-[322px] max-[400px]:min-h-[349px] sm:min-h-[222px]" aria-hidden="true"><Skeleton className="h-full min-h-[322px] max-[400px]:min-h-[349px] sm:min-h-[222px]" /></div>
+        )}
+        {near ? (
+          <Suspense
+            fallback={
+              <div className="mt-5 min-h-[447px] sm:min-h-[429px]" aria-hidden="true">
+                <Skeleton className="h-full min-h-[447px] sm:min-h-[429px]" />
+              </div>
+            }
+          >
+            <ReplayGuessCard key={`${instrument.id}:${range}`} points={points} symbol={instrument.symbol} className="mt-5" />
+          </Suspense>
+        ) : (
+          <div className="mt-5 min-h-[447px] sm:min-h-[429px]" aria-hidden="true">
+            <Skeleton className="h-full min-h-[447px] sm:min-h-[429px]" />
+          </div>
+        )}
+        </div>
       )}
 
       {history.status === 'ready' && (

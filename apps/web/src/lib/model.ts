@@ -1,4 +1,4 @@
-import { lessons, type Asset, type AssetCategory } from './content.ts';
+import { lessonIds, type Asset, type AssetCategory } from './content.ts';
 
 export const learningStorageKey = 'fledge.example-learning.v1';
 
@@ -33,8 +33,8 @@ export function parseLearning(serialized: string | null): LearningState {
   if (!Array.isArray(state.completedLessonIds) || !Array.isArray(state.reflections)) {
     throw new Error('Unsupported saved learning.');
   }
-  const validIds = new Set(lessons.map(lesson => lesson.id));
-  if (state.completedLessonIds.length > lessons.length || state.reflections.length > 20) {
+  const validIds = new Set(lessonIds);
+  if (state.completedLessonIds.length > lessonIds.length || state.reflections.length > 20) {
     throw new Error('Saved learning exceeds its limits.');
   }
   const completedLessonIds: string[] = [];

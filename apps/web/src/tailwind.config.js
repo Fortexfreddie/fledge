@@ -53,8 +53,8 @@ export default {
       },
 
       fontFamily: {
-        sans: ['Nunito', 'system-ui', 'sans-serif'],
-        num: ['Inter', 'system-ui', 'sans-serif'], // use with .num for tabular figures
+        sans: ['Nunito', 'Nunito Fallback', 'system-ui', 'sans-serif'],
+        num: ['Inter', 'Inter Fallback', 'system-ui', 'sans-serif'], // use with .num for tabular figures
       },
 
       fontSize: {

@@ -187,9 +187,11 @@ export function formatMarketUsd(value: string | null | undefined) {
   const [whole = '', fraction = ''] = value.split('.');
   return `$${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${fraction.padEnd(2, '0')}`;
 }
+const marketDateFormatter = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'short' });
+
 export function formatMarketDate(value: string | null | undefined) {
   if (!value || !Number.isFinite(Date.parse(value))) return 'Unavailable';
-  return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'short' }).format(new Date(value));
+  return marketDateFormatter.format(new Date(value));
 }
 export function classificationLabel(value: Classification) {
   return { 'tokenized-equity-exposure': 'Tokenized equity exposure', 'crypto-market-reference': 'Crypto market reference', 'native-solana': 'Native SOL', 'solana-protocol-token': 'Solana protocol token' }[value];

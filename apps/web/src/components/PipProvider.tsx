@@ -1,7 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, createContext, lazy, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { glossaryByKey } from '../lib/glossary';
 import { Pip, type PipMood } from './Pip';
 import { Icon } from './Icon';
+import { cx } from './ui';
+
+const PipTourPanel = lazy(() => import('./PipTourPanel').then(m => ({ default: m.PipTourPanel })));
 
 export interface PipAction {
   label: string;
@@ -375,29 +378,28 @@ export function PipProvider({ children }: { children: ReactNode }) {
     if (next.muted) setMessage(null);
   };
 
+  const endTour = () => {
+    setTourStep(null);
+    updatePersisted({ ...persistedRef.current, tourDone: true });
+  };
+
   const tour = tourStep !== null ? tourSteps[tourStep] : undefined;
   const bubbleText = tour ? tour.text : message?.text;
-  const bubbleActions: PipAction[] = tour
-    ? [
-        { label: 'Next', onClick: () => setTourStep(tourStep! + 1) },
-        {
-          label: 'Skip tour',
-          onClick: () => {
-            setTourStep(null);
-            updatePersisted({ ...persistedRef.current, tourDone: true });
-          }
-        }
-      ]
-    : (message?.actions ?? []);
+  const bubbleActions: PipAction[] = message?.actions ?? [];
 
   return (
     <PipContext.Provider value={{ emit, look, clearLook }}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-end p-4 max-[639px]:pb-20" style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>
-        <div className="pointer-events-auto flex flex-col items-end gap-2">
-          {(message || tourStep !== null || menuOpen) && (
-            <div aria-live="polite" className="w-[calc(100vw-2rem)] max-w-sm">
-              <div className="card p-4" role="status">
+      <div className="pointer-events-none fixed bottom-0 right-0 z-40 p-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] max-[639px]:pb-[calc(5rem_+_env(safe-area-inset-bottom))]">
+        <div className="pointer-events-auto relative flex flex-col items-end gap-2">
+          <div
+            aria-live="polite"
+            className={cx(
+              'fixed right-4 z-40 w-[calc(100vw-2rem)] max-w-sm transition-opacity bottom-[calc(6rem_+_env(safe-area-inset-bottom))] min-[640px]:bottom-[calc(6.5rem_+_env(safe-area-inset-bottom))]',
+              message || tourStep !== null || menuOpen ? 'pointer-events-auto visible opacity-100' : 'invisible pointer-events-none opacity-0'
+            )}
+          >
+              <div className="card h-64 overflow-y-auto p-4" role="status">
                 {menuOpen && !message && tourStep === null ? (
                   <>
                     <p className="text-body font-extrabold text-ink">Hi, I’m Pip.</p>
@@ -416,6 +418,10 @@ export function PipProvider({ children }: { children: ReactNode }) {
                       </button>
                     </div>
                   </>
+                ) : tourStep !== null && tour ? (
+                  <Suspense fallback={<p className="min-h-6 text-caption font-bold text-ink">Starting the tour…</p>}>
+                    <PipTourPanel text={tour.text} onNext={() => setTourStep(tourStep + 1)} onSkip={endTour} />
+                  </Suspense>
                 ) : (
                   <>
                     <div className="flex items-start gap-2">
@@ -456,8 +462,7 @@ export function PipProvider({ children }: { children: ReactNode }) {
                   </>
                 )}
               </div>
-            </div>
-          )}
+          </div>
           <button
             type="button"
             className="grid size-14 place-items-center rounded-full border-2 border-line bg-white shadow-lip lg:size-[72px]"

@@ -1,4 +1,4 @@
-import type { Lesson } from '../lib/content';
+import type { LessonSummary } from '../lib/content';
 import { useLearning } from './LearningProvider';
 import { ButtonLink, Card, Chip, Eyebrow } from './ui';
 
@@ -52,7 +52,7 @@ export function LessonCard({
   total,
   className = ''
 }: {
-  lesson: Lesson;
+  lesson: LessonSummary;
   completed: number;
   total: number;
   className?: string;

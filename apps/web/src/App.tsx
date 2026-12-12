@@ -1,17 +1,20 @@
-import { useEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router';
 import { Icon, type IconName } from './components/Icon';
 import { LearningProvider, useLearning } from './components/LearningProvider';
 import { PipProvider, usePip } from './components/PipProvider';
 import { LogoGlyph } from './components/Pip';
-import { Chip, cx } from './components/ui';
+import { Chip, Skeleton, cx } from './components/ui';
 import { Home } from './pages/Home';
-import { Explore } from './pages/Explore';
-import { AssetDetail } from './pages/AssetDetail';
-import { Portfolio } from './pages/Portfolio';
-import { Learn, LessonDetail } from './pages/Learn';
-import { YourSpace, NotFound } from './pages/YourSpace';
 import { earnedXp } from './lib/progress';
+
+const Explore = lazy(() => import('./pages/Explore').then(m => ({ default: m.Explore })));
+const AssetDetail = lazy(() => import('./pages/AssetDetail').then(m => ({ default: m.AssetDetail })));
+const Portfolio = lazy(() => import('./pages/Portfolio').then(m => ({ default: m.Portfolio })));
+const Learn = lazy(() => import('./pages/Learn').then(m => ({ default: m.Learn })));
+const LessonDetail = lazy(() => import('./pages/Learn').then(m => ({ default: m.LessonDetail })));
+const YourSpace = lazy(() => import('./pages/YourSpace').then(m => ({ default: m.YourSpace })));
+const NotFound = lazy(() => import('./pages/YourSpace').then(m => ({ default: m.NotFound })));
 
 const navigation: { path: string; label: string; icon: IconName }[] = [
   { path: '/', label: 'Workspace', icon: 'home' },
@@ -122,7 +125,17 @@ function Layout() {
             <p>{storageIssue}</p>
           </div>
         )}
-        <Outlet />
+        <Suspense
+          fallback={
+            <div className="min-h-[480px]" aria-busy="true">
+              <span className="sr-only">Loading page…</span>
+              <Skeleton className="h-64 w-full" />
+              <Skeleton className="mt-4 h-40 w-full" />
+            </div>
+          }
+        >
+          <Outlet />
+        </Suspense>
       </main>
 
       <footer className="border-t-2 border-line bg-white">

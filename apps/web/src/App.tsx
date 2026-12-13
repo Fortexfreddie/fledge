@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router';
 import { Icon, type IconName } from './components/Icon';
 import { LearningProvider, useLearning } from './components/LearningProvider';
+import { CourseProvider, useCourse } from './components/CourseProvider';
 import { useSession } from './components/SessionProvider';
 import { PipProvider, usePip } from './components/PipProvider';
 import { LogoGlyph } from './components/Pip';
@@ -19,6 +20,8 @@ const LessonDetail = lazy(() => import('./pages/Learn').then(m => ({ default: m.
 const YourSpace = lazy(() => import('./pages/YourSpace').then(m => ({ default: m.YourSpace })));
 const NotFound = lazy(() => import('./pages/YourSpace').then(m => ({ default: m.NotFound })));
 const Account = lazy(() => import('./pages/Account').then(m => ({ default: m.Account })));
+const Course = lazy(() => import('./pages/Course').then(m => ({ default: m.Course })));
+const Activity = lazy(() => import('./pages/Activity').then(m => ({ default: m.Activity })));
 
 const navigation: { path: string; label: string; icon: IconName }[] = [
   { path: '/', label: 'Workspace', icon: 'home' },
@@ -49,10 +52,11 @@ function Layout({ accountPage = false }: { accountPage?: boolean }) {
   const greetedRef = useRef(false);
   const { state, storageIssue, ready } = useLearning();
   const pip = usePip();
-  const xp = earnedXp(state);
+  const { home, scope } = useCourse();
+  const xp = scope ? home?.totalXp ?? '—' : earnedXp(state);
 
   useEffect(() => {
-    if (accountPage || !ready || greetedRef.current) return;
+    if (accountPage || pathname.startsWith('/learn/crypto') || !ready || greetedRef.current) return;
     greetedRef.current = true;
     if (state.reflections.length === 0 && state.completedLessonIds.length === 0) {
       pip.emit('first-visit');
@@ -86,7 +90,7 @@ function Layout({ accountPage = false }: { accountPage?: boolean }) {
           <div className="order-2 ml-auto flex items-center gap-2 xl:order-3">
             <Chip tone="reward">
               <Icon name="bolt" size={16} className="text-reward-text" />
-              <span className="num">{xp} XP</span>
+              <span className="num" title={scope ? 'Account XP' : 'Browser XP'}>{xp} XP</span>
             </Chip>
             <Link
               to="/your-space"
@@ -198,6 +202,7 @@ export function App({ resetLink }: { resetLink: { token: string | null } }) {
   const ready = session.status !== 'restoring' && (session.status !== 'unavailable' || session.guestStorage);
   return (
     <LearningProvider key={storageKey} storageKey={storageKey} ready={ready}>
+      <CourseProvider>
       <PipProvider>
         <Routes>
           <Route element={<Layout />}>
@@ -206,6 +211,10 @@ export function App({ resetLink }: { resetLink: { token: string | null } }) {
             <Route path="explore/:assetId" element={<AssetDetail />} />
             <Route path="portfolio" element={<Portfolio />} />
             <Route path="learn" element={<Learn />} />
+            <Route path="learn/crypto" element={<Course />} />
+            <Route path="learn/crypto/sample" element={<Course sample />} />
+            <Route path="learn/crypto/missions/:missionId" element={<Course />} />
+            <Route path="learn/crypto/attempts/:attemptId" element={<Activity />} />
             <Route path="learn/:lessonId" element={<LessonDetail />} />
             <Route path="your-space" element={<YourSpace />} />
             <Route path="*" element={<NotFound />} />
@@ -220,6 +229,7 @@ export function App({ resetLink }: { resetLink: { token: string | null } }) {
           </Route>
         </Routes>
       </PipProvider>
+      </CourseProvider>
     </LearningProvider>
   );
 }

@@ -4,13 +4,15 @@ export class ApiError extends Error {
   readonly code: string;
   readonly requestId?: string;
   readonly uncertain: boolean;
+  readonly currentVersion?: number;
 
-  constructor(status: number, code: string, message: string, requestId?: string, uncertain = false) {
+  constructor(status: number, code: string, message: string, requestId?: string, uncertain = false, currentVersion?: number) {
     super(message);
     this.status = status;
     this.code = code;
     this.requestId = requestId;
     this.uncertain = uncertain;
+    this.currentVersion = currentVersion;
   }
 }
 
@@ -34,6 +36,7 @@ interface RequestOptions {
   signal?: AbortSignal;
   scope?: AccountScope;
   idempotencyKey?: string;
+  public?: boolean;
 }
 
 export async function requestJson<T>(path: string, parse: (value: unknown) => T, options: RequestOptions = {}): Promise<T> {
@@ -54,7 +57,7 @@ export async function requestJson<T>(path: string, parse: (value: unknown) => T,
   try {
     signal.throwIfAborted();
     response = await fetch(`${base}${path}`, {
-      method, signal, headers, credentials: 'include', cache: 'no-store', redirect: 'error',
+      method, signal, headers, credentials: options.public ? 'omit' : 'include', cache: 'no-store', redirect: 'error',
       body: body === undefined ? undefined : JSON.stringify(body)
     });
     text = response.status === 204 ? '' : await response.text();
@@ -72,8 +75,11 @@ export async function requestJson<T>(path: string, parse: (value: unknown) => T,
     const code = isRecord(value) && typeof value.code === 'string' ? value.code : 'UNKNOWN';
     if (response.status === 401 && code === 'AUTH_REQUIRED') scope?.expire();
     const rejected = ['AUTH_CAPACITY', 'AUTH_RECOVERY_UNAVAILABLE', 'LIVE_TRADING_DISABLED'].includes(code);
+    // Removed notes have no list entry. Only retain the server's revision number, never arbitrary error details.
+    const revision = response.status === 409 && isRecord(value) && isRecord(value.details) ? value.details.currentVersion : undefined;
+    const currentVersion = typeof revision === 'number' && Number.isInteger(revision) && revision >= 0 && revision <= 2147483647 ? revision : undefined;
     throw new ApiError(response.status, code, 'Request failed.', requestId,
-      mutation && !rejected && (response.status >= 500 || response.status === 408));
+      mutation && !rejected && (response.status >= 500 || response.status === 408), currentVersion);
   }
   try {
     if (options.status !== undefined && response.status !== options.status) throw new Error();

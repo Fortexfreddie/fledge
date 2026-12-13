@@ -1,22 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { useLearning } from '../components/LearningProvider';
 import { useSession } from '../components/SessionProvider';
 import { Button, ButtonLink, Card, EmptyOrError, Eyebrow } from '../components/ui';
 
+const CourseNotebook = lazy(() => import('../components/CourseNotebook').then(m => ({ default: m.CourseNotebook })));
+
 export function YourSpace() {
   const { state, deleteReflection, ready } = useLearning();
   const { session, refresh, openGuestNotebook } = useSession();
+  const signedIn = session.status === 'authenticated';
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const emptySentRef = useRef(false);
 
   useEffect(() => {
-    if (ready && state.reflections.length === 0 && !emptySentRef.current) {
+    if (!signedIn && ready && state.reflections.length === 0 && !emptySentRef.current) {
       emptySentRef.current = true;
       window.dispatchEvent(new CustomEvent('pip:notebook-empty'));
     }
-  }, [ready, state.reflections.length]);
+  }, [ready, signedIn, state.reflections.length]);
 
   function removeReflection(reflectionId: string) {
     if (deleteReflection(reflectionId)) {
@@ -40,7 +43,8 @@ export function YourSpace() {
       </header>
 
       <div className="mt-8 grid items-start gap-6 lg:grid-cols-3">
-        <Card className="p-6 lg:col-span-2">
+        <div className="min-w-0 lg:col-span-2">
+        <Card className="p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="saved-reflections-heading" tabIndex={-1} className="text-title">
               Your saved reflections
@@ -127,6 +131,12 @@ export function YourSpace() {
             </div>
           )}
         </Card>
+        {signedIn && (
+          <Suspense fallback={<p role="status" className="mt-6 text-caption">Opening course notes…</p>}>
+            <CourseNotebook />
+          </Suspense>
+        )}
+        </div>
 
         <div className="space-y-6">
           <Card className="p-6">
@@ -137,15 +147,15 @@ export function YourSpace() {
               practice portfolio’s balances, holdings, and allocation are fictional examples.
             </p>
             <p className="mt-2 text-caption font-bold text-ink-soft">
-              You can explore markets, complete three lessons, and save reflections. Practice trading is unavailable.
-              Accounts and guardian links are not connected to this interface.
+              {signedIn ? 'Explore markets, try the basics or start a crypto mission. Practice trading is unavailable.' :
+                'You can explore markets, complete five lessons and save reflections here. Practice trading is unavailable.'}
             </p>
           </Card>
           <Card className="p-6">
             <Icon name="lock" size={22} className="text-brand-text" />
             <h2 className="mt-2 text-title">Your browser is your notebook.</h2>
             <p className="mt-2 text-caption font-bold text-ink-soft">
-              Lesson progress and reflections are saved in this browser. They are not sent to a server or a guardian.
+              Intro lesson progress and reflections are saved in this browser. They are not sent to a server or a guardian.
             </p>
             <p className="mt-2 text-caption font-bold text-ink-soft">
               Anyone with access to this browser may be able to read them. Clearing browser data removes them, and

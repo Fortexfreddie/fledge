@@ -4,6 +4,7 @@ import { lessons } from '../lib/lessons';
 import type { Lesson } from '../lib/content';
 import { Icon } from '../components/Icon';
 import { useLearning } from '../components/LearningProvider';
+import { useCourse } from '../components/CourseProvider';
 import { LessonPath } from '../components/LessonPath';
 import { Pip } from '../components/Pip';
 import { usePip } from '../components/PipProvider';
@@ -13,6 +14,7 @@ import { NotFound } from './YourSpace';
 
 export function Learn() {
   const { state } = useLearning();
+  const { home, scope } = useCourse();
   const completed = state.completedLessonIds.length;
   const current = lessons.find(lesson => !state.completedLessonIds.includes(lesson.id));
 
@@ -95,6 +97,16 @@ export function Learn() {
               );
             })}
           </ol>
+          <div className="mt-6">
+            <Eyebrow tone="learn">More to explore</Eyebrow>
+            <h2 className="mt-1 text-title">Crypto, from the beginning</h2>
+            <p className="mt-1 text-caption font-bold text-ink-soft">
+              {scope ? 'Course progress and XP are saved to your account. The basics above stay in this browser.' : 'Follow the story of Bitcoin, explore six missions or try a sample question.'}
+            </p>
+            <ButtonLink to="/learn/crypto" className="mt-4">
+              {home?.continueAttempt ? 'Continue learning' : 'Explore course'} <Icon name="arrow" size={16} />
+            </ButtonLink>
+          </div>
         </Card>
 
         <Card className="p-6">

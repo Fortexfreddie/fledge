@@ -72,7 +72,7 @@ function AccountDetails({ account }: { account: AccountState }) {
         </fieldset>
         <p role="status" className="mt-2 text-caption font-extrabold text-brand-text">{message}</p>
       </form>
-      <p className="text-caption text-ink-soft">Lessons, XP and reflections here stay in this browser. Signing in doesn’t import guest notes or sync them across devices.</p>
+      <p className="text-caption text-ink-soft">Crypto missions, XP and course notes sync with your account. Intro lessons and reflections stay in this browser.</p>
       {error && <p role="alert" className={errorText}>{error}</p>}
       <Button variant="secondary" className="w-full" disabled={!!pending} onClick={() => void change({ type: 'sign-out' })}>
         {pending === 'sign-out' ? 'Signing out…' : 'Sign out'}
@@ -179,12 +179,12 @@ function CredentialsForm({ page, resetToken }: { page: Exclude<Page, 'account'>;
       <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4">
         {signingIn ? (
           <>
-            <Link to="/sign-up" className={textLink}>Create an account</Link>
+            <Link to="/sign-up" state={location.state} className={textLink}>Create an account</Link>
             <Link to="/forgot-password" className={textLink}>Forgot your password?</Link>
           </>
         ) : (
           <>
-            <Link to="/sign-in" className={textLink}>{register ? 'Already have an account? Sign in' : 'Back to sign in'}</Link>
+            <Link to="/sign-in" state={location.state} className={textLink}>{register ? 'Already have an account? Sign in' : 'Back to sign in'}</Link>
             {reset && <Link to="/forgot-password" className={textLink}>Request a new link</Link>}
           </>
         )}
@@ -195,6 +195,7 @@ function CredentialsForm({ page, resetToken }: { page: Exclude<Page, 'account'>;
 
 export function Account({ page, resetToken }: { page: Page; resetToken?: string | null }) {
   const { session, refresh } = useSession();
+  const { state } = useLocation();
   const heading = useRef<HTMLHeadingElement>(null);
   const recovery = page === 'forgot-password' || page === 'reset-password';
   const title = titles[page];
@@ -203,7 +204,9 @@ export function Account({ page, resetToken }: { page: Page; resetToken?: string 
     heading.current?.focus({ preventScroll: true });
   }, [title]);
 
-  if (!recovery && page !== 'account' && session.status === 'authenticated') return <Navigate to="/account" replace />;
+  if (!recovery && page !== 'account' && session.status === 'authenticated') {
+    return <Navigate to={state?.fromCourse === true ? '/learn/crypto' : '/account'} replace />;
+  }
   if (page === 'account' && (session.status === 'signed-out' || session.status === 'expired')) return <Navigate to="/sign-in" replace />;
 
   return (

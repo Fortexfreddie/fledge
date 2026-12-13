@@ -1,20 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { useLearning } from '../components/LearningProvider';
+import { useSession } from '../components/SessionProvider';
 import { Button, ButtonLink, Card, EmptyOrError, Eyebrow } from '../components/ui';
 
 export function YourSpace() {
-  const { state, deleteReflection } = useLearning();
+  const { state, deleteReflection, ready } = useLearning();
+  const { session, refresh, openGuestNotebook } = useSession();
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const emptySentRef = useRef(false);
 
   useEffect(() => {
-    if (state.reflections.length === 0 && !emptySentRef.current) {
+    if (ready && state.reflections.length === 0 && !emptySentRef.current) {
       emptySentRef.current = true;
       window.dispatchEvent(new CustomEvent('pip:notebook-empty'));
     }
-  }, [state.reflections.length]);
+  }, [ready, state.reflections.length]);
 
   function removeReflection(reflectionId: string) {
     if (deleteReflection(reflectionId)) {
@@ -43,14 +45,30 @@ export function YourSpace() {
             <h2 id="saved-reflections-heading" tabIndex={-1} className="text-title">
               Your saved reflections
             </h2>
-            <span className="chip chip-neutral num">{state.reflections.length} saved</span>
+            {ready && <span className="chip chip-neutral num">{state.reflections.length} saved</span>}
           </div>
           <p className="mt-1 text-caption text-ink-muted">Only on this device, in this browser.</p>
           <p className="mt-2 text-caption font-extrabold text-learn-text" role="status">
             {message}
           </p>
 
-          {state.reflections.length ? (
+          {session.status === 'unavailable' && ready && (
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <p role="status" className="text-caption text-ink-soft">Showing this browser’s guest notebook while we can’t check your sign-in.</p>
+              <Button variant="secondary" size="sm" onClick={() => void refresh()}>Try again</Button>
+            </div>
+          )}
+
+          {session.status === 'restoring' ? (
+            <p role="status" className="text-caption text-ink-soft">Checking your sign-in…</p>
+          ) : session.status === 'unavailable' && !ready ? (
+            <EmptyOrError
+              title="We couldn’t check which notebook to open."
+              message={session.message}
+              retry={refresh}
+              action={<Button variant="secondary" size="sm" onClick={openGuestNotebook}>Open guest notebook</Button>}
+            />
+          ) : state.reflections.length ? (
             <ul className="mt-2 border-t-2 border-line">
               {state.reflections.map(reflection => (
                 <li key={reflection.id} className="border-b-2 border-line py-4">

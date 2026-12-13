@@ -6,6 +6,7 @@ import type { CatalogInstrument } from '../src/lib/market.ts';
 import {
   TradeApiError,
   describeDisabledReasons,
+  fetchServerPortfolio,
   mapTradeError,
   reviewSentence
 } from '../src/lib/trading.ts';
@@ -84,6 +85,30 @@ describe('trade error mapping', () => {
       assert.ok(mapped.message.length > 0);
     }
     assert.match(mapTradeError(new TypeError('network')).title, /could not reach/);
+  });
+});
+
+describe('account-scoped portfolio reads', () => {
+  it('preserves the portfolio projection and rejects other rounds and malformed amounts', async t => {
+    const roundId = crypto.randomUUID();
+    const scope = { signal: new AbortController().signal, expire: () => assert.fail('unexpected expiry') };
+    const position = { instrumentId: 'bitcoin', units: '0.001', remainingBasisUsd: '40', averageCostUsd: '40000', realizedPnlUsd: '0' };
+    const portfolio = {
+      contractVersion: '1', roundId, startingCash: '100', cash: '60', status: 'active', paused: false, positions: [position],
+      valuation: { status: 'complete', totalValue: '97.25', roundPnlUsd: '-2.75', returnPercent: '-2.75' }
+    };
+    let response: unknown = portfolio;
+    t.mock.method(globalThis, 'fetch', async () => Response.json(response));
+    const read = () => fetchServerPortfolio(roundId, scope);
+    for (const valid of [portfolio, { ...portfolio, valuation: { status: 'incomplete', totalValue: null, roundPnlUsd: null, returnPercent: null } }]) {
+      response = { ...valid, simulated: true };
+      assert.deepEqual(await read(), valid);
+    }
+    for (const patch of [{ roundId: crypto.randomUUID() }, { positions: [{ ...position, units: 0.001 }] },
+      { valuation: { ...portfolio.valuation, totalValue: null } }, { cash: 'NaN' }]) {
+      response = { ...portfolio, simulated: true, ...patch };
+      await assert.rejects(read, { code: 'INVALID_RESPONSE' });
+    }
   });
 });
 

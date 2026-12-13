@@ -4,6 +4,9 @@
  * audit/API_CAPABILITY.md §0.5). All amounts are decimal strings exactly
  * as the server returns them.
  */
+import { ApiError as TradeApiError, isOpaqueId, isRecord, requestJson, type AccountScope } from './api.ts';
+
+export { TradeApiError };
 
 export interface TradePreview {
   previewId: string;
@@ -62,16 +65,6 @@ export interface TradeCommandInput {
   reason?: BuyReason;
 }
 
-export class TradeApiError extends Error {
-  readonly code: string;
-  readonly status: number;
-  constructor(status: number, code: string, message: string) {
-    super(message);
-    this.code = code;
-    this.status = status;
-  }
-}
-
 /** Plain-language translations for the server's disabled-reason codes. */
 export const disabledReasonText: Record<string, string> = {
   'OPEN-01_SOURCE_COVERAGE':
@@ -96,6 +89,12 @@ export function describeDisabledReasons(reasons: string[]): string[] {
 /** Calm, blame-free mapping from API failures to learner-facing copy. */
 export function mapTradeError(error: unknown): { title: string; message: string } {
   if (error instanceof TradeApiError) {
+    if (error.uncertain) {
+      return { title: 'We couldn’t confirm the result.', message: 'Check your practice account before starting another trade.' };
+    }
+    if (error.code === 'NETWORK' || error.code === 'TIMEOUT') {
+      return { title: 'We could not reach the practice service.', message: 'Check your connection, then try again.' };
+    }
     switch (error.code) {
       case 'LIVE_TRADING_DISABLED':
         return {
@@ -169,67 +168,32 @@ export function mapTradeError(error: unknown): { title: string; message: string 
   };
 }
 
-async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
-  const base = import.meta.env?.VITE_API_BASE_URL?.trim().replace(/\/$/, '') ?? '';
-  let response: Response;
-  try {
-    response = await fetch(`${base}${path}`, {
-      credentials: 'include',
-      headers: { accept: 'application/json', ...(init.body ? { 'content-type': 'application/json' } : {}), ...(init.headers ?? {}) },
-      signal: AbortSignal.timeout(12000),
-      ...init
-    });
-  } catch {
-    throw new TypeError('network');
-  }
-  const body: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    const err = (body && typeof body === 'object' ? body : {}) as { code?: unknown; message?: unknown };
-    throw new TradeApiError(
-      response.status,
-      typeof err.code === 'string' ? err.code : 'UNKNOWN',
-      typeof err.message === 'string' ? err.message : 'Request failed.'
-    );
-  }
-  return body as T;
-}
-
 export function newIdempotencyKey(): string {
   return `web-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
 }
 
-export async function fetchSession(): Promise<boolean> {
-  try {
-    const base = import.meta.env?.VITE_API_BASE_URL?.trim().replace(/\/$/, '') ?? '';
-    const response = await fetch(`${base}/api/v1/auth/me`, { credentials: 'include', signal: AbortSignal.timeout(8000) });
-    return response.ok;
-  } catch {
-    return false;
-  }
+function isDecimal(value: unknown, signed = false): value is string {
+  return typeof value === 'string' && (signed || !value.startsWith('-')) && /^-?(0|[1-9]\d{0,29})(\.\d{1,64})?$/.test(value);
 }
 
-export async function fetchActiveRound(): Promise<{ roundId: string } | null> {
-  try {
-    const body = await requestJson<{ activeRoundId?: string | null; rounds?: { id: string }[] }>(
-      '/api/v1/rounds?limit=1',
-      { method: 'GET' }
-    );
-    const roundId = body.activeRoundId ?? body.rounds?.[0]?.id;
-    return roundId ? { roundId } : null;
-  } catch {
-    return null;
-  }
+export function createRound(startingCash: string, idempotencyKey: string, scope: AccountScope) {
+  return requestJson('/api/v1/rounds', value => {
+    if (!isRecord(value) || value.contractVersion !== '1' || !isRecord(value.result) || !isRecord(value.result.round) ||
+        !isOpaqueId(value.result.round.roundId) || !isDecimal(value.result.round.cash)) throw new Error();
+    return { roundId: value.result.round.roundId, cash: value.result.round.cash };
+  }, { method: 'POST', idempotencyKey, body: { contractVersion: '1', startingCash }, scope });
 }
 
-export async function createRound(startingCash: string, idempotencyKey: string) {
-  return requestJson<unknown>('/api/v1/rounds', {
-    method: 'POST',
-    headers: { 'idempotency-key': idempotencyKey },
-    body: JSON.stringify({ contractVersion: '1', startingCash })
-  });
+function parseTrade(value: unknown): TradePreview {
+  if (!isRecord(value) || value.contractVersion !== '1' || value.simulated !== true ||
+      !isOpaqueId(value.previewId) || typeof value.instrumentId !== 'string' || !isOpaqueId(value.roundId) ||
+      (value.action !== 'buy' && value.action !== 'sell') || !isDecimal(value.amountUsd) ||
+      !isDecimal(value.units) || !isDecimal(value.acceptedPrice)) throw new Error();
+  return { previewId: value.previewId, instrumentId: value.instrumentId, roundId: value.roundId, action: value.action,
+    amountUsd: value.amountUsd, units: value.units, acceptedPrice: value.acceptedPrice };
 }
 
-export async function createTradePreview(roundId: string, input: TradeCommandInput): Promise<TradePreview> {
+export async function createTradePreview(roundId: string, input: TradeCommandInput, scope: AccountScope): Promise<TradePreview> {
   const body: Record<string, unknown> = {
     contractVersion: '1',
     instrumentId: input.instrumentId,
@@ -238,22 +202,58 @@ export async function createTradePreview(roundId: string, input: TradeCommandInp
     closePosition: input.closePosition ?? false
   };
   if (input.action === 'buy') body.privateContent = { reason: input.reason ?? 'learn' };
-  return requestJson<TradePreview>(`/api/v1/rounds/${encodeURIComponent(roundId)}/trade-previews`, {
-    method: 'POST',
-    body: JSON.stringify(body)
-  });
+  return requestJson(`/api/v1/rounds/${encodeURIComponent(roundId)}/trade-previews`, value => {
+    const preview = parseTrade(value);
+    if (preview.roundId !== roundId || preview.instrumentId !== input.instrumentId || preview.action !== input.action) throw new Error();
+    return preview;
+  }, { method: 'POST', body, scope });
 }
 
-export async function confirmTrade(previewId: string, idempotencyKey: string): Promise<FinancialReceipt> {
-  return requestJson<FinancialReceipt>(`/api/v1/trade-previews/${encodeURIComponent(previewId)}/confirm`, {
-    method: 'POST',
-    headers: { 'idempotency-key': idempotencyKey },
-    body: JSON.stringify({ contractVersion: '1' })
-  });
+export async function confirmTrade(previewId: string, idempotencyKey: string, scope: AccountScope): Promise<FinancialReceipt> {
+  return requestJson<FinancialReceipt>(`/api/v1/trade-previews/${encodeURIComponent(previewId)}/confirm`, value => {
+    const trade = parseTrade(value);
+    if (!isRecord(value) || trade.previewId !== previewId || !isOpaqueId(value.receiptId) || !trade.roundId ||
+        !trade.units || !trade.acceptedPrice || !isDecimal(value.resultingCash) || !isDecimal(value.roundingResidualUsd, true) ||
+        typeof value.filledAt !== 'string' || !Number.isFinite(Date.parse(value.filledAt))) throw new Error();
+    return { ...trade, contractVersion: '1', simulated: true, roundId: trade.roundId, units: trade.units, acceptedPrice: trade.acceptedPrice,
+      receiptId: value.receiptId, resultingCash: value.resultingCash, roundingResidualUsd: value.roundingResidualUsd, filledAt: value.filledAt };
+  }, { method: 'POST', idempotencyKey, body: { contractVersion: '1' }, scope });
 }
 
-export async function fetchServerPortfolio(roundId: string): Promise<ServerPortfolio> {
-  return requestJson<ServerPortfolio>(`/api/v1/rounds/${encodeURIComponent(roundId)}/portfolio`, { method: 'GET' });
+function parsePosition(value: unknown): ServerPosition {
+  if (!isRecord(value) || typeof value.instrumentId !== 'string' || !value.instrumentId || !isDecimal(value.units) ||
+      !isDecimal(value.remainingBasisUsd) || !isDecimal(value.realizedPnlUsd, true) ||
+      (value.averageCostUsd != null && !isDecimal(value.averageCostUsd))) throw new Error();
+  return {
+    instrumentId: value.instrumentId, units: value.units, remainingBasisUsd: value.remainingBasisUsd,
+    realizedPnlUsd: value.realizedPnlUsd, ...(value.averageCostUsd !== undefined && { averageCostUsd: value.averageCostUsd })
+  };
+}
+
+function parseValuation(value: unknown): NonNullable<ServerPortfolio['valuation']> {
+  if (!isRecord(value)) throw new Error();
+  const { status, totalValue, roundPnlUsd, returnPercent } = value;
+  if (status === 'complete' && isDecimal(totalValue) && isDecimal(roundPnlUsd, true) && isDecimal(returnPercent, true)) {
+    return { status, totalValue, roundPnlUsd, returnPercent };
+  }
+  if ((status === 'incomplete' || status === 'archived') && totalValue === null && roundPnlUsd === null && returnPercent === null) {
+    return { status, totalValue, roundPnlUsd, returnPercent };
+  }
+  throw new Error();
+}
+
+export function fetchServerPortfolio(roundId: string, scope: AccountScope): Promise<ServerPortfolio> {
+  return requestJson<ServerPortfolio>(`/api/v1/rounds/${encodeURIComponent(roundId)}/portfolio`, value => {
+    if (!isRecord(value) || value.contractVersion !== '1' || value.roundId !== roundId || value.simulated !== true ||
+        !isDecimal(value.startingCash) || !isDecimal(value.cash) || typeof value.paused !== 'boolean' ||
+        (value.status !== 'active' && value.status !== 'archived') || !Array.isArray(value.positions)) throw new Error();
+    const valuation = parseValuation(value.valuation);
+    if ((value.status === 'archived') !== (valuation.status === 'archived')) throw new Error();
+    return {
+      contractVersion: '1', roundId, cash: value.cash, startingCash: value.startingCash, status: value.status,
+      paused: value.paused, positions: value.positions.map(parsePosition), valuation
+    };
+  }, { scope });
 }
 
 /** Review-step sentence built from the *preview* the server returned. */

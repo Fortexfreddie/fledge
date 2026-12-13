@@ -1,12 +1,15 @@
-import { Suspense, lazy, useEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router';
 import { Icon, type IconName } from './components/Icon';
 import { LearningProvider, useLearning } from './components/LearningProvider';
+import { useSession } from './components/SessionProvider';
 import { PipProvider, usePip } from './components/PipProvider';
 import { LogoGlyph } from './components/Pip';
 import { Chip, Skeleton, cx } from './components/ui';
 import { Home } from './pages/Home';
 import { earnedXp } from './lib/progress';
+import { learningStorageKey } from './lib/model';
+import { takeResetToken } from './lib/auth';
 
 const Explore = lazy(() => import('./pages/Explore').then(m => ({ default: m.Explore })));
 const AssetDetail = lazy(() => import('./pages/AssetDetail').then(m => ({ default: m.AssetDetail })));
@@ -15,6 +18,7 @@ const Learn = lazy(() => import('./pages/Learn').then(m => ({ default: m.Learn }
 const LessonDetail = lazy(() => import('./pages/Learn').then(m => ({ default: m.LessonDetail })));
 const YourSpace = lazy(() => import('./pages/YourSpace').then(m => ({ default: m.YourSpace })));
 const NotFound = lazy(() => import('./pages/YourSpace').then(m => ({ default: m.NotFound })));
+const Account = lazy(() => import('./pages/Account').then(m => ({ default: m.Account })));
 
 const navigation: { path: string; label: string; icon: IconName }[] = [
   { path: '/', label: 'Workspace', icon: 'home' },
@@ -39,22 +43,22 @@ function BrandMark() {
   );
 }
 
-function Layout() {
+function Layout({ accountPage = false }: { accountPage?: boolean }) {
   const { pathname } = useLocation();
   const previousPath = useRef(pathname);
   const greetedRef = useRef(false);
-  const { state, storageIssue } = useLearning();
+  const { state, storageIssue, ready } = useLearning();
   const pip = usePip();
   const xp = earnedXp(state);
 
   useEffect(() => {
-    if (greetedRef.current) return;
+    if (accountPage || !ready || greetedRef.current) return;
     greetedRef.current = true;
     if (state.reflections.length === 0 && state.completedLessonIds.length === 0) {
       pip.emit('first-visit');
     }
     // Runs once on mount; greeting preference is persisted by PipProvider.
-  }, []);
+  }, [accountPage, ready]);
 
   useEffect(() => {
     if (storageIssue) window.dispatchEvent(new CustomEvent('pip:storage-unavailable'));
@@ -173,9 +177,27 @@ function Layout() {
   );
 }
 
-export function App() {
+export function App({ resetLink }: { resetLink: { token: string | null } }) {
+  const { session } = useSession();
+  const { pathname } = useLocation();
+  const [resetToken, setResetToken] = useState(resetLink.token);
+  useEffect(() => {
+    resetLink.token = null;
+    // Opening a new link while on the reset page is a same-document navigation.
+    const onPop = () => { if (window.location.hash) setResetToken(takeResetToken()); };
+    window.addEventListener('popstate', onPop, true);
+    return () => window.removeEventListener('popstate', onPop, true);
+  }, [resetLink]);
+  useEffect(() => {
+    if (!/^\/reset(?:-password)?\/?$/.test(pathname)) setResetToken(null);
+  }, [pathname]);
+
+  // Existing browser lessons are not account XP. Keep the original guest key intact,
+  // and unmount drafts, Pip messages and private ticket state on identity changes.
+  const storageKey = session.status === 'authenticated' ? `${learningStorageKey}.${session.account.accountId}` : learningStorageKey;
+  const ready = session.status !== 'restoring' && (session.status !== 'unavailable' || session.guestStorage);
   return (
-    <LearningProvider>
+    <LearningProvider key={storageKey} storageKey={storageKey} ready={ready}>
       <PipProvider>
         <Routes>
           <Route element={<Layout />}>
@@ -187,6 +209,14 @@ export function App() {
             <Route path="learn/:lessonId" element={<LessonDetail />} />
             <Route path="your-space" element={<YourSpace />} />
             <Route path="*" element={<NotFound />} />
+          </Route>
+          <Route element={<Layout accountPage />}>
+            <Route path="account" element={<Account page="account" />} />
+            <Route path="sign-in" element={<Account page="sign-in" />} />
+            <Route path="sign-up" element={<Account page="sign-up" />} />
+            <Route path="forgot-password" element={<Account page="forgot-password" />} />
+            <Route path="reset-password" element={<Account page="reset-password" resetToken={resetToken} />} />
+            <Route path="reset" element={<Account page="reset-password" resetToken={resetToken} />} />
           </Route>
         </Routes>
       </PipProvider>

@@ -9,8 +9,6 @@ import {
   createRound,
   createTradePreview,
   describeDisabledReasons,
-  fetchActiveRound,
-  fetchSession,
   fetchServerPortfolio,
   mapTradeError,
   newIdempotencyKey,
@@ -21,28 +19,26 @@ import {
   type TradePreview
 } from '../lib/trading';
 import { Icon } from './Icon';
+import { useSession } from './SessionProvider';
 import { Button, Card, Chip, cx } from './ui';
 
-/**
- * Signed-in boundary. This round builds NO sign-in UI (brief: account
- * boundary decision). When there is no session we show a plain placeholder
- * and no form fields that collect anything.
- */
 export function AuthGate({ children }: { children: ReactNode }) {
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void fetchSession().then(ok => {
-      if (alive) setSignedIn(ok);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
-  if (signedIn === null) {
+  const { session, refresh } = useSession();
+  if (session.status === 'restoring') {
     return <p className="text-caption font-bold text-ink-soft">Checking your sign-in…</p>;
   }
-  if (!signedIn) {
+  if (session.status === 'unavailable') {
+    return (
+      <div className="rounded-control border-2 border-line bg-surface p-4">
+        <p role="alert" className="text-caption font-bold text-ink-soft">{session.message}</p>
+        <Button variant="secondary" size="sm" className="mt-3" onClick={() => void refresh()}>Try again</Button>
+      </div>
+    );
+  }
+  if (session.status === 'expired') {
+    return <p role="status" className="text-caption font-bold text-ink-soft">Your session ended. Sign in again to continue.</p>;
+  }
+  if (session.status !== 'authenticated') {
     return (
       <div className="rounded-control border-2 border-line bg-surface p-4">
         <h3 className="text-title">Sign in to practice trading</h3>
@@ -69,7 +65,10 @@ export function TradeTicket({
   coverageComplete?: boolean;
   className?: string;
 }) {
-  const canTrade = capabilities.canTrade(instrument);
+  const { session } = useSession();
+  const scope = session.status === 'authenticated' ? session.scope : undefined;
+  const activeRoundId = session.status === 'authenticated' ? session.account.activeRoundId : null;
+  const canTrade = capabilities.tradingPolicyEnabled && capabilities.canTrade(instrument);
   const [action, setAction] = useState<'buy' | 'sell'>('buy');
   const [amount, setAmount] = useState('10');
   const [reason, setReason] = useState<BuyReason>('learn');
@@ -82,6 +81,7 @@ export function TradeTicket({
   const [cash, setCash] = useState<string | null>(null);
   const [roundId, setRoundId] = useState<string | null>(null);
   const confirmKeyRef = useRef<string | null>(null);
+  const roundKeyRef = useRef<string | null>(null);
   const previewedRef = useRef(false);
 
   const reasons = describeDisabledReasons(instrument.disabledReasons);
@@ -90,19 +90,15 @@ export function TradeTicket({
   const priceText = priceDecimal ? formatMarketUsd(priceDecimal) : 'Unavailable';
 
   useEffect(() => {
-    if (!canTrade) return;
+    if (!canTrade || !scope || !activeRoundId) return;
     let alive = true;
-    void fetchActiveRound().then(round => {
-      if (!alive || !round) return;
-      setRoundId(round.roundId);
-      void fetchServerPortfolio(round.roundId).then(p => {
-        if (alive) setCash(p.cash);
-      }).catch(() => undefined);
-    });
+    void fetchServerPortfolio(activeRoundId, scope).then(p => {
+      if (alive && !scope.signal.aborted) setCash(p.cash);
+    }).catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, [canTrade]);
+  }, [activeRoundId, canTrade, scope]);
 
   const fail = (error: unknown) => {
     const mapped = mapTradeError(error);
@@ -111,20 +107,14 @@ export function TradeTicket({
   };
 
   const ensureRound = async (): Promise<string> => {
+    if (!scope) throw new Error('Sign-in required.');
+    if (activeRoundId) return activeRoundId;
     if (roundId) return roundId;
-    const existing = await fetchActiveRound();
-    if (existing) {
-      setRoundId(existing.roundId);
-      return existing.roundId;
-    }
-    const created = (await createRound('100', newIdempotencyKey())) as {
-      result?: { round?: { id?: string }; id?: string };
-    };
-    const id = created.result?.round?.id ?? created.result?.id;
-    if (!id) throw new Error('round id missing');
-    setRoundId(id);
-    setCash('100');
-    return id;
+    roundKeyRef.current ??= newIdempotencyKey();
+    const created = await createRound('100', roundKeyRef.current, scope);
+    setRoundId(created.roundId);
+    setCash(created.cash);
+    return created.roundId;
   };
 
   const toReview = async () => {
@@ -134,12 +124,13 @@ export function TradeTicket({
       setFieldError('Enter an amount in dollars, like 10 or 10.50.');
       return;
     }
-    if (!canTrade) return;
+    if (!canTrade || !scope || pending) return;
     setPending(true);
     try {
       const id = await ensureRound();
       const input: TradeCommandInput = { instrumentId: instrument.id, action, amountUsd: amount, reason: action === 'buy' ? reason : undefined };
-      const result = await createTradePreview(id, input);
+      const result = await createTradePreview(id, input, scope);
+      if (scope.signal.aborted) return;
       setPreview(result);
       confirmKeyRef.current = newIdempotencyKey();
       setStep('review');
@@ -148,25 +139,26 @@ export function TradeTicket({
         window.dispatchEvent(new CustomEvent('pip:trade-preview', { detail: { symbol: instrument.symbol } }));
       }
     } catch (error) {
-      fail(error);
+      if (!scope.signal.aborted) fail(error);
     } finally {
       setPending(false);
     }
   };
 
   const confirm = async () => {
-    if (!preview) return;
+    if (!preview || !scope || !canTrade || pending) return;
     setPending(true);
     setErrorText(null);
     try {
       confirmKeyRef.current ??= newIdempotencyKey();
-      const result = await confirmTrade(preview.previewId, confirmKeyRef.current);
+      const result = await confirmTrade(preview.previewId, confirmKeyRef.current, scope);
+      if (scope.signal.aborted) return;
       setReceipt(result);
       setStep('result');
       setCash(result.resultingCash);
       window.dispatchEvent(new CustomEvent('pip:trade-confirmed', { detail: { action: result.action, instrumentId: result.instrumentId } }));
     } catch (error) {
-      fail(error);
+      if (!scope.signal.aborted) fail(error);
     } finally {
       setPending(false);
     }

@@ -7,6 +7,7 @@ import { matchesPracticeSource, practiceNumeric, practicePolicy, SimulationError
 import { ApiError, isOpaqueId, isRecord, requestJson, type AccountScope } from './api.ts';
 
 export { ApiError as TradeApiError };
+export const newIdempotencyKey = (): string => crypto.randomUUID();
 export type RoundChange = { action: 'create' | 'reset'; startingCash: string } | { action: 'pause' | 'archive' } | { action: 'rules' | 'resume'; rules: Rules };
 export type RoundList = { activeRoundId: string | null; rounds: PracticeRound[]; nextCursor: string | null };
 export type Confirmation = { previewId: string; roundId: string; key: string };

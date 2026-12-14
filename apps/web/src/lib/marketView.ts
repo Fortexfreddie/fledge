@@ -1,161 +1,60 @@
-import type { MarketHistoryPoint } from './market';
+import type { MarketHistoryPoint } from './market.ts';
 import { formatMarketUsd } from './market.ts';
-import { historyGeometry } from './chart.ts';
+import { historyGeometry, intervalBreak } from './chart.ts';
+import { observedChange, scaledPrice } from './marketNumbers.ts';
 
-export const RANGES = ['1D', '7D', '1M', '3M', '1Y'] as const;
-export type RangeKey = (typeof RANGES)[number];
-
-const DAY_MS = 86_400_000;
-const RANGE_DAYS: Record<RangeKey, number> = {
-  '1D': 1,
-  '7D': 7,
-  '1M': 30,
-  '3M': 90,
-  '1Y': 365
-};
-
-export function pointsInRange(points: MarketHistoryPoint[], range: RangeKey): MarketHistoryPoint[] {
-  const last = points.at(-1);
-  if (!last) return [];
-  const cutoff = Date.parse(last.at) - RANGE_DAYS[range] * DAY_MS;
-  return points.filter(point => Date.parse(point.at) >= cutoff);
+export const formatPriceString = formatMarketUsd;
+export function intervalName(seconds: number) {
+  if (seconds < 3600) return `${seconds / 60} min`;
+  if (seconds < 86400) return `${seconds / 3600}h`;
+  return seconds === 86400 ? '1 day' : `${seconds / 86400} days`;
 }
 
-function numeric(value: string | undefined): number | null {
-  if (value === undefined) return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
+export function seriesChange(points: MarketHistoryPoint[]) {
+  return points.length < 2 ? null : observedChange(points[0]!.price, points.at(-1)!.price);
 }
 
-export function percentBetween(from: number, to: number): number | null {
-  if (!Number.isFinite(from) || !Number.isFinite(to) || from <= 0) return null;
-  return ((to - from) / from) * 100;
+export function observedRange(points: MarketHistoryPoint[]) {
+  if (!points.length) return null;
+  let low = points[0]!.price, high = low;
+  for (const p of points) {
+    if (scaledPrice(p.low ?? p.price) < scaledPrice(low)) low = p.low ?? p.price;
+    if (scaledPrice(p.high ?? p.price) > scaledPrice(high)) high = p.high ?? p.price;
+  }
+  return { low, high };
 }
 
-export function seriesChange(points: MarketHistoryPoint[]): number | null {
-  const first = points[0];
-  const last = points.at(-1);
-  if (!first || !last || points.length < 2) return null;
-  const from = numeric(first.price);
-  const to = numeric(last.price);
-  if (from === null || to === null) return null;
-  return percentBetween(from, to);
-}
-
-function windowedChange(points: MarketHistoryPoint[], days: number): number | null {
+/** No interpolation and no partial candle as a completed close. */
+export function windowChange(points: MarketHistoryPoint[], days: 1 | 7) {
   const last = points.at(-1);
   if (!last) return null;
-  const cutoff = Date.parse(last.at) - days * DAY_MS;
-  const first = points.find(point => Date.parse(point.at) === cutoff);
-  if (!first) return null;
-  const from = numeric(first.price);
-  const to = numeric(last.price);
-  if (from === null || to === null) return null;
-  return percentBetween(from, to);
+  const cutoff = Date.parse(last.at) - days * 86400000;
+  const first = points.find(p => Date.parse(p.at) === cutoff);
+  return first ? observedChange(first.price, last.price) : null;
 }
 
-/** Compare like-for-like points. A partial candle is not a 24-hour window. */
-export function dayChange(points: MarketHistoryPoint[]): number | null {
-  return windowedChange(points, 1);
-}
-
-export function weekChange(points: MarketHistoryPoint[]): number | null {
-  return windowedChange(points, 7);
-}
-
-export interface PriceRange {
-  low: number;
-  high: number;
-}
-
-/** The newest observation's range when the source reports it, else sampled prices in 24h. */
-export function range24h(points: MarketHistoryPoint[]): PriceRange | null {
-  const last = points.at(-1);
-  if (!last) return null;
-  const low = numeric(last.low);
-  const high = numeric(last.high);
-  if (low !== null && high !== null) return { low, high };
-  const cutoff = Date.parse(last.at) - DAY_MS;
-  const sampled = points
-    .filter(point => Date.parse(point.at) >= cutoff)
-    .map(point => numeric(point.price))
-    .filter((value): value is number => value !== null);
-  if (sampled.length < 2) return null;
-  return { low: Math.min(...sampled), high: Math.max(...sampled) };
-}
-
-/** Volume is only reported for sources that return OHLCV observations. */
-export function volume24h(points: MarketHistoryPoint[]): number | null {
-  return numeric(points.at(-1)?.volume);
-}
-
-export interface StepMove {
-  percent: number;
-  at: string;
-}
-
-/** The largest single-step move in the series, when it is at least 5%. */
-export function largestStep(points: MarketHistoryPoint[], threshold = 5): StepMove | null {
-  let best: StepMove | null = null;
-  for (let index = 1; index < points.length; index += 1) {
-    const previous = points[index - 1];
-    const current = points[index];
-    if (!previous || !current) continue;
-    const from = numeric(previous.price);
-    const to = numeric(current.price);
-    if (from === null || to === null) continue;
-    const percent = percentBetween(from, to);
-    if (percent === null || Math.abs(percent) < threshold) continue;
-    if (!best || Math.abs(percent) > Math.abs(best.percent)) best = { percent, at: current.at };
+export function largestStep(points: MarketHistoryPoint[], interval: number) {
+  let best: { percent: number; at: string } | null = null;
+  for (let i = 1; i < points.length; i++) {
+    const previous = points[i - 1]!, current = points[i]!;
+    if (intervalBreak(Date.parse(current.at) - Date.parse(previous.at), interval, !!current.open)) continue;
+    const percent = observedChange(previous.price, current.price);
+    if (percent !== null && Math.abs(percent) >= 5 && (!best || Math.abs(percent) > Math.abs(best.percent))) best = { percent, at: current.at };
   }
   return best;
 }
 
-export function dayLabel(iso: string, now = Date.now()): string {
-  const time = Date.parse(iso);
-  if (!Number.isFinite(time)) return 'that day';
-  if (now - time < 6 * DAY_MS) {
-    return new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' }).format(new Date(time));
-  }
-  return new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(time));
+export function formatPercent(value: number) {
+  const amount = Math.abs(value);
+  if (!Number.isFinite(amount)) return 'Unavailable';
+  if (amount > 0 && amount < .01) return '<0.01%';
+  return `${amount >= 1e6 ? amount.toExponential(2) : amount.toFixed(2).replace(/\.?0+$/, '')}%`;
 }
 
-export function formatAmount(value: number | null): string {
-  if (value === null || !Number.isFinite(value)) return 'Unavailable';
-  if (value >= 1) {
-    return `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  }
-  return `$${value.toLocaleString('en-US', { maximumSignificantDigits: 4 })}`;
-}
-
-export function formatCompactUsd(value: number | null): string {
-  if (value === null || !Number.isFinite(value)) return 'Unavailable';
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    notation: 'compact',
-    maximumFractionDigits: 1
-  }).format(value);
-}
-
-export function formatPercent(value: number): string {
-  return `${Math.abs(value).toFixed(1)}%`;
-}
-
-export function formatPriceString(value: string | null | undefined): string {
-  return formatMarketUsd(value);
-}
-
-export interface SparkGeometry {
-  path: string;
-  width: number;
-  height: number;
-}
-
-export function sparkline(points: MarketHistoryPoint[], width = 112, height = 36, padding = 3): SparkGeometry | null {
+export function sparkline(points: MarketHistoryPoint[], width = 112, height = 36, padding = 3, intervalMs?: number) {
   if (points.length < 2) return null;
-  const plot = historyGeometry(points, false, { width, height, left: padding, right: width - padding, top: padding, bottom: height - padding });
+  const plot = historyGeometry(points, false, { width, height, left: padding, right: width - padding, top: padding, bottom: height - padding }, intervalMs);
   if (!plot) return null;
-  const path = plot.segments.map(segment => segment.map((point, index) => `${index === 0 ? 'M' : 'L'}${plot.horizontal(point.at).toFixed(1)} ${plot.vertical(point.price).toFixed(1)}`).join(' ')).join(' ');
+  const path = plot.segments.map(segment => segment.map((point, i) => `${i ? 'L' : 'M'}${plot.horizontal(point.at).toFixed(1)} ${plot.vertical(point.price).toFixed(1)}`).join(' ') + (segment.length === 1 ? 'h0' : '')).join(' ');
   return { path, width, height };
 }

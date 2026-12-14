@@ -9,6 +9,7 @@ import {
   type RecordedLesson, type ReplayDays, type ReplayHistory, type ReplayInstrument
 } from '../lib/replay';
 import { formatMarketUsd } from '../lib/market';
+import { readablePrice } from '../lib/marketNumbers';
 
 const defaults = { startingCashUsd: '100', openingBuyUsd: '20', limitPercent: '25' };
 const card = 'min-w-0 p-5 sm:p-6';
@@ -37,7 +38,7 @@ function GuidedScenario({ lesson }: { lesson: RecordedLesson }) {
       <h2 className="text-title">Historical RAY/USDC replay</h2>
       <p className="mt-2 text-body text-ink-soft">You started with {displayValue(terms.startingCashUsd)} in virtual USD. You invested {displayValue(terms.openingBuyUsd)} in RAY at the first close. Could you add {displayValue(lesson.suggestedBuyUsd)} and stay within {terms.limitPercent}%?</p>
       <p className="mt-4 text-caption font-extrabold">{point.date} · Completed UTC close</p>
-      <p className="num mt-1 text-body font-bold [overflow-wrap:anywhere]">{formatMarketUsd(point.closeUsd)} per RAY</p>
+      <p className="num mt-1 text-body font-bold [overflow-wrap:anywhere]">{readablePrice(point.closeUsd)} per RAY</p>
       <p className="mt-2 text-caption font-bold text-ink-soft">{marketData.delivery === 'recorded' ? `Recorded evidence · verification: ${marketData.verification}` : 'Recorded prices matched by CoinGecko Pro'} · Solana</p>
       <Credit attribution={source.attribution} />
       <div className="mt-2"><Button onClick={switchDay}>{later ? 'Back to' : 'Compare with'} {later ? first.date : second.date}</Button></div>
@@ -169,14 +170,15 @@ function Explore({ id, context }: { id: string; context: string }) {
 
 export function Replay({ guided = false }: { guided?: boolean }) {
   const { assetId } = useParams();
-  const { search } = useLocation();
+  const { search, state } = useLocation();
+  const navigate = useNavigate();
   const id = guided ? 'raydium' : assetId;
   const back = replayReturn(search, id);
   const context = replayContext(search, id);
   const mission = id === 'raydium' ? 'solana-pools' : id === 'ethereum' ? 'blockchain-programs' : !id || id === 'bitcoin' ? 'coin-prices' : null;
   return <>
     <div className="flex flex-wrap items-center justify-between gap-x-3">
-      <BackLink to={back.to}>{back.label}</BackLink>
+      {state?.returnToChart ? <button type="button" className={courseLink} onClick={() => void navigate(-1)}>Back to chart</button> : <BackLink to={back.to}>{back.label}</BackLink>}
       <Link className={courseLink} to={`${guided ? '/replay' : '/replay/guided/raydium'}${context}`}>{guided ? 'Explore other assets' : 'Try the guided RAY lesson'}</Link>
     </div>
     <CourseHeading>{guided ? 'How much more RAY fits?' : 'Market Replay Lab'}</CourseHeading>

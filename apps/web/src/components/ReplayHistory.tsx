@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
-import { historyGeometry } from '../lib/chart';
-import { formatMarketUsd } from '../lib/market';
+import { readablePrice } from '../lib/marketNumbers';
 import type { ReplayHistory, ReplayObservation } from '../lib/replay';
 import { PriceChart } from './PriceChart';
 import { labelClass, summaryClass } from './ReplayControls';
@@ -39,22 +38,9 @@ export function HistoryInfo({ history }: { history: ReplayHistory }) {
   </div>;
 }
 
-function SelectedChart({ selected }: { selected: ReplayObservation[] }) {
+function SelectedChart({ selected, symbol }: { selected: ReplayObservation[]; symbol: string }) {
   const points = useMemo(() => selected.map(o => ({ at: o.periodEnd ?? o.at, price: o.priceUsd })), [selected]);
-  const gaps = points.some((p, i) => i > 0 && Date.parse(p.at) - Date.parse(points[i - 1]!.at) !== 86400000);
-  // A sparse selection may not have enough successive days for the market
-  // chart's inferred cadence. Show isolated marks, never a line across a gap.
-  if (gaps) {
-    const plot = historyGeometry(points, false, { width: 600, height: 190, left: 8, right: 592, top: 10, bottom: 180 });
-    if (!plot) return null;
-    return <figure className="my-3">
-      <svg viewBox="0 0 600 190" aria-hidden="true" className="w-full">
-        {points.map(p => <circle key={p.at} cx={plot.horizontal(p.at)} cy={plot.vertical(p.price)} r="4" className="fill-brand-text" />)}
-      </svg>
-      <figcaption className="text-caption text-ink-soft">One dot per observed day, earliest to latest. Gaps have no prices. See the exact prices below.</figcaption>
-    </figure>;
-  }
-  return <PriceChart key={`${points[0]?.at}:${points.at(-1)?.at}`} points={points} className="my-2" />;
+  return <PriceChart key={`${points[0]?.at}:${points.at(-1)?.at}`} points={points} symbol={symbol} intervalMs={86400000} className="my-2" />;
 }
 
 export function DateChoices({ history, first, second, change }: {
@@ -70,13 +56,13 @@ export function DateChoices({ history, first, second, change }: {
             {observations.map(o => <option key={o.id} value={o.id} disabled={i === 0 ? o.date >= second.date : o.date <= first.date}>{o.date}</option>)}
           </select>
         </label>
-        <p className="num mt-2 text-caption font-bold [overflow-wrap:anywhere]">{formatMarketUsd(point.priceUsd)} per {symbol}</p>
+        <p className="num mt-2 text-caption font-bold [overflow-wrap:anywhere]">{readablePrice(point.priceUsd)} per {symbol}</p>
       </div>)}
     </div>
     <p className="mt-3 text-caption text-ink-soft">{source.kind === 'pool-close'
       ? `Solana ${symbol}/USDC daily closes in USD. Each UTC day ends at 00:00 the next day, where its price is plotted.`
       : `Coin-wide ${symbol} price in USD · daily samples at 00:00 UTC`}</p>
-    <SelectedChart selected={selected} />
+    <SelectedChart selected={selected} symbol={symbol} />
     <HistoryInfo history={history} />
   </>;
 }

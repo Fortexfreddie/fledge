@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { instrumentId } from '@fledge/contracts';
+import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { historyRange, instrumentId, marketHistoryQuery, type HistoryRange } from '@fledge/contracts';
 import { z } from 'zod';
 import { ZodPipe } from '../../platform/zod.pipe';
 import { MarketService } from './market.service';
@@ -15,5 +15,9 @@ export class MarketController {
   @Get(':id/price')
   price(@Param('id', new ZodPipe(instrumentId)) id: string, @Query(new ZodPipe(z.strictObject({}))) _query: unknown) { return this.market.price(id); }
   @Get(':id/history')
-  history(@Param('id', new ZodPipe(instrumentId)) id: string, @Query(new ZodPipe(z.strictObject({}))) _query: unknown) { return this.market.history(id); }
+  @ApiQuery({ name: 'range', required: false, enum: historyRange.options, description: 'Lookback window. Minute/hour ranges use available source granularity; 365 is coin-only. Defaults: coins 7, tokens 30.' })
+  @ApiQuery({ name: 'type', required: false, enum: ['ohlc'], description: 'Request genuine candles instead of coin samples. Tokens always supply OHLCV.' })
+  history(@Param('id', new ZodPipe(instrumentId)) id: string, @Query(new ZodPipe(marketHistoryQuery)) query: { range?: HistoryRange; type?: 'ohlc' }) {
+    return this.market.history(id, query.range, query.type === 'ohlc');
+  }
 }

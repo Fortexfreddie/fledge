@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { eligibleUntil, practicePolicy, snapshotEligibility } from '@fledge/simulation-core';
-import { getMarketCatalog, getMarketHistory, getMarketPrice, type CatalogResponse, type HistoryResponse, type PriceResponse } from './market';
+import type { HistoryRange } from '@fledge/contracts';
+import { getMarketCatalog, getMarketHistory, getMarketPrice, type CatalogInstrument, type CatalogResponse, type HistoryResponse, type PriceResponse } from './market';
 
 export interface RequestState<T> { status: 'loading' | 'ready' | 'error'; data: T | null; error: string }
 const loading = <T>(): RequestState<T> => ({ status: 'loading', data: null, error: '' });
@@ -40,23 +41,31 @@ function useRequest<T>(key: string, load: (refresh: boolean) => Promise<T>, refr
       void load(manual).then(data => {
         if (current) setResult({ key, attempt, value: { status: 'ready', data, error: '' } });
       }).catch((error: unknown) => {
-        if (current) setResult({ key, attempt, value: { status: 'error', data: null, error: error instanceof Error ? error.message : 'Market data is unavailable.' } });
+        if (current) setResult(previous => ({ key, attempt, value: { status: 'error',
+          data: key === 'catalog' ? previous.value.data : null,
+          error: error instanceof Error ? error.message : 'Market data is unavailable.' } }));
       }).finally(() => { busy = false; });
     }
-    run(attempt > 0);
-    const unsubscribe = refresh ? subscribePrices(run) : undefined;
+    run(attempt > 0 && result.key === key);
+    const unsubscribe = refresh && key ? subscribePrices(run) : undefined;
     const retry = () => setAttempt(value => value + 1);
     if (refresh) retries.addEventListener(key, retry);
     return () => { current = false; unsubscribe?.(); retries.removeEventListener(key, retry); };
   }, [key, attempt, refresh]);
-  const state = result.key === key && result.attempt === attempt ? result.value : loading<T>();
+  const state = result.key === key && (result.attempt === attempt || (key === 'catalog' && result.value.data)) ? result.value : loading<T>();
   return { ...state, retry: () => {
     if (refresh) retries.dispatchEvent(new Event(key));
     else setAttempt(value => value + 1);
   } };
 }
 
-export function useMarketCatalog() { return useRequest<CatalogResponse>('catalog', refresh => getMarketCatalog(refresh), true); }
+export function useMarketCatalog() {
+  const catalog = useRequest<CatalogResponse>('catalog', refresh => getMarketCatalog(refresh), true);
+  // A failed refresh may preserve navigation, never an old permission.
+  if (catalog.status === 'error' && catalog.data) return { ...catalog, data: { ...catalog.data,
+    instruments: catalog.data.instruments.map(item => ({ ...item, tradeEnabled: false, valuationEnabled: false })) } };
+  return catalog;
+}
 export function useMarketPrice(instrumentId: string) {
   const price = useRequest<PriceResponse>(instrumentId, refresh => getMarketPrice(instrumentId, refresh), true);
   const snapshot = price.data?.snapshot;
@@ -71,8 +80,8 @@ export function useMarketPrice(instrumentId: string) {
   }
   return price;
 }
-export function useMarketData(instrumentId: string) {
-  const price = useMarketPrice(instrumentId);
-  const history = useRequest<HistoryResponse>(instrumentId, refresh => getMarketHistory(instrumentId, refresh));
+export function useMarketData(instrument: CatalogInstrument, range?: HistoryRange, enabled = true, ohlc = false) {
+  const price = useMarketPrice(enabled ? instrument.id : '');
+  const history = useRequest<HistoryResponse>(enabled ? `${instrument.id}:${range ?? 'default'}:${ohlc}` : '', refresh => getMarketHistory(instrument, refresh, range, ohlc));
   return { price, history };
 }

@@ -14,14 +14,14 @@ function WeeklyDots() {
   const active = activityDayKeys(state);
   const filled = weekKeys.filter(key => active.has(key)).length;
   return (
-    <div className="mt-3 flex items-center gap-2">
+    <div className="mt-3 flex flex-wrap items-center gap-2">
       <span className="text-eyebrow text-learn-text">This week</span>
-      <span className="flex gap-1" role="img" aria-label={`Practised on ${filled} of 7 days this week`}>
+      <span className="flex max-w-full gap-1" role="img" aria-label={`Practised on ${filled} of 7 days this week`}>
         {days.map((day, index) => (
           <span
             key={day}
             title={day}
-            className={`size-3 rounded-full border-2 ${active.has(weekKeys[index]!) ? 'border-brand bg-brand' : 'border-line-strong bg-white'}`}
+            className={`size-[12px] rounded-full border-2 ${active.has(weekKeys[index]!) ? 'border-brand bg-brand' : 'border-line-strong bg-white'}`}
           />
         ))}
       </span>

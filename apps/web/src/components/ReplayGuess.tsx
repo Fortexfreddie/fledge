@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { scaledPrice } from '../lib/marketNumbers';
 import type { MarketHistoryPoint } from '../lib/market';
 import { useLearning } from './LearningProvider';
 import { PriceChart } from './PriceChart';
@@ -8,23 +9,28 @@ import { Button, Card } from './ui';
 export function ReplayGuessCard({
   points,
   symbol,
+  intervalMs,
+  retrievedAt,
   className = ''
 }: {
   points: MarketHistoryPoint[];
   symbol: string;
+  intervalMs?: number;
+  retrievedAt?: string;
   className?: string;
 }) {
   const { recordPrediction } = useLearning();
   const [guess, setGuess] = useState<'higher' | 'lower' | null>(null);
   const [finished, setFinished] = useState(false);
   const visibleCount = Math.ceil(points.length * 0.8);
-  const visible = points.slice(0, visibleCount);
+  const visible = useMemo(() => points.slice(0, visibleCount), [points, visibleCount]);
   const enough = points.length >= 30;
 
   if (!enough) return null;
   const lastVisible = visible.at(-1)!;
   const actualLast = points.at(-1)!;
-  const actualHigher = Number(actualLast.price) > Number(lastVisible.price);
+  const difference = scaledPrice(actualLast.price) - scaledPrice(lastVisible.price);
+  const actualHigher = difference > 0n;
   const correct = guess !== null && (guess === 'higher') === actualHigher;
 
   const finish = () => {
@@ -42,7 +48,7 @@ export function ReplayGuessCard({
             than where it stops?
           </p>
           <div className="mt-3">
-            <PriceChart points={visible} />
+            <PriceChart compact points={visible} symbol={symbol} intervalMs={intervalMs} retrievedAt={retrievedAt} />
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button type="button" className="flex-1" onClick={() => setGuess('higher')}>
@@ -56,10 +62,10 @@ export function ReplayGuessCard({
       ) : (
         <>
           <div className="mt-3">
-            <PriceChart points={points} />
+            <PriceChart compact points={points} symbol={symbol} intervalMs={intervalMs} retrievedAt={retrievedAt} />
           </div>
           <p className="mt-3 text-body font-extrabold text-ink">
-            {correct ? 'You called it — this time.' : 'Not this time.'}
+            {difference === 0n ? 'The last price was unchanged.' : correct ? 'You called it — this time.' : 'Not this time.'}
           </p>
           <p className="mt-1 text-caption font-bold text-ink-soft">
             Prices are hard to predict, even for experts. The point is noticing how certain it felt before the reveal.

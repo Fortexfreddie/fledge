@@ -4,7 +4,8 @@ import { instrumentId, type PrivateBuyContent, type TradeCommand } from '@fledge
 import { practiceNumeric, validateAmount } from '@fledge/simulation-core';
 import { capabilities } from '../lib/capabilities';
 import { estimateUnits } from '../lib/decimal';
-import { formatMarketUsd, type CatalogInstrument } from '../lib/market';
+import type { CatalogInstrument } from '../lib/market';
+import { readablePrice } from '../lib/marketNumbers';
 import { describeDisabledReasons, mapTradeError, type Review } from '../lib/trading';
 import { useMarketPrice } from '../lib/useMarketData';
 import { Icon } from './Icon';
@@ -138,8 +139,9 @@ function Ticket({ instrument }: { instrument: CatalogInstrument }) {
             </label>
           </>}
           {available && price.data ? <div className="mt-3 text-caption text-ink-soft">
-            <p>Reference: <span className="num">{formatMarketUsd(quote)}</span>{estimate && /[1-9]/.test(estimate) ? ` · about ${estimate} ${instrument.symbol} (estimate)` : ''}</p>
+            <p>Reference: <span className="num">{readablePrice(quote)}</span>{estimate && /[1-9]/.test(estimate) ? ` · about ${estimate} ${instrument.symbol} (estimate)` : ''}</p>
             <details><summary className="cursor-pointer py-2 font-extrabold text-brand-text">Price source and times</summary>
+              <p>Exact reference: {quote} USD</p>
               <Credit /><p>Provider update: {when(price.data.snapshot.providerUpdatedAt!)}<br />Retrieved: {when(price.data.snapshot.retrievedAt)}</p>
             </details>
           </div> : <div className="mt-3 text-caption text-ink-soft">

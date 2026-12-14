@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
  * until the user actually approaches them; reserved placeholders keep
  * layout stable in the meantime.
  */
-export function useNearViewport<T extends HTMLElement>(rootMargin = '0px') {
+export function useNearViewport<T extends HTMLElement>(rootMargin = '0px', once = true) {
   const [element, setElement] = useState<T | null>(null);
   const [near, setNear] = useState(false);
   const ref = useCallback((node: T | null) => {
@@ -14,23 +14,22 @@ export function useNearViewport<T extends HTMLElement>(rootMargin = '0px') {
   }, []);
 
   useEffect(() => {
-    if (!element || near) return;
+    if (!element || (once && near)) return;
     if (typeof IntersectionObserver === 'undefined') {
       setNear(true);
       return;
     }
     const observer = new IntersectionObserver(
       entries => {
-        if (entries.some(entry => entry.isIntersecting)) {
-          setNear(true);
-          observer.disconnect();
-        }
+        const visible = entries.some(entry => entry.isIntersecting);
+        setNear(visible);
+        if (visible && once) observer.disconnect();
       },
       { rootMargin, threshold: 0.01 }
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, [element, near, rootMargin]);
+  }, [element, once && near, rootMargin, once]);
 
   return { ref, near } as const;
 }

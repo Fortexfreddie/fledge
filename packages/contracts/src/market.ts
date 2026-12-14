@@ -6,6 +6,78 @@ export const attribution = { label: 'Data provided by CoinGecko', url: 'https://
 const credit = z.strictObject({ label: z.literal(attribution.label), url: z.literal(attribution.url) });
 const version = z.literal('1');
 const instant = z.iso.datetime({ precision: 3 });
+// Standard market history is read-only. Its lookbacks and observations are
+// deliberately independent of the Replay Lab's completed-day contract.
+export const historyDays = z.enum(['1', '7', '30', '90', '365']);
+export type HistoryDays = z.infer<typeof historyDays>;
+export const historyRange = z.enum(['15m', '30m', '1h', '4h', '12h', '1', '7', '30', '90', '365']);
+export type HistoryRange = z.infer<typeof historyRange>;
+export const marketHistoryQuery = z.strictObject({ range: historyRange.optional(), type: z.literal('ohlc').optional() });
+export const historyPeriods = {
+  'coin-reference': {
+    line: ['1h', '4h', '12h', '1', '7', '30', '90', '365'],
+    candles: ['4h', '12h', '1', '7', '30', '90', '365']
+  },
+  'solana-token': {
+    line: ['15m', '30m', '1h', '4h', '12h', '1', '7', '30', '90'],
+    candles: ['15m', '30m', '1h', '4h', '12h', '1', '7', '30', '90']
+  }
+} as const;
+export interface HistoryPlan {
+  range: HistoryRange;
+  durationSeconds: number;
+  intervalSeconds: number;
+  limit: number;
+  sourceDays: HistoryDays;
+  sourceLimit: number;
+  sourceIntervalSeconds: number;
+  sourceFrame: 'minute' | 'hour' | 'day' | null;
+  sourceAggregate: number | null;
+  basis: 'sample' | 'candle-start' | 'candle-end';
+  sourceKey: string;
+}
+const rangeSeconds: Record<HistoryRange, number> = {
+  '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '12h': 43200,
+  '1': 86400, '7': 604800, '30': 2592000, '90': 7776000, '365': 31536000
+};
+function historyPlanResult(range: HistoryRange, durationSeconds: number, intervalSeconds: number, limit: number,
+  sourceDays: HistoryDays, sourceLimit: number, sourceIntervalSeconds: number,
+  basis: HistoryPlan['basis'], sourceFrame: HistoryPlan['sourceFrame'] = null, sourceAggregate: number | null = null): HistoryPlan {
+  return { range, durationSeconds, intervalSeconds, limit, sourceDays, sourceLimit, sourceIntervalSeconds, basis, sourceFrame, sourceAggregate,
+    sourceKey: `${basis}:${sourceDays}:${sourceIntervalSeconds}:${sourceLimit}:${sourceFrame ?? 'coin'}:${sourceAggregate ?? ''}` };
+}
+export function historyPlan(kind: keyof typeof historyPeriods, range?: HistoryRange, ohlc = false): HistoryPlan | null {
+  const selected = range ?? (kind === 'solana-token' ? '30' : '7');
+  const duration = rangeSeconds[selected];
+  if (kind === 'solana-token') {
+    if (selected === '365') return null;
+    const [interval, frame, aggregate, limit, sourceLimit, sourceDays] = selected === '15m' || selected === '30m' || selected === '1h'
+      ? [60, 'minute', 1, duration / 60, 60, '1'] as const
+      : selected === '4h' ? [300, 'minute', 5, 48, 48, '1'] as const
+        : selected === '12h' ? [900, 'minute', 15, 48, 48, '1'] as const
+          : selected === '1' ? [3600, 'hour', 1, 24, 24, '1'] as const
+            : selected === '7' ? [14400, 'hour', 4, 42, 42, '7'] as const
+              : [86400, 'day', 1, Number(selected), 90, '90'] as const;
+    return historyPlanResult(selected, duration, interval, limit, sourceDays, sourceLimit, interval, 'candle-start', frame, aggregate);
+  }
+  const subday = duration < 86400;
+  if (ohlc) {
+    const interval = subday || selected === '1' ? 1800 : selected === '90' ? 86400 : selected === '365' ? 345600 : 14400;
+    const sourceDays: HistoryDays = subday ? '1' : selected as HistoryDays;
+    return historyPlanResult(selected, duration, interval, Math.ceil(duration / interval) + 2, sourceDays, 200, interval, 'candle-end');
+  }
+  const interval = subday ? 300 : selected === '1' ? 300 : Number(selected) <= 30 ? 3600 : 86400;
+  const sourceDays: HistoryDays = subday ? '1' : selected as HistoryDays;
+  return historyPlanResult(selected, duration, interval, 1000, sourceDays, 1000, interval, 'sample');
+}
+export const historyWindow = z.strictObject({
+  range: historyRange, requestedFrom: instant, requestedTo: instant,
+  basis: z.enum(['sample', 'candle-start', 'candle-end']), intervalSeconds: z.number().int().positive().max(345600)
+});
+export type HistoryWindow = z.infer<typeof historyWindow>;
+export interface MarketHistoryPoint {
+  at: string; price: string; open?: string; high?: string; low?: string; volume?: string;
+}
 const date = z.iso.date();
 const address = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
 const price = z.string().regex(/^(0|[1-9]\d{0,8})(\.\d{1,64})?$/).refine(v => /[1-9]/.test(v));

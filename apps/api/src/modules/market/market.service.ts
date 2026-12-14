@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { attribution, instrumentId, type InstrumentId, type ReplaySource, type ReferenceSnapshot, type SnapshotSet } from '@fledge/contracts';
+import { attribution, historyPlan, instrumentId, type HistoryRange, type InstrumentId, type ReplaySource, type ReferenceSnapshot, type SnapshotSet } from '@fledge/contracts';
 import { practicePolicy, practiceSource, snapshotEligibility } from '@fledge/simulation-core';
 import { Database, type Transaction } from '../../platform/database';
 import { instruments } from '../../platform/schema';
@@ -13,7 +13,8 @@ import { candidates, catalog } from './registry';
 @Injectable()
 export class MarketService {
   private readonly cache = new BoundedCache(24, 20000);
-  private readonly histories = new BoundedCache(16, 300000);
+  private readonly histories = new BoundedCache(40, 300000);
+  private readonly historySources = new BoundedCache(32, 300000);
   private readonly failures = new Map<string, { until: number; error: ApiError }>();
   readonly configured: boolean;
   private readonly coin: CoinReferenceAdapter;
@@ -70,9 +71,30 @@ export class MarketService {
     }));
     return result;
   }
-  async history(id: string) {
+  async history(id: string, range?: HistoryRange, ohlc = false) {
     const candidate = this.candidate(id);
-    const history = await this.histories.get(`${id}:${candidate.sourcePattern}:${candidate.unitBasis}:USD:history`, () => (candidate.sourcePattern === 'coin-reference' ? this.coin : this.token).history(candidate));
+    const plan = historyPlan(candidate.sourcePattern, range, ohlc);
+    if (!plan) throw new ApiError(400, 'UNSUPPORTED_HISTORY_PERIOD', 'Choose a shorter period for this source.');
+    const sourceKey = `${id}:${candidate.sourcePattern}:${candidate.mint}:${candidate.unitBasis}:USD:${plan.sourceKey}`;
+    const key = `${sourceKey}:${plan.range}:${plan.basis}:${plan.intervalSeconds}`;
+    const failure = this.failures.get(sourceKey);
+    if (failure && Date.now() < failure.until) throw failure.error;
+    const history = await this.histories.get(key, async () => {
+      const adapter = candidate.sourcePattern === 'coin-reference' ? this.coin : this.token;
+      try {
+        const source = await this.historySources.get(sourceKey, async () => {
+          const cachedFailure = this.failures.get(sourceKey);
+          if (cachedFailure && Date.now() < cachedFailure.until) throw cachedFailure.error;
+          return candidate.sourcePattern === 'coin-reference'
+            ? this.coin.historySeries(candidate, plan, ohlc)
+            : this.token.historySeries(candidate, plan);
+        });
+        return adapter.windowed(source, plan);
+      } catch (error) {
+        if (error instanceof ApiError) this.failures.set(sourceKey, { until: Date.now() + 15000, error });
+        throw error;
+      }
+    });
     return { contractVersion: '1', history, tradeEnabled: false, disabledReasons: ['HISTORICAL_ONLY'], attribution };
   }
   replayHistory(id: InstrumentId, source: ReplaySource, from: number, until: number) {

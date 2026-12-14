@@ -267,7 +267,7 @@ function LessonContent({ lesson }: { lesson: Lesson }) {
         <p className="mt-2 max-w-2xl text-body text-ink-soft">{lesson.description}</p>
       </header>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 [overflow-wrap:anywhere] lg:grid-cols-3">
         <article className="card p-6 lg:col-span-2">
           {lesson.sections.map((section, sectionIndex) => (
             <section

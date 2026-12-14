@@ -1,4 +1,6 @@
-import { instrumentId as assetId, snapshotSchema, type ReferenceSnapshot } from '@fledge/contracts';
+import { instrumentId as assetId, historyPlan, historyWindow, snapshotSchema, type ReferenceSnapshot, type MarketHistoryPoint, type HistoryWindow, type HistoryRange } from '@fledge/contracts';
+import { validBar, validTime } from './chart.ts';
+import { marketDecimal } from './marketNumbers.ts';
 import { matchesPracticeSource, practicePolicy, snapshotEligibility } from '@fledge/simulation-core';
 
 export interface MarketAttribution { label: string; url: string }
@@ -21,15 +23,10 @@ export interface CatalogInstrument {
   disabledReasons: string[];
 }
 export type MarketSnapshot = ReferenceSnapshot;
-export interface MarketHistoryPoint {
-  at: string;
-  price: string;
-  open?: string;
-  high?: string;
-  low?: string;
-  volume?: string;
-}
+export type { MarketHistoryPoint };
 export interface MarketHistory {
+  window?: HistoryWindow;
+  mint?: string | null;
   instrumentId: string;
   sourceId: string;
   sourceKind: 'coin-reference' | 'solana-token';
@@ -45,7 +42,6 @@ export interface PriceResponse { snapshot: MarketSnapshot; tradeEnabled: boolean
 export interface HistoryResponse { history: MarketHistory; tradeEnabled: boolean; disabledReasons: string[]; attribution: MarketAttribution }
 
 const classifications: Classification[] = ['tokenized-equity-exposure', 'crypto-market-reference', 'native-solana', 'solana-protocol-token'];
-const decimalPattern = /^(0|[1-9]\d{0,29})(\.\d{1,64})?$/;
 
 function invalid(): never { throw new Error('The market service returned data this version of Fledge cannot display.'); }
 function record(value: unknown): Record<string, unknown> {
@@ -59,13 +55,13 @@ function text(value: unknown): string {
 function nullableText(value: unknown): string | null { return value === null ? null : text(value); }
 function time(value: unknown): string {
   const result = text(value);
-  if (!/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(result) || !Number.isFinite(Date.parse(result))) return invalid();
+  if (!validTime(result)) return invalid();
   return result;
 }
 function nullableTime(value: unknown): string | null { return value === null ? null : time(value); }
 function decimal(value: unknown, allowZero = false): string {
   const result = text(value);
-  if (!decimalPattern.test(result) || (!allowZero && !/[1-9]/.test(result))) return invalid();
+  if (!marketDecimal.test(result) || (!allowZero && !/[1-9]/.test(result))) return invalid();
   return result;
 }
 function reasons(value: unknown): string[] {
@@ -90,7 +86,7 @@ function availability(value: Record<string, unknown>) {
 
 export function parseCatalog(value: unknown): CatalogResponse {
   const response = envelope(value);
-  if (!Array.isArray(response.instruments) || response.instruments.length > 8) return invalid();
+  if (!Array.isArray(response.instruments) || response.instruments.length > assetId.options.length) return invalid();
   const instruments = response.instruments.map(raw => {
     const item = record(raw);
     if (!classifications.includes(item.classification as Classification) || !['coin-reference', 'solana-token'].includes(String(item.sourcePattern)) || typeof item.tradeEnabled !== 'boolean' || !['unvalidated', 'validated', 'test-only-fixture'].includes(String(item.validationStatus))) return invalid();
@@ -121,19 +117,35 @@ export function parsePrice(value: unknown, instrumentId: string): PriceResponse 
   return { ...flags, snapshot };
 }
 
-export function parseHistory(value: unknown, instrumentId: string): HistoryResponse {
+export function parseHistory(value: unknown, instrumentId: string, range?: HistoryRange, ohlc = false): HistoryResponse {
   const response = envelope(value);
   if (response.tradeEnabled !== false || response.valuationEnabled) return invalid();
   const item = record(response.history);
   const coverage = record(item.coverage);
   if (item.instrumentId !== instrumentId || item.currency !== 'USD' || !['coin-reference', 'solana-token'].includes(String(item.sourceKind)) || !Array.isArray(item.points) || item.points.length > 1000 || typeof coverage.complete !== 'boolean' || coverage.gaps !== 'not-filled' || item.priceSourceCompatibility !== 'needs-manual-verification') return invalid();
+  const retrievedAt = time(item.retrievedAt);
+  const kind = item.sourceKind as MarketHistory['sourceKind'];
+  const parsedWindow = historyWindow.optional().safeParse(item.window);
+  if (!parsedWindow.success) return invalid();
+  const window = parsedWindow.data;
+  if (range && (!window || window.range !== range)) return invalid();
+  if (ohlc && !window) return invalid();
+  if (window) {
+    const plan = historyPlan(kind, range ?? window.range, ohlc);
+    const end = Date.parse(retrievedAt), step = window.intervalSeconds * 1000;
+    if (!plan || window.basis !== plan.basis || window.intervalSeconds !== plan.intervalSeconds ||
+        window.requestedTo !== retrievedAt || item.points.length > plan.limit || Date.parse(window.requestedFrom) !==
+          (plan.basis !== 'candle-start' ? end - plan.durationSeconds * 1000 : Math.floor(end / step) * step - (plan.limit - 1) * step)) return invalid();
+  }
   const points = item.points.map(raw => {
     const point = record(raw);
     const result: MarketHistoryPoint = { at: time(point.at), price: decimal(point.price) };
-    if (item.sourceKind === 'solana-token') {
-      result.open = decimal(point.open); result.high = decimal(point.high); result.low = decimal(point.low); result.volume = decimal(point.volume, true);
-      if (Number(result.high) < Math.max(Number(result.open), Number(result.price)) || Number(result.low) > Math.min(Number(result.open), Number(result.price))) return invalid();
+    if (item.sourceKind === 'solana-token' || ohlc) {
+      result.open = decimal(point.open); result.high = decimal(point.high); result.low = decimal(point.low);
+      if (point.volume !== undefined) result.volume = decimal(point.volume, true);
+      if (!validBar(result) || (window?.basis === 'candle-start' && Date.parse(result.at) % (window.intervalSeconds * 1000))) return invalid();
     }
+    if (result.at > retrievedAt || (window && result.at < window.requestedFrom)) return invalid();
     return result;
   });
   for (let index = 1; index < points.length; index += 1) {
@@ -144,8 +156,8 @@ export function parseHistory(value: unknown, instrumentId: string): HistoryRespo
   if ((points[0]?.at ?? null) !== from || (points.at(-1)?.at ?? null) !== to) return invalid();
   return {
     ...availability(response), history: {
-      instrumentId, sourceId: text(item.sourceId), sourceKind: item.sourceKind as MarketHistory['sourceKind'], currency: 'USD',
-      unitBasis: text(item.unitBasis), unitBasisVersion: text(item.unitBasisVersion), retrievedAt: time(item.retrievedAt),
+      instrumentId, sourceId: text(item.sourceId), sourceKind: kind, currency: 'USD', window, mint: nullableText(item.mint ?? null),
+      unitBasis: text(item.unitBasis), unitBasisVersion: text(item.unitBasisVersion), retrievedAt,
       coverage: { from, to, gaps: 'not-filled', complete: coverage.complete as boolean }, points
     }
   };
@@ -156,7 +168,8 @@ const requests = new Map<string, { expires: number; pending: boolean; result: Pr
 async function request<T>(path: string, parse: (body: unknown) => T, refresh: boolean): Promise<T> {
   const cached = requests.get(path);
   if (cached && (cached.pending || (!refresh && cached.expires > Date.now()))) return cached.result as Promise<T>;
-  const task = { expires: Date.now() + (path.endsWith('/price') ? 20000 : path.endsWith('/history') ? 300000 : 30000), pending: true, result: Promise.resolve(null) as Promise<unknown> };
+  for (const [key, task] of requests) if (!task.pending && (task.expires <= Date.now() || requests.size >= 64)) requests.delete(key);
+  const task = { expires: Date.now() + (path.endsWith('/price') ? 20000 : path.includes('/history') ? 300000 : 30000), pending: true, result: Promise.resolve(null) as Promise<unknown> };
   task.result = (async () => {
     const base = import.meta.env?.VITE_API_BASE_URL?.trim().replace(/\/$/, '') ?? '';
     let response: Response;
@@ -165,8 +178,10 @@ async function request<T>(path: string, parse: (body: unknown) => T, refresh: bo
     const body: unknown = await response.json().catch(() => null);
     if (!response.ok) {
       const error = body && typeof body === 'object' ? body as Record<string, unknown> : {};
-      const message = typeof error.message === 'string' && error.message.length < 500 ? error.message : 'The market service could not complete this request.';
-      throw new Error(message);
+      if (response.status === 429 || error.code === 'UPSTREAM_RATE_LIMITED') throw new Error('Too many requests. Wait a minute before trying again.');
+      if (error.code === 'UNSUPPORTED_HISTORY_PERIOD') throw new Error('This source does not support that period. Choose another.');
+      if (error.code === 'PROVIDER_ACCESS_DENIED') throw new Error('This source is unavailable with the current data plan.');
+      throw new Error('Market data is unavailable right now. Try again shortly.');
     }
     return parse(body);
   })().finally(() => { task.pending = false; });
@@ -177,10 +192,21 @@ async function request<T>(path: string, parse: (body: unknown) => T, refresh: bo
 
 export function getMarketCatalog(refresh = false) { return request('/api/v1/instruments', parseCatalog, refresh); }
 export function getMarketPrice(instrumentId: string, refresh = false) { return request(`/api/v1/instruments/${encodeURIComponent(instrumentId)}/price`, body => parsePrice(body, instrumentId), refresh); }
-export function getMarketHistory(instrumentId: string, refresh = false) { return request(`/api/v1/instruments/${encodeURIComponent(instrumentId)}/history`, body => parseHistory(body, instrumentId), refresh); }
+export function getMarketHistory(instrument: CatalogInstrument, refresh = false, range?: HistoryRange, ohlc = false) {
+  const { id, sourcePattern } = instrument;
+  const selected = range ?? historyPlan(sourcePattern)!.range;
+  const suffix = selected === historyPlan(sourcePattern)!.range && !ohlc ? '' : `?range=${selected}${ohlc ? '&type=ohlc' : ''}`;
+  return request(`/api/v1/instruments/${encodeURIComponent(id)}/history${suffix}`, body => {
+    const result = parseHistory(body, id, selected, ohlc);
+    const h = result.history;
+    if (h.sourceKind !== sourcePattern || h.unitBasis !== instrument.unitBasis || h.mint !== instrument.mint ||
+      h.sourceId !== (ohlc ? 'coingecko:coin-ohlc' : sourcePattern === 'coin-reference' ? 'coingecko:coin-market-chart' : 'coingecko:solana-most-liquid-pool-token-ohlcv')) return invalid();
+    return result;
+  }, refresh);
+}
 
 export function formatMarketUsd(value: string | null | undefined) {
-  if (!value || !decimalPattern.test(value)) return 'Unavailable';
+  if (!value || !marketDecimal.test(value)) return 'Unavailable';
   const [whole = '', fraction = ''] = value.split('.');
   return `$${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${fraction.padEnd(2, '0')}`;
 }

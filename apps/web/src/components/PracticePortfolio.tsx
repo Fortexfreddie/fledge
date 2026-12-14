@@ -5,7 +5,7 @@ import type { PracticeRead } from '@fledge/contracts';
 import { Icon } from './Icon';
 import { AllocationBar, Button, ButtonLink, Card, Chip, Coin, cx } from './ui';
 import { assets } from '../lib/content';
-import { formatMarketUsd } from '../lib/market';
+import { readablePrice } from '../lib/marketNumbers';
 import { mapTradeError } from '../lib/trading';
 import { usePractice } from './PracticeProvider';
 import { Credit, percent, PracticeStatus, usd, when } from './PracticeDetails';
@@ -53,8 +53,9 @@ export function Holdings({ data, compact = false }: { data: PracticeRead; compac
         {mark?.allocationPercent != null && <p>Held: <span className="num">{pos.units} {asset.symbol}</span></p>}
         <p>Remaining cost: {usd(pos.remainingBasisUsd)}{pos.averageCostUsd && ` · Average cost: ${usd(pos.averageCostUsd)} per unit`}</p>
         <p>Realized: {usd(pos.realizedPnlUsd)}{round.status === 'active' && ` · Unrealized: ${usd(mark?.unrealizedPnlUsd)}`}</p>
-        {round.status === 'active' && <p>Reference price: {formatMarketUsd(quote?.decimalPrice)}</p>}
+        {round.status === 'active' && <p>Reference price: {readablePrice(quote?.decimalPrice)}</p>}
         <details><summary className="cursor-pointer py-2 font-extrabold text-brand-text">Exact amounts{quote && ' and times'}</summary>
+          {quote && <p>Reference: {quote.decimalPrice} USD</p>}
           <p>Cost: {pos.remainingBasisUsd} USD{pos.averageCostUsd && ` · Average: ${pos.averageCostUsd} USD`}</p>
           {quote && <><p>Value: {mark?.valueUsd} USD</p><p>Provider update: {when(quote.providerUpdatedAt!)} · Retrieved: {when(quote.retrievedAt)}</p></>}
         </details>

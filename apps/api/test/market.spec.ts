@@ -3,6 +3,10 @@ import { CoinReferenceAdapter, SolanaTokenAdapter, checkIdentity } from '../src/
 import { BoundedCache } from '../src/modules/market/cache';
 import { candidates } from '../src/modules/market/registry';
 import { overallValidationStatus } from '../src/modules/market/validation-report';
+import { historyPlan, marketHistoryQuery } from '@fledge/contracts';
+import { MarketService } from '../src/modules/market/market.service';
+import { parseConfig } from '../src/platform/config';
+import type { Database } from '../src/platform/database';
 
 const btc = candidates.find((v) => v.id === 'bitcoin')!;
 const tesla = candidates.find((v) => v.id === 'tesla-xstock')!;
@@ -12,6 +16,70 @@ function mockFetch(body: string, status = 200, headers: Record<string, string> =
 }
 
 describe('CoinGecko source adapters with deterministic mocked HTTP only', () => {
+  test('query is closed and bounded; 365 days is not available from a rotating token pool', async () => {
+    for (const query of [{ range: '0' }, { range: '31' }, { range: 'all' }, { range: ['7', '30'] }, { interval: 'daily' }, { type: 'synth' }, { days: '7' }]) {
+      expect(marketHistoryQuery.safeParse(query).success).toBe(false);
+    }
+    expect(historyPlan('coin-reference', '1h')).toMatchObject({ range: '1h', intervalSeconds: 300, sourceDays: '1', basis: 'sample' });
+    expect(historyPlan('coin-reference', '4h', true)).toMatchObject({ range: '4h', intervalSeconds: 1800, sourceDays: '1', basis: 'candle-end' });
+    expect(historyPlan('solana-token', '15m')).toMatchObject({ intervalSeconds: 60, sourceFrame: 'minute', sourceAggregate: 1, limit: 15 });
+    expect(historyPlan('solana-token', '12h')).toMatchObject({ intervalSeconds: 900, sourceFrame: 'minute', sourceAggregate: 15 });
+    const service = new MarketService({ value: parseConfig({ NODE_ENV: 'test' }) }, {} as Database);
+    await expect(service.history('raydium', '365')).rejects.toMatchObject({ status: 400, code: 'UNSUPPORTED_HISTORY_PERIOD' });
+  });
+
+  test('shares concurrent default and seven-day reads, separating source, interval, period and asset', async () => {
+    const t = Date.now() - 3600000;
+    const upstream = jest.spyOn(globalThis, 'fetch').mockImplementation(async input => String(input).includes('/ohlc?')
+      ? Response.json([[t, 9, 12, 8, 10]]) : Response.json({ prices: [[t, 10]], total_volumes: [[t, 8000]] }));
+    try {
+      const service = new MarketService({ value: parseConfig({ NODE_ENV: 'test', COINGECKO_PRO_API_KEY: 'fixture' }) }, {} as Database);
+      const [a, b] = await Promise.all([service.history('bitcoin'), service.history('bitcoin', '7')]);
+      expect(a).toEqual(b);
+      expect(a.history.points[0]).toEqual({ at: new Date(t).toISOString(), price: '10' });
+      expect(a.tradeEnabled).toBe(false);
+      expect(upstream).toHaveBeenCalledTimes(1);
+      const daily = await service.history('bitcoin', '90');
+      expect(daily.history.window).toMatchObject({ range: '90', intervalSeconds: 86400, basis: 'sample' });
+      expect(String(upstream.mock.calls[1]![0])).toContain('days=90&interval=daily');
+      const bars = await service.history('bitcoin', '7', true);
+      expect(bars.history.points[0]).toEqual({ at: new Date(t).toISOString(), open: '9', high: '12', low: '8', price: '10' });
+      expect(bars.history.window).toMatchObject({ basis: 'candle-end', intervalSeconds: 14400 });
+      await service.history('ethereum', '7');
+      await service.history('bitcoin', '7');
+      expect(upstream).toHaveBeenCalledTimes(4);
+    } finally { upstream.mockRestore(); }
+  });
+
+  test('validates coin OHLC without borrowing volume or making candles from samples', async () => {
+    const t = +current - 1800000;
+    for (const rows of [[[t, 3]], [[t, 3, 1, 1, 2]], [[t, 3, 4, 1, 2], [t, 3, 4, 1, 2]], [[t + 3600000, 3, 4, 1, 2]]]) {
+      const adapter = new CoinReferenceAdapter(new ProviderClient({ key: 'test', fetch: mockFetch(JSON.stringify(rows)) }), () => current);
+      await expect(adapter.history(btc, '1', true)).rejects.toMatchObject({ code: 'INVALID_PROVIDER_RESPONSE' });
+    }
+  });
+
+  test('omits empty intervals and older token bars without padding a sparse 24-hour window', async () => {
+    const start = +current / 1000;
+    const rows = [0, 2, 24].map(h => [start - h * 3600, 2, 2, 2, 2, 0]);
+    const fetcher = mockFetch(JSON.stringify({ data: { attributes: { ohlcv_list: rows } }, meta: { base: { address: tesla.mint } } }));
+    const adapter = new SolanaTokenAdapter(new ProviderClient({ key: 'test', fetch: fetcher }), () => current);
+    const result = await adapter.history(tesla, '1');
+    expect(result.window).toMatchObject({ basis: 'candle-start', intervalSeconds: 3600 });
+    expect(result.points.map(p => p.at)).toEqual(['2026-12-06T10:00:00.000Z', current.toISOString()]);
+    expect(String(fetcher.mock.calls[0]![0])).toContain('ohlcv/hour?aggregate=1&limit=24');
+  });
+  test('requests one-minute token candles and clips the selected 15-minute window', async () => {
+    const end = Math.floor(+current / 60000) * 60000;
+    const rows = Array.from({ length: 60 }, (_, index) => [end / 1000 - (59 - index) * 60, 2, 3, 1, 2.5, 10]);
+    const fetcher = mockFetch(JSON.stringify({ data: { attributes: { ohlcv_list: rows } }, meta: { base: { address: tesla.mint } } }));
+    const history = await new SolanaTokenAdapter(new ProviderClient({ key: 'test', fetch: fetcher }), () => current).history(tesla, '15m');
+    expect(history.points).toHaveLength(15);
+    expect(history.window).toMatchObject({ range: '15m', intervalSeconds: 60, basis: 'candle-start' });
+    expect(history.window?.requestedFrom).toBe('2026-12-06T11:46:00.000Z');
+    expect(new URL(String(fetcher.mock.calls[0]![0])).pathname).toContain('/ohlcv/minute');
+    expect(String(fetcher.mock.calls[0]![0])).toContain('aggregate=1&limit=60');
+  });
   test('coin IDs, exact decimal lexemes, attribution provenance, and separate timestamps', async () => {
     const fetcher = mockFetch('{"bitcoin":{"usd":0.123456789012345678901234,"last_updated_at":1796558390}}');
     const adapter = new CoinReferenceAdapter(new ProviderClient({ key: 'TEST-ONLY-SECRET', fetch: fetcher }), () => current);
@@ -69,6 +137,17 @@ describe('CoinGecko source adapters with deterministic mocked HTTP only', () => 
     const history = await new CoinReferenceAdapter(new ProviderClient({ key: 'test', fetch: fetcher })).history(btc);
     expect(history.coverage).toMatchObject({ from: null, to: null, complete: false });
     expect(history.points).toEqual([]);
+  });
+  test('shares the cached one-day coin series across sub-day filters', async () => {
+    const t = Date.now() - 60000;
+    const upstream = jest.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ prices: [[t, 10]], total_volumes: [[t, 8000]] }));
+    try {
+      const service = new MarketService({ value: parseConfig({ NODE_ENV: 'test', COINGECKO_PRO_API_KEY: 'fixture' }) }, {} as Database);
+      const [short, longer] = await Promise.all([service.history('bitcoin', '15m'), service.history('bitcoin', '1h')]);
+      expect(short.history.window?.range).toBe('15m');
+      expect(longer.history.window?.range).toBe('1h');
+      expect(upstream).toHaveBeenCalledTimes(1);
+    } finally { upstream.mockRestore(); }
   });
   test('authenticated identity check cross-checks ID and mint, not ticker', async () => {
     const fetcher = mockFetch(JSON.stringify({ id: tesla.id, platforms: { solana: tesla.mint } }));

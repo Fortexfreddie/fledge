@@ -1,321 +1,157 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import type { CatalogInstrument, MarketHistoryPoint } from '../lib/market';
-import {
-  dayLabel,
-  formatAmount,
-  formatCompactUsd,
-  largestStep,
-  pointsInRange,
-  range24h,
-  type RangeKey,
-  seriesChange,
-  volume24h
-} from '../lib/marketView';
+import { historyPeriods, historyPlan, type HistoryRange } from '@fledge/contracts';
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { formatMarketDate, type CatalogInstrument } from '../lib/market';
+import { readablePrice } from '../lib/marketNumbers';
+import { formatPercent, intervalName, largestStep, observedRange, seriesChange } from '../lib/marketView';
 import { useMarketData } from '../lib/useMarketData';
-import { useNearViewport } from '../lib/useNearViewport';
-import { Icon } from './Icon';
 import { PriceChart } from './PriceChart';
 import { MarketSources } from './MarketSources';
+import { HistoryTable } from './HistoryTable';
+import { Button, Card, Chip, Coin, EmptyOrError, RangePill, Skeleton, StatTile } from './ui';
+
 const ReplayGuessCard = lazy(() => import('./ReplayGuess').then(m => ({ default: m.ReplayGuessCard })));
 const WhatIfCard = lazy(() => import('./LearningFeatures').then(m => ({ default: m.WhatIfCard })));
-import { Callout, Card, Chip, Coin, EmptyOrError, RangePill, Skeleton, StatTile } from './ui';
-import { formatMarketDate, formatMarketUsd } from '../lib/market';
+const periodNames: Record<HistoryRange, string> = {
+  '15m': '15m', '30m': '30m', '1h': '1H', '4h': '4H', '12h': '12H',
+  '1': '24H', '7': '7D', '30': '30D', '90': '90D', '365': '1Y'
+};
 
-function StatTiles({ points }: { points: MarketHistoryPoint[] }) {
-  const range = range24h(points);
-  const volume = volume24h(points);
-  if (!range && volume === null) return null;
-  return (
-    <div className="mt-5 grid gap-3 sm:grid-cols-2">
-      {range && (
-        <StatTile
-          label="Observed 24h range"
-          value={`${formatAmount(range.low)} – ${formatAmount(range.high)}`}
-          hint="Returned prices in the final observed 24 hours, in USD."
-        />
-      )}
-      {volume !== null && (
-        <StatTile label="Latest daily volume" value={formatCompactUsd(volume)} hint="USD volume for the final returned daily observation." />
-      )}
+export function ChartSkeleton() {
+  return <div role="status" className="mt-4 text-caption text-ink-soft">
+    <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">Loading price history…<Skeleton className="h-6 w-32" /></div>
+    <div className="mt-2 flex h-[clamp(210px,38cqw,288px)] flex-col justify-evenly rounded-control bg-surface px-4">
+      {[1, 2, 3, 4].map(n => <Skeleton key={n} className="h-1 w-full" />)}
     </div>
-  );
+  </div>;
 }
 
-export function MarketView({
-  instrument,
-  onAskWhy,
-  className = ''
-}: {
-  instrument: CatalogInstrument;
-  onAskWhy: (question: string) => void;
-  className?: string;
+export function MarketView({ instrument, onAskWhy, className = '' }: {
+  instrument: CatalogInstrument; onAskWhy: (question: string) => void; className?: string;
 }) {
-  const [range, setRange] = useState<RangeKey | 'available'>('available');
-  const { ref: nearRef, near } = useNearViewport<HTMLDivElement>('0px');
-  const [chartStyle, setChartStyle] = useState<'line' | 'candles'>(instrument.sourcePattern === 'solana-token' ? 'candles' : 'line');
-  const [guideOpen, setGuideOpen] = useState(() => {
-    try {
-      return window.localStorage.getItem('fledge.chart-guide.v1') === '1';
-    } catch {
-      return false;
-    }
-  });
-  const { price, history } = useMarketData(instrument.id);
-
-  const allPoints = history.data?.history.points ?? [];
-  const points = range === 'available' ? allPoints : pointsInRange(allPoints, range);
-  const snapshot = price.data?.snapshot;
-  const priceText = formatMarketUsd(snapshot?.decimalPrice);
-  const change = instrument.replayEnabled ? seriesChange(points) : null;
-  const jump = instrument.replayEnabled ? largestStep(points) : null;
-  const jumpIndex = jump ? points.findIndex(point => point.at === jump.at) : -1;
-  const jumpLeft = jumpIndex < 0 ? 50 : Math.min(82, Math.max(18, (jumpIndex / Math.max(1, points.length - 1)) * 100));
-  const attribution = history.data?.attribution ?? price.data?.attribution;
-  const hasCandleColumns = allPoints.some(point => point.open !== undefined);
-  const bigMoveSentRef = useRef<string | null>(null);
-  const scrubbedRef = useRef(false);
-  const errorSentRef = useRef(false);
-
-  useEffect(() => {
-    if (jump && bigMoveSentRef.current !== `${instrument.id}:${jump.at}`) {
-      bigMoveSentRef.current = `${instrument.id}:${jump.at}`;
-      window.dispatchEvent(new CustomEvent('pip:big-move', { detail: { day: dayLabel(jump.at), asset: instrument.id } }));
-    }
-  }, [jump, instrument.id]);
-
-  useEffect(() => {
-    const onScrubbed = () => {
-      scrubbedRef.current = true;
-    };
-    const onRetry = () => {
-      price.retry();
-      history.retry();
-    };
-    const timer = window.setTimeout(() => {
-      if (!scrubbedRef.current) window.dispatchEvent(new CustomEvent('pip:idle-chart'));
-    }, 45000);
-    window.addEventListener('chart-scrubbed', onScrubbed);
-    window.addEventListener('pip:retry-requested', onRetry);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('chart-scrubbed', onScrubbed);
-      window.removeEventListener('pip:retry-requested', onRetry);
-    };
-  }, [instrument.id]);
-
-  useEffect(() => {
-    if (price.status === 'error' && history.status === 'error' && !errorSentRef.current) {
-      errorSentRef.current = true;
-      window.dispatchEvent(new CustomEvent('pip:api-error'));
-    }
-  }, [price.status, history.status]);
-
-  const failed = price.status === 'error' && history.status === 'error';
-  if (failed) {
-    return (
-      <Card className={`p-7 ${className}`}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-title">Your market view</h2>
-        </div>
-        <div className="mt-4">
-          <EmptyOrError
-            title="Markets are taking a breather."
-            message="We couldn’t reach the market service. Your practice portfolio is safe."
-            retry={() => {
-              price.retry();
-              history.retry();
-            }}
-          />
-        </div>
-      </Card>
-    );
+  const token = instrument.sourcePattern === 'solana-token';
+  const location = useLocation();
+  const navigate = useNavigate();
+  const view = location.state?.market;
+  const style = view?.style === 'line' || view?.style === 'candles' ? view.style as 'line' | 'candles' : token ? 'candles' : 'line';
+  const periods = historyPeriods[instrument.sourcePattern];
+  const availablePeriods = periods[style];
+  const range = availablePeriods.find(option => option === view?.range) ?? historyPlan(instrument.sourcePattern)!.range;
+  function update(nextRange: HistoryRange, variant: 'line' | 'candles') {
+    const options = periods[variant];
+    const selected = options.find(option => option === nextRange) ?? options[0];
+    void navigate({ search: location.search }, { replace: true, state: { ...location.state, market: { range: selected, style: variant } } });
   }
+  const [guide, setGuide] = useState(() => {
+    try { return window.localStorage.getItem('fledge.chart-guide.v1') === '1'; } catch { return false; }
+  });
+  const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  useLayoutEffect(() => {
+    if (expanded) dialog.current?.showModal();
+  }, [expanded]);
+  const coinBars = !token && style === 'candles';
+  const { price, history } = useMarketData(instrument, range, true, coinBars);
+  const snapshot = price.data?.snapshot, data = history.data?.history;
+  const points = data?.points;
+  const interval = data?.window?.intervalSeconds ?? historyPlan(instrument.sourcePattern, range, coinBars)!.intervalSeconds;
+  const step = interval * 1000;
+  const extremes = useMemo(() => points && observedRange(points), [points]);
+  const change = instrument.replayEnabled && points ? seriesChange(points) : null;
+  const jump = useMemo(() => instrument.replayEnabled && points ? largestStep(points, step) : null, [instrument.replayEnabled, points, step]);
+  const attribution = history.data?.attribution ?? price.data?.attribution;
+  const sent = useRef('');
+  useEffect(() => {
+    if (!jump || sent.current === jump.at) return;
+    sent.current = jump.at;
+    window.dispatchEvent(new CustomEvent('pip:big-move', { detail: { day: formatMarketDate(jump.at), asset: instrument.id } }));
+  }, [jump, instrument.id]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => window.dispatchEvent(new CustomEvent('pip:idle-chart')), 45000);
+    const scrub = () => window.clearTimeout(timer);
+    window.addEventListener('chart-scrubbed', scrub);
+    return () => { scrub(); window.removeEventListener('chart-scrubbed', scrub); };
+  }, []);
+  const failed = price.status === 'error' && history.status === 'error';
+  useEffect(() => {
+    if (failed) window.dispatchEvent(new CustomEvent('pip:api-error'));
+    const retry = () => { price.retry(); history.retry(); };
+    window.addEventListener('pip:retry-requested', retry);
+    return () => window.removeEventListener('pip:retry-requested', retry);
+  }, [failed, range, coinBars]);
 
-  return (
-    <Card className={`p-7 sm:p-8 ${className}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-title">Your market view</h2>
-        <div className="flex items-center gap-1" role="group" aria-label="Chart period">
-          {(['available', '1D', '7D', ...(instrument.sourcePattern === 'solana-token' ? ['1M' as const] : [])] as const).map(option => (
-            <RangePill key={option} active={range === option} onClick={() => setRange(option)}>
-              {option === 'available' ? 'Available' : option === '1M' ? '30D' : option}
-            </RangePill>
-          ))}
-        </div>
+  const periodControls = <div className="chart-periods" role="group" aria-label="Chart period">
+    {availablePeriods.map(option => <RangePill key={option} active={range === option} onClick={() => update(option, style)}>{periodNames[option]}</RangePill>)}
+  </div>;
+  const types = <div className="flex gap-1" role="group" aria-label="Chart type">
+    {(['line', 'candles'] as const).map(option => <RangePill key={option} active={option === style} onClick={() => update(range, option)}>{option === 'line' ? 'Line' : 'Candles'}</RangePill>)}
+  </div>;
+  const partial = token && data && data.coverage.to && Date.parse(data.coverage.to) + step > Date.parse(data.retrievedAt);
+  const plot = history.status === 'loading' ? <ChartSkeleton /> : !data ?
+    <div className="mt-4"><EmptyOrError title="The chart needs a moment." message={history.error} retry={history.retry} /></div> : <>
+      <PriceChart key={range} className="mt-3" points={data.points} symbol={instrument.symbol} intervalMs={step} retrievedAt={token ? data.retrievedAt : undefined}
+        guide={guide} variant={style} marker={jump?.at} expanded={expanded} />
+      {!!data.points.length && <p className="mt-2 text-caption text-ink-soft" role="status">
+        {periodNames[range]} · {token || coinBars ? `${intervalName(interval)} candle ${token ? 'starts' : 'ends'}` : `~${intervalName(interval)} samples`} · {formatMarketDate(data.coverage.from)} – {formatMarketDate(data.coverage.to)}.
+        {partial && ' Final candle still forming at retrieval.'} Coverage may be incomplete.
+      </p>}
+      {extremes && <HistoryTable key={`table-${range}`} instrument={instrument} history={data} period={periodNames[range]} />}
+    </>;
+
+  return <Card className={`min-w-0 p-4 [container-type:inline-size] [overflow-wrap:anywhere] sm:p-8 ${className}`}>
+    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-title">Your market view</h2>{periodControls}</div>
+    <div className="mt-4 flex flex-wrap items-center gap-3">
+      <Coin symbol={instrument.symbol} size="lg" />
+      <div className="min-w-0"><p className="text-body font-extrabold leading-tight">{instrument.name}</p><p className="text-caption text-ink-soft">{instrument.symbol}</p></div>
+      <div className="ml-auto min-w-0 max-w-full text-right max-sm:ml-0">
+        {price.status === 'loading' ? <span role="status"><span className="sr-only">Loading reference price</span><Skeleton className="h-10 w-40" /></span> :
+          <p className="num text-num-md sm:text-num-lg" data-reference-price>{readablePrice(snapshot?.decimalPrice)}</p>}
+        <p className="text-caption text-ink-soft">Reference · USD per {instrument.unitBasis === 'raw-token' ? 'raw token' : instrument.symbol}</p>
       </div>
-
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Coin symbol={instrument.symbol} size="lg" />
-        <div className="min-w-0">
-          <p className="text-body font-extrabold leading-tight">{instrument.name}</p>
-          <p className="text-caption font-bold text-ink-soft">{instrument.symbol}</p>
-        </div>
-        <div className="ml-auto flex min-h-[83px] flex-wrap items-center gap-3 max-sm:basis-full sm:min-h-9">
-          {price.status === 'loading' ? (
-            <span role="status"><span className="sr-only">Loading reference price</span><Skeleton className="h-9 w-44 max-sm:w-[199px]" /></span>
-          ) : (
-            <p className="num max-w-full break-all text-num-lg" data-reference-price>{priceText}</p>
-          )}
-          <Chip change={change} className="min-w-24 justify-center" />
-        </div>
-      </div>
-      <p className="mt-2 text-caption text-ink-soft">Reference price in USD per {instrument.unitBasis === 'raw-token' ? 'raw token unit' : instrument.unitBasis === 'native-SOL' ? 'native SOL' : 'coin'}. {instrument.validationStatus === 'unvalidated' ? 'Source validation pending.' : ''}</p>
-      {price.status === 'error' && <div className="mt-3" role="alert"><p className="text-caption font-bold text-ink-soft">The reference price is unavailable. History is shown separately.</p><button type="button" className="btn btn-secondary btn-sm mt-2" onClick={price.retry}>Retry price</button></div>}
-      {hasCandleColumns && <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Chart type">{(['line', 'candles'] as const).map(option => <RangePill key={option} active={chartStyle === option} onClick={() => setChartStyle(option)}>{option === 'line' ? 'Line' : 'Candles'}</RangePill>)}</div>}
-
-      <div className="relative mt-4">
-        {jump && (
-          <div className="absolute top-0 z-10 -translate-x-1/2" style={{ left: `${jumpLeft}%` }}>
-            <Callout onClick={() => onAskWhy(`Why did it jump on ${dayLabel(jump.at)}?`)}>Why the jump?</Callout>
-          </div>
-        )}
-        {history.status === 'loading' ? (
-          <div className="flex h-64 flex-col justify-between" role="status"><span className="sr-only">Loading price history</span>
-            <Skeleton className="h-3 w-full" />
-            <Skeleton className="h-3 w-4/5" />
-            <Skeleton className="h-3 w-2/3" />
-            <Skeleton className="h-3 w-full" />
-          </div>
-        ) : history.status === 'error' ? (
-          <div className="mt-8">
-            <EmptyOrError
-              title="The chart needs a moment."
-              message="We couldn’t load the price history. Your practice portfolio is safe."
-              retry={history.retry}
-            />
-          </div>
-        ) : (
-          <PriceChart key={`${instrument.id}:${range}:${chartStyle}`} points={points} className="mt-2" guide={guideOpen} variant={chartStyle} />
-        )}
-      </div>
-
-      {history.status === 'loading' && (
-        <div aria-hidden="true">
-          <div className="mt-5 grid min-h-[158px] gap-3 sm:min-h-[129px] sm:grid-cols-2">
-            <Skeleton className="h-full min-h-[158px] sm:min-h-[129px]" />
-            <Skeleton className="hidden h-full min-h-[129px] sm:block" />
-          </div>
-          <div className="mt-5 min-h-[322px] max-[400px]:min-h-[349px] sm:min-h-[222px]">
-            <Skeleton className="h-full min-h-[322px] max-[400px]:min-h-[349px] sm:min-h-[222px]" />
-          </div>
-          <div className="mt-5 min-h-[447px] sm:min-h-[429px]">
-            <Skeleton className="h-full min-h-[447px] sm:min-h-[429px]" />
-          </div>
-          <div className="mt-4 h-16">
-            <Skeleton className="h-full" />
-          </div>
-        </div>
-      )}
-
-      {history.status === 'ready' && <StatTiles points={allPoints} />}
-
-      {!instrument.replayEnabled && <p className="mt-4 text-caption text-ink-soft">Raw token prices only. Splits and other unit changes haven’t been verified for practice returns.</p>}
-      {history.status === 'ready' && instrument.replayEnabled && (
-        <div ref={nearRef}>
-        {near ? (
-          <Suspense fallback={<div className="mt-5 min-h-[322px] max-[400px]:min-h-[349px] sm:min-h-[222px]" aria-hidden="true"><Skeleton className="h-full min-h-[322px] max-[400px]:min-h-[349px] sm:min-h-[222px]" /></div>}>
-            <WhatIfCard points={points} symbol={instrument.symbol} className="mt-5" />
-          </Suspense>
-        ) : (
-          <div className="mt-5 min-h-[322px] max-[400px]:min-h-[349px] sm:min-h-[222px]" aria-hidden="true"><Skeleton className="h-full min-h-[322px] max-[400px]:min-h-[349px] sm:min-h-[222px]" /></div>
-        )}
-        {near ? (
-          <Suspense
-            fallback={
-              <div className="mt-5 min-h-[447px] sm:min-h-[429px]" aria-hidden="true">
-                <Skeleton className="h-full min-h-[447px] sm:min-h-[429px]" />
-              </div>
-            }
-          >
-            <ReplayGuessCard key={`${instrument.id}:${range}`} points={points} symbol={instrument.symbol} className="mt-5" />
-          </Suspense>
-        ) : (
-          <div className="mt-5 min-h-[447px] sm:min-h-[429px]" aria-hidden="true">
-            <Skeleton className="h-full min-h-[447px] sm:min-h-[429px]" />
-          </div>
-        )}
-        </div>
-      )}
-
-      {history.status === 'ready' && (
-        <details className="mt-4 rounded-control border-2 border-line bg-surface px-4 py-3">
-          <summary className="inline-flex min-h-9 cursor-pointer items-center text-caption font-extrabold text-ink-soft">
-            View price data <span className="num">({points.length} observations)</span>
-          </summary>
-          <div className="mt-3 max-h-64 overflow-auto" role="region" aria-label="Price history table" tabIndex={0}>
-            <table className="w-full text-left text-caption">
-              <caption className="sr-only">
-                {instrument.name} observations in USD, UTC. Decimal values are preserved as returned.
-              </caption>
-              <thead>
-                <tr className="text-eyebrow text-ink-soft">
-                  <th scope="col" className="py-1 pr-3">Time</th>
-                  {hasCandleColumns && <th scope="col" className="py-1 pr-3 text-right">Open</th>}
-                  <th scope="col" className="py-1 pr-3 text-right">Price</th>
-                  {hasCandleColumns && (
-                    <>
-                      <th scope="col" className="py-1 pr-3 text-right">High</th>
-                      <th scope="col" className="py-1 pr-3 text-right">Low</th>
-                      <th scope="col" className="py-1 text-right">Volume (USD)</th>
-                    </>
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {points.map(point => (
-                  <tr key={point.at} className="border-t-2 border-line">
-                    <td className="py-1 pr-3">
-                      <time dateTime={point.at}>{formatMarketDate(point.at)}</time>
-                    </td>
-                    {hasCandleColumns && <td className="num py-1 pr-3 text-right">{formatMarketUsd(point.open)}</td>}
-                    <td className="num py-1 pr-3 text-right">{formatMarketUsd(point.price)}</td>
-                    {hasCandleColumns && (
-                      <>
-                        <td className="num py-1 pr-3 text-right">{formatMarketUsd(point.high)}</td>
-                        <td className="num py-1 pr-3 text-right">{formatMarketUsd(point.low)}</td>
-                        <td className="num py-1 text-right">{formatMarketUsd(point.volume)}</td>
-                      </>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-2 text-caption text-ink-muted">
-            {history.data?.history.coverage.complete ? 'The source reports complete coverage.' : 'Coverage is incomplete.'} Empty intervals are not filled. Period controls select returned observations relative to the latest observation.
-          </p>
-        </details>
-      )}
-      <MarketSources snapshot={snapshot} history={history.data?.history} />
-
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-caption text-ink-muted">
-        <span className="inline-flex items-center gap-1">
-          <Icon name="lock" size={14} />
-          {price.data?.tradeEnabled ? 'Reference price · virtual USD only' : 'Reference data · practice unavailable'}
-        </span>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          aria-pressed={guideOpen}
-          onClick={() => {
-            const next = !guideOpen;
-            setGuideOpen(next);
-            try {
-              window.localStorage.setItem('fledge.chart-guide.v1', next ? '1' : '0');
-            } catch {
-              // Storage unavailable: the toggle still works for this visit.
-            }
-            if (next) window.dispatchEvent(new CustomEvent('chart-guide-opened'));
-          }}
-        >
-          How to read this
-        </button>
-        {attribution && (
-          <a className="inline-flex min-h-9 items-center px-1 font-bold text-brand-text underline underline-offset-2" href={attribution.url} target="_blank" rel="noreferrer">
-            {attribution.label}
-          </a>
-        )}
-      </div>
-    </Card>
-  );
+    </div>
+    {snapshot && <p className="mt-2 text-caption text-ink-soft">{snapshot.providerUpdatedAt ? `Provider updated ${formatMarketDate(snapshot.providerUpdatedAt)}` : `Retrieved ${formatMarketDate(snapshot.retrievedAt)} · update time unknown`}
+      {snapshot.validationStatus === 'unvalidated' && ' · Source validation pending'}</p>}
+    {price.status === 'error' && <div className="mt-2 text-caption text-ink-soft" role="alert">Reference unavailable. {price.error} <Button variant="secondary" size="sm" onClick={price.retry}>Retry price</Button></div>}
+    <div className="mt-3 flex flex-wrap items-center gap-2 text-caption text-ink-soft">
+      {types}
+      {data && instrument.replayEnabled && <span className="flex flex-wrap items-center gap-2">First to last {token || coinBars ? 'close' : 'sample'} <Chip change={change} /></span>}
+      <button ref={opener} type="button" className="btn btn-ghost btn-sm ml-auto" onClick={() => setExpanded(true)}>Expand chart</button>
+    </div>
+    {!expanded && plot}
+    <dialog ref={dialog} aria-label="Expanded historical chart" className="fixed inset-0 m-auto max-h-[94dvh] w-[96vw] max-w-6xl overflow-auto rounded-card bg-white p-4 text-ink [container-type:inline-size] backdrop:bg-ink/40 sm:p-7"
+      onClose={() => { setExpanded(false); opener.current?.focus({ preventScroll: true }); }}>
+      {expanded && <>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-title">{instrument.name} · USD per {instrument.symbol}</h2>
+          <Button variant="secondary" onClick={() => dialog.current?.close()}>Close chart</Button></div>
+        <div className="mt-2 flex flex-wrap gap-3">{periodControls}{types}</div>
+        {plot}
+        {attribution && <a href={attribution.url} className="text-caption text-brand-text underline">{attribution.label}</a>}
+      </>}
+    </dialog>
+    <MarketSources snapshot={snapshot} history={data} />
+    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-caption text-ink-soft">
+      <button type="button" className="btn btn-ghost btn-sm" aria-pressed={guide} onClick={() => {
+        setGuide(!guide);
+        try { window.localStorage.setItem('fledge.chart-guide.v1', guide ? '0' : '1'); } catch { /* this visit only */ }
+        if (!guide) window.dispatchEvent(new CustomEvent('chart-guide-opened'));
+      }}>How to read this</button>
+      {attribution && <a className="font-bold text-brand-text underline underline-offset-2" href={attribution.url} target="_blank" rel="noreferrer">{attribution.label}</a>}
+    </div>
+    {!instrument.replayEnabled && <p className="mt-4 text-caption text-ink-soft">Tokenized equity exposure, not company shares. Splits and other unit changes are unverified. Practice and replay unavailable.</p>}
+    {extremes && points && <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <StatTile label="Observed low to high" value={`${readablePrice(extremes.low)} – ${readablePrice(extremes.high)}`} hint={`${token || coinBars ? 'Candle extremes' : 'Samples only'} in the displayed history.`} />
+      {instrument.replayEnabled && <div className="rounded-control border-2 border-line bg-surface px-4 py-3 text-caption text-ink-soft">
+        <p>{points.length === 1 ? `One ${instrument.symbol} observation. A change needs two prices.` : `${instrument.symbol} moved from ${readablePrice(points[0]!.price)} to ${readablePrice(points.at(-1)!.price)} across ${points.length} ${token || coinBars ? 'closing prices' : 'samples'}.`}</p>
+        <Link to={`/replay/${instrument.id}`} state={{ returnToChart: true }} className="inline-flex min-h-11 items-center font-extrabold text-brand-text underline">Open Market Replay Lab</Link>
+      </div>}
+    </div>}
+    {jump && <button type="button" className="mt-3 text-left text-caption font-bold text-learn-text underline" onClick={() => onAskWhy(`What might explain the ${instrument.symbol} move at ${formatMarketDate(jump.at)}?`)}>
+      Marked move: {jump.percent < 0 ? 'down' : 'up'} {formatPercent(jump.percent)} between observations · {formatMarketDate(jump.at)}. Ask about it in your notebook.
+    </button>}
+    {points && points.length >= 2 && instrument.replayEnabled && <Suspense fallback={<Skeleton className="mt-5 h-16" />}>
+      <WhatIfCard points={points} symbol={instrument.symbol} className="mt-5" />
+      {points.length >= 30 && <ReplayGuessCard key={range} points={points} intervalMs={step} retrievedAt={token ? data?.retrievedAt : undefined} symbol={instrument.symbol} className="mt-5" />}
+    </Suspense>}
+  </Card>;
 }

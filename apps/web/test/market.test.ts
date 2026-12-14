@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { historyGeometry, selectHistory } from '../src/lib/chart.ts';
-import { formatPriceString, range24h, sparkline } from '../src/lib/marketView.ts';
+import { historyGeometry, selectHistory, timeTicks, validBar } from '../src/lib/chart.ts';
+import { formatPercent, formatPriceString, observedRange, sparkline, windowChange, largestStep } from '../src/lib/marketView.ts';
+import { readablePrice, observedChange } from '../src/lib/marketNumbers.ts';
 import { formatMarketUsd, parseCatalog, parseHistory, parsePrice } from '../src/lib/market.ts';
 
 const attribution = { label: 'Data provided by CoinGecko', url: 'https://www.coingecko.com/en/api' };
@@ -114,7 +115,7 @@ describe('chart coverage and coordinates', () => {
   });
 
   it('uses candle extremes and keeps exact prices in market rows', () => {
-    assert.deepEqual(range24h([{ at: observed, price: '12.5', open: '12', high: '15', low: '10', volume: '12345.6789' }]), { low: 10, high: 15 });
+    assert.deepEqual(observedRange([{ at: observed, price: '12.5', open: '12', high: '15', low: '10', volume: '12345.6789' }]), { low: '10', high: '15' });
     assert.equal(formatPriceString('12345.67890123456789'), '$12,345.67890123456789');
     assert.equal(formatPriceString(undefined), 'Unavailable');
   });
@@ -122,5 +123,59 @@ describe('chart coverage and coordinates', () => {
   it('preserves missing intervals in compact sparklines', () => {
     assert.equal(sparkline(points)?.path.match(/M/g)?.length, 2);
     assert.equal(sparkline([]), null);
+  });
+
+  it('pins by timestamp in the inner plot, handles singletons, and splits even two isolated bars', () => {
+    const plot = historyGeometry([points[0]!, points[1]!, points[5]!], false, undefined, 86400000)!;
+    assert.equal(plot.nearest(plot.left - 1), 0);
+    assert.equal(plot.nearest(plot.left + (plot.right - plot.left) * .15), 1);
+    assert.equal(plot.nearest(plot.width), 2);
+    assert.deepEqual(plot.segments.map(s => s.length), [2, 1]);
+    const solo = historyGeometry(points.slice(0, 1), false)!;
+    assert.equal(solo.x[0], (solo.left + solo.right) / 2);
+    assert.equal(timeTicks(solo).length, 1);
+    assert.equal(historyGeometry([points[0]!, points[5]!], false, undefined, 86400000)?.segments.length, 2);
+    assert.equal(largestStep([points[0]!, points[5]!], 86400000), null);
+    assert.equal(windowChange([points[0]!, points[5]!], 1), null);
+  });
+
+  it('preserves dojis, small bodies, optional volume and exact extremes beyond double precision', () => {
+    const tiny = `0.${'0'.repeat(63)}1`;
+    const price = '10.0000000000000000000001';
+    const doji = { at: observed, price, open: price, low: price, high: price };
+    assert.equal(validBar(doji), true);
+    assert.equal(validBar({ ...doji, high: '10' }), false);
+    const plot = historyGeometry([doji, { ...doji, low: '10', price: '10', at: retrieved }], true)!;
+    assert.ok(plot.y[1]! > plot.y[0]!);
+    assert.ok(plot.candleWidth / 2 < plot.left && plot.x[1]! + plot.candleWidth / 2 < plot.width);
+    for (const pair of [[tiny, tiny], [tiny, '9'.repeat(30)], ['99', '99']]) {
+      const flat = historyGeometry(pair.map((value, i) => ({ at: i ? retrieved : observed, price: value })), false)!;
+      assert.ok(flat.y.every(n => Number.isFinite(n) && n >= flat.top && n <= flat.bottom));
+    }
+    assert.equal(historyGeometry([doji, doji], true), null);
+    assert.equal(historyGeometry([{ ...doji, at: '2026-02-30T00:00:00.000Z' }], false), null);
+    assert.equal(historyGeometry([{ ...doji, price: 'Infinity' }], false), null);
+  });
+
+  it('distinguishes tiny returns, unavailable changes and rounded display from exact values', () => {
+    assert.deepEqual(['93425.624', '1245.38', '4.281', '0.004726', '0.0000008412'].map(v => readablePrice(v)),
+      ['$93,425.62', '$1,245.38', '$4.281', '$0.004726', '$0.0000008412']);
+    assert.match(readablePrice(`0.${'0'.repeat(63)}1`), /e-64/);
+    assert.equal(formatPercent(0), '0%');
+    assert.equal(formatPercent(0.001), '<0.01%');
+    assert.equal(formatPercent(10), '10%');
+    assert.ok(observedChange('1.00000000000000000001', '1')! < 0);
+    assert.equal(observedChange('0', '1'), null);
+  });
+
+  it('checks the selected series identity, window, end timestamps and OHLC fields', () => {
+    const bar = { at: observed, price: '10', open: '11', high: '12', low: '9' };
+    const window = { requestedTo: retrieved, requestedFrom: '2026-12-03T12:00:00.000Z', basis: 'candle-end', range: '7', intervalSeconds: 14400 };
+    const body = { ...envelope, history: { ...history, window, sourceId: 'coingecko:coin-ohlc', points: [bar] } };
+    assert.deepEqual(parseHistory(body, 'bitcoin', '7', true).history.points, [bar]);
+    assert.throws(() => parseHistory(body, 'bitcoin', '7'));
+    assert.throws(() => parseHistory(body, 'bitcoin', '1', true));
+    assert.throws(() => parseHistory({ ...body, history: { ...body.history, points: [{ ...bar, high: '10' }] } }, 'bitcoin', '7', true));
+    assert.throws(() => parseHistory({ ...body, history: { ...body.history, window: { ...window, intervalSeconds: 3600 } } }, 'bitcoin', '7', true));
   });
 });

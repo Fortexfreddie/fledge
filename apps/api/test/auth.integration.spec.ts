@@ -92,6 +92,25 @@ describe('real PostgreSQL + Fastify + local passwords and cookie sessions', () =
     expect(response.json()).toEqual({ contractVersion: '1', accountId, activeRoundId: null, role: 'teen' });
     expect(response.body).not.toMatch(/email|password|token|issuer|subject/);
   });
+  test('only the current account can read its profile, change views or sign out from an owner-scoped tab', async () => {
+    const profile = { accountId, email, hasParent: false, linkedLearners: 0, archivedLessons: 0,
+      lastLinkEndedAt: null, openInvitations: 0, nextExpiry: null };
+    for (const url of ['/auth/profile', '/api/v1/auth/profile']) {
+      expect((await inject({ url })).statusCode).toBe(401);
+      const result = await inject({ url, headers: { ...headers, 'x-practice-account': accountId } });
+      expect(result.json()).toEqual(profile);
+      expect(result.headers['cache-control']).toBe('no-store');
+    }
+    const stale = { ...headers, 'x-practice-account': randomUUID() };
+    expect((await inject({ url: '/auth/profile', headers: stale })).statusCode).toBe(401);
+    expect((await inject({ method: 'PATCH', url: '/auth/me', headers: stale, payload: { role: 'parent' } })).statusCode).toBe(401);
+    const refused = await post('/api/v1/auth/sign-out', {}, stale);
+    expect(refused.statusCode).toBe(401);
+    expect(refused.headers['set-cookie']).toBeUndefined();
+    expect((await inject({ url: '/auth/me', headers })).json()).toMatchObject({ accountId, role: 'teen' });
+    expect((await post('/api/v1/auth/sign-out', {}, { 'x-practice-account': accountId })).statusCode).toBe(204);
+    expect((await inject({ url: '/auth/profile', headers })).statusCode).toBe(401);
+  });
   test('concurrent case-insensitive duplicate sign-ups create only one account and roll back the losing account', async () => {
     const before = (await pg.db.select().from(accounts)).length;
     const address = `parallel-${randomUUID()}@example.invalid`;

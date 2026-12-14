@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { classificationLabel, formatMarketUsd, type CatalogInstrument } from '../lib/market';
 import { useMarketCatalog, useMarketData } from '../lib/useMarketData';
 import { Icon } from '../components/Icon';
@@ -21,12 +21,14 @@ function ReplayPreviewCard() {
 
   useEffect(() => {
     let alive = true;
-    (async () => {
+    queueMicrotask(async () => {
+      if (!alive) return;
       try {
         const base = import.meta.env?.VITE_API_BASE_URL?.trim().replace(/\/$/, '') ?? '';
         const lessonRes = await fetch(`${base}/api/v1/replay/lesson`, { signal: AbortSignal.timeout(10000) });
         if (!lessonRes.ok) throw new Error('lesson');
         const lesson = (await lessonRes.json()) as { decisionDate?: string; terms?: { openingBuyUsd?: string } };
+        if (!alive) return;
         const date = lesson.decisionDate ?? '2026-12-06';
         const amount = lesson.terms?.openingBuyUsd ?? '20';
         const previewRes = await fetch(`${base}/api/v1/replay/preview?date=${encodeURIComponent(date)}&amountUsd=${encodeURIComponent(amount)}`, {
@@ -50,7 +52,7 @@ function ReplayPreviewCard() {
       } catch {
         if (alive) setState({ kind: 'error' });
       }
-    })();
+    });
     return () => {
       alive = false;
     };
@@ -63,7 +65,7 @@ function ReplayPreviewCard() {
       {state.kind === 'loading' && <p className="mt-2 text-caption font-bold text-ink-soft">Loading the recorded replay…</p>}
       {state.kind === 'error' && (
         <p className="mt-2 text-caption font-bold text-ink-soft">
-          The recorded replay is unavailable right now. The chart above still shows real recorded prices.
+          The recorded replay is unavailable right now. Try again from the Replay Lab.
         </p>
       )}
       {state.kind === 'ready' && (
@@ -72,7 +74,7 @@ function ReplayPreviewCard() {
             On <span className="num">{state.date}</span>, RAY’s completed daily price was{' '}
             <span className="num">{state.priceUsd.startsWith('$') ? state.priceUsd : formatMarketUsd(state.priceUsd)}</span>.
             A $20 practice buy would have got about <span className="num">{state.unitsBought} RAY</span>, and RAY would have
-            been about <span className="num">{Number(state.afterAllocation).toFixed(1)}%</span> of the example portfolio.
+            been <span className="num">{state.afterAllocation}%</span> of the example portfolio.
           </p>
           <p className="mt-2 text-caption text-ink-muted">
             {state.allowed
@@ -87,18 +89,15 @@ function ReplayPreviewCard() {
 }
 
 function AssetResurface({ instrument }: { instrument: CatalogInstrument }) {
-  const { history } = useMarketData(instrument.id);
+  const { history } = useMarketData(instrument);
   const points = history.data?.history.points ?? [];
   return <ResurfaceCard instrumentId={instrument.id} points={points} />;
 }
 
 function TradePanel({ instrument }: { instrument: CatalogInstrument }) {
-  const { price, history } = useMarketData(instrument.id);
-  const priceDecimal =
-    price.data?.snapshot.decimalPrice ?? null;
   return (
     <>
-      <TradeTicket instrument={instrument} priceDecimal={priceDecimal} coverageComplete={history.data?.history.coverage.complete} />
+      <TradeTicket instrument={instrument} />
       <div>
         <ButtonLink to="/learn/price-and-risk" variant="ghost" size="sm">
           Understand prices and risk
@@ -112,6 +111,8 @@ function TradePanel({ instrument }: { instrument: CatalogInstrument }) {
 
 export function AssetDetail() {
   const { assetId } = useParams();
+  const { state } = useLocation();
+  const navigate = useNavigate();
   const catalog = useMarketCatalog();
   const [prefill, setPrefill] = useState({ token: 0, text: '' });
   const instrument = catalog.data?.instruments.find(item => item.id === assetId);
@@ -126,7 +127,9 @@ export function AssetDetail() {
 
   return (
     <>
-      <Link to="/explore" className="inline-flex items-center gap-1 text-caption font-extrabold text-brand-text underline underline-offset-2">
+      <Link to="/explore" onClick={e => {
+        if (state?.fromMarket && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) { e.preventDefault(); void navigate(-1); }
+      }} className="inline-flex items-center gap-1 text-caption font-extrabold text-brand-text underline underline-offset-2">
         <Icon name="back" size={14} />
         All markets
       </Link>
@@ -139,7 +142,7 @@ export function AssetDetail() {
         </p>
       </header>
 
-      {catalog.status === 'error' && (
+      {catalog.status === 'error' && !instrument && (
         <div className="mt-6">
           <EmptyOrError
             title="Markets are taking a breather."
@@ -157,11 +160,12 @@ export function AssetDetail() {
         </Card>
       )}
 
+      {instrument && catalog.status === 'error' && <p role="status">Showing the previous catalog. Practice is unavailable until the registry refreshes. <button type="button" className="btn btn-secondary btn-sm" onClick={catalog.retry}>Retry</button></p>}
       {instrument && (
         <div className="mt-6 grid gap-6 lg:grid-cols-3">
-          <div className="space-y-6 lg:col-span-2">
-            <MarketView instrument={instrument} onAskWhy={question => setPrefill(current => ({ token: current.token + 1, text: question }))} />
-            <AssetResurface instrument={instrument} />
+          <div className="min-w-0 space-y-6 lg:col-span-2">
+            <MarketView key={instrument.id} instrument={instrument} onAskWhy={question => setPrefill(current => ({ token: current.token + 1, text: question }))} />
+            {instrument.replayEnabled && <AssetResurface instrument={instrument} />}
 
             <Card className="p-6">
               <div className="flex items-start gap-3">
@@ -188,7 +192,7 @@ export function AssetDetail() {
             </Card>
           </div>
 
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             <TradePanel instrument={instrument} />
 
             <Card className="p-6">

@@ -1,5 +1,7 @@
 # CoinGecko authenticated validation — December 6, 2026
 
+**Phase 4 update (December 14):** [Current eligibility and evidence](PAPER_TRADING.md#market-capability) supersede the original gates below for five selected USD references. In particular, the JUP and RAY current sources changed to timestamped exact-mint aggregates. The original on-chain observations below were never promoted to executable quotes.
+
 This records one bounded `pnpm market:probe --live` run, not approval of live-reference fills. The application read its private key internally and sent header authentication only. The key/environment file was not opened for inspection, printed, copied into this document, or included in request/response logs. No billing/account details were requested.
 
 ## Evidence

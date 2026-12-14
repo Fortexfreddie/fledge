@@ -206,7 +206,7 @@ export function PipProvider({ children }: { children: ReactNode }) {
         }
         case 'idle-chart': {
           mood = 'thinking';
-          text = 'Tip: drag across the chart to see the price at any moment.';
+          text = 'Tip: drag across the chart to inspect recorded prices.';
           break;
         }
         case 'help-term': {
@@ -303,10 +303,10 @@ export function PipProvider({ children }: { children: ReactNode }) {
   const tourSteps: TourStep[] = [
     {
       text: 'This is the chart. Tap “How to read this” for a guided look, or drag across it.',
-      resolve: () => document.querySelector('[aria-label^="Price chart"]')?.closest('section') as HTMLElement | null
+      resolve: () => document.querySelector<HTMLElement>('[data-plot]')
     },
     {
-      text: 'This is the practice portfolio — example money, clearly labelled.',
+      text: 'This is your practice portfolio. A round starts with virtual dollars you choose.',
       resolve: () => document.getElementById('tour-portfolio')
     },
     {
@@ -314,7 +314,7 @@ export function PipProvider({ children }: { children: ReactNode }) {
       resolve: () => document.getElementById('tour-notebook')
     },
     {
-      text: 'Practice trading lives here. While it is switched off, the card explains exactly why.',
+      text: 'You can review a practice trade here. You always choose whether to confirm it.',
       resolve: () => document.getElementById('tour-trade')
     }
   ];
@@ -360,7 +360,7 @@ export function PipProvider({ children }: { children: ReactNode }) {
   };
 
   const whatAmI = () => {
-    const chart = document.querySelector('[aria-label^="Price chart"]');
+    const chart = document.querySelector('[data-plot]');
     const chartText = chart?.getAttribute('aria-label');
     emit('explain-current', {
       force: true,

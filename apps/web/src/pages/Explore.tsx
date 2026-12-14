@@ -1,12 +1,10 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
-import { classificationLabel, formatMarketUsd, type CatalogInstrument, type Classification } from '../lib/market';
-import { dayChange, pointsInRange, weekChange } from '../lib/marketView';
-import { useMarketCatalog, useMarketData } from '../lib/useMarketData';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { classificationLabel, type Classification } from '../lib/market';
+import { useMarketCatalog } from '../lib/useMarketData';
 import { Icon } from '../components/Icon';
-import { Sparkline } from '../components/Sparkline';
-import { MarketSources } from '../components/MarketSources';
-import { Button, Card, Chip, Coin, EmptyOrError, Eyebrow, Skeleton, cx } from '../components/ui';
+import { MarketRows } from '../components/MarketWatch';
+import { Button, Card, EmptyOrError, Eyebrow, Skeleton, buttonClass, cx } from '../components/ui';
 
 const groups: Record<Classification, string> = {
   'tokenized-equity-exposure': 'equity',
@@ -22,42 +20,68 @@ const filters = [
   { id: 'solana', label: 'Solana ecosystem' }
 ] as const;
 
-/** One registry row. Price/history come from the same 60s-cached requests
- * the Market watch table uses — no extra network calls. */
-function ExploreRow({ instrument }: { instrument: CatalogInstrument }) {
-  const { price, history } = useMarketData(instrument.id);
-  const points = history.data?.history.points ?? [];
-  const priceText = formatMarketUsd(price.data?.snapshot.decimalPrice);
+function ReplayEntry() {
+  const tipId = useId();
+  const group = useRef<HTMLDivElement>(null);
+  const [tip, setTip] = useState<'hover' | 'focus' | 'pinned' | null>(null);
+
+  useEffect(() => {
+    if (!tip) return;
+    function dismiss(event: KeyboardEvent) {
+      if (event.key === 'Escape') setTip(null);
+    }
+    function outside(event: PointerEvent) {
+      if (!group.current?.contains(event.target as Node)) setTip(null);
+    }
+    document.addEventListener('keydown', dismiss);
+    document.addEventListener('pointerdown', outside);
+    return () => {
+      document.removeEventListener('keydown', dismiss);
+      document.removeEventListener('pointerdown', outside);
+    };
+  }, [tip]);
+
   return (
-    <div><Link
-      to={`/explore/${instrument.id}`}
-      className="flex flex-wrap items-center gap-3 border-b-2 border-line px-1 py-3 transition-colors hover:bg-surface"
+    <div
+      ref={group}
+      className="relative col-start-2 row-start-1 flex max-w-full items-center justify-self-end gap-1 lg:row-start-3 lg:mt-4"
+      onPointerEnter={e => { if (e.pointerType === 'mouse' && !tip) setTip('hover'); }}
+      onPointerLeave={() => { if (tip === 'hover') setTip(null); }}
+      onFocus={e => { if (e.target.matches(':focus-visible')) setTip('focus'); }}
+      onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setTip(null); }}
     >
-      <Coin symbol={instrument.symbol} />
-      <span className="min-w-40 flex-1">
-        <span className="block text-body font-extrabold leading-tight">{instrument.name}</span>
-        <span className="block text-caption font-bold text-ink-soft">{instrument.symbol}</span>
-      </span>
-      <span className="hidden text-caption font-bold text-ink-soft lg:inline">{classificationLabel(instrument.classification)}</span>
-      <span className="num max-w-full break-all text-num-table">
-        {price.status === 'loading' ? <Skeleton className="ml-auto h-4 w-24" /> : priceText}
-      </span>
-      {history.status === 'loading' ? <Skeleton className="h-6 w-14" /> : <Chip change={history.status === 'error' ? null : dayChange(points)} />}
-      {history.status === 'loading' ? <Skeleton className="h-6 w-14" /> : <Chip change={history.status === 'error' ? null : weekChange(points)} />}
-      <Sparkline points={pointsInRange(points, '7D')} />
-      <span className="btn btn-secondary btn-sm" aria-hidden="true">
-        View chart
-        <Icon name="arrow" size={14} />
-      </span>
-    </Link><MarketSources compact snapshot={price.data?.snapshot} history={history.data?.history} /></div>
+      <Link to="/replay" className={buttonClass('primary', 'md', 'min-w-0 max-[380px]:px-3')} aria-describedby={tipId}>
+        Market Replay <Icon name="arrow" size={18} className="max-[380px]:hidden" />
+      </Link>
+      <button
+        type="button"
+        className="grid size-11 shrink-0 place-items-center rounded-full text-learn-text hover:bg-learn-tint"
+        aria-label="What is Market Replay?"
+        aria-describedby={tipId}
+        onClick={() => setTip(tip === 'pinned' ? null : 'pinned')}
+      >
+        <Icon name="help" />
+      </button>
+      <div role="tooltip" id={tipId} hidden={!tip} className="absolute inset-x-0 top-full z-30 pt-2 lg:bottom-full lg:top-auto lg:pb-2 lg:pt-0">
+        <p className="card p-4 text-caption font-bold text-ink-soft">
+          Pick two past dates to see how an investment in virtual USD would have changed. No trades are made.
+        </p>
+      </div>
+    </div>
   );
 }
 
 export function Explore() {
   const catalog = useMarketCatalog();
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<(typeof filters)[number]['id']>('all');
-  const [sort, setSort] = useState('catalog');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [preferences, setPreferences] = useState(() => ({ query: '', category: 'all', sort: 'catalog', ...location.state }) as { query: string; category: string; sort: string });
+  const { query, category, sort } = preferences;
+  const update = (changes: Partial<typeof preferences>) => {
+    const next = { ...preferences, ...changes };
+    setPreferences(next);
+    void navigate('/explore', { replace: true, state: next });
+  };
 
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase();
@@ -72,32 +96,35 @@ export function Explore() {
 
   return (
     <>
-      <header>
-        <Eyebrow>Markets</Eyebrow>
-        <h1 className="mt-2 text-display">Know what you’re looking at.</h1>
-        <p className="mt-4 max-w-2xl text-body text-ink-soft">
+      <header className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-6">
+        <Eyebrow className="lg:col-span-2">Markets</Eyebrow>
+        <h1 className="col-span-2 mt-2 text-heading sm:text-display">Know what you're looking at.</h1>
+        <p className="col-span-2 mt-4 max-w-2xl text-body text-ink-soft lg:col-span-1">
           Eight different starting points. Explore their prices, history, and what each asset represents.
         </p>
+        <ReplayEntry />
       </header>
 
-      <Card className="mt-8 p-6">
+      <Card className="mt-8 min-w-0 p-4 sm:p-6">
         <div className="flex flex-wrap items-end gap-4">
-          <label className="min-w-56 flex-1 text-caption font-extrabold text-ink-soft">
+          <label className="min-w-0 flex-1 basis-56 text-caption font-extrabold text-ink-soft">
             Find an asset
             <input
               type="search"
               className="field mt-1"
               placeholder="Search by name or symbol"
               value={query}
-              onChange={event => setQuery(event.target.value)}
+              onChange={event => update({ query: event.target.value })}
               autoComplete="off"
             />
           </label>
-          <label className="text-caption font-extrabold text-ink-soft">
+          <label className="min-w-0 max-w-full text-caption font-extrabold text-ink-soft">
             Order by
-            <select className="field mt-1" value={sort} onChange={event => setSort(event.target.value)}>
+            <select className="field mt-1" value={sort} onChange={event => update({ sort: event.target.value })}>
               <option value="catalog">Asset group</option>
               <option value="name">Name: A to Z</option>
+              <option value="price">USD price: highest first</option>
+              <option value="day">24h change: highest first</option>
             </select>
           </label>
         </div>
@@ -110,7 +137,7 @@ export function Explore() {
               type="button"
               className={cx('pill', category === item.id && 'pill-active')}
               aria-pressed={category === item.id}
-              onClick={() => setCategory(item.id)}
+              onClick={() => update({ category: item.id })}
             >
               {item.label}
             </button>
@@ -148,13 +175,7 @@ export function Explore() {
 
         {catalog.status === 'ready' &&
           (filtered.length ? (
-            <ul className="mt-4 border-t-2 border-line">
-              {filtered.map(instrument => (
-                <li key={instrument.id}>
-                  <ExploreRow instrument={instrument} />
-                </li>
-              ))}
-            </ul>
+            <MarketRows instruments={filtered} sort={sort} />
           ) : (
             <div className="mt-4 rounded-control border-2 border-line bg-surface p-6 text-center">
               <h3 className="text-title">No assets match that.</h3>
@@ -162,10 +183,7 @@ export function Explore() {
               <Button
                 variant="secondary"
                 className="mt-4"
-                onClick={() => {
-                  setQuery('');
-                  setCategory('all');
-                }}
+                onClick={() => update({ query: '', category: 'all' })}
               >
                 Clear search and filters
               </Button>
@@ -175,7 +193,7 @@ export function Explore() {
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-caption text-ink-muted">
           <p className="inline-flex items-center gap-1">
             <Icon name="info" size={14} />
-            All sources remain unvalidated. Practice trading is unavailable.
+            Practice uses virtual USD and eligible reference prices. Charts show past observations.
           </p>
           {catalog.data && (
             <a

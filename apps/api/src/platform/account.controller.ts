@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Patch, UseGuards } from '@nestjs/common';
 import { ApiBody, ApiCookieAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { accountStateSchema, changeAccountRoleSchema, type AccountRole } from '@fledge/contracts';
+import { accountStateSchema, changeAccountRoleSchema, profileSchema, type AccountRole } from '@fledge/contracts';
 import { ApiErrorResponse } from './api-error-response';
 import { openApiSchema, ZodPipe } from './zod.pipe';
 import { Actor, OwnerGuard, type VerifiedActor } from './identity';
@@ -19,6 +19,10 @@ export class AccountController {
   @Get('me')
   @ApiOkResponse({ description: 'The signed-in account, starting view and selected solo round.', schema: openApiSchema(accountStateSchema) })
   me(@Actor() actor: VerifiedActor) { return this.accounts.ownState(actor.accountId); }
+
+  @Get('profile')
+  @ApiOkResponse({ description: 'Own sign-in address and family status, without other participants’ data.', schema: openApiSchema(profileSchema) })
+  profile(@Actor() actor: VerifiedActor) { return this.accounts.profile(actor.accountId); }
 
   @Patch('me')
   @ApiOperation({ summary: 'Choose the teen or parent starting view for this account' })

@@ -1,10 +1,8 @@
 import Decimal from 'decimal.js';
 import { z } from 'zod';
 import { positiveDecimal, type HistoricalReplaySnapshot, type Rules } from '@fledge/contracts';
-import {
-  calculateTrade, noRules, SimulationError, valuePortfolio,
-  type ExecutionPolicy, type Portfolio, type TradeCalculation
-} from '@fledge/simulation-core';
+import { noRules, type ExecutionPolicy } from '@fledge/simulation-core';
+import { singleAsset } from './single-asset';
 import { getRayReplayQuote, rayReplayDates, type RayReplayDate } from './ray-market';
 
 export const replayTerms = Object.freeze({ startingCashUsd: '100', openingBuyUsd: '20', limitPercent: '25' });
@@ -68,31 +66,7 @@ function snapshotFor(date: RayReplayDate): HistoricalReplaySnapshot {
   };
 }
 
-function buy(portfolio: Portfolio, amountUsd: string, snapshot: HistoricalReplaySnapshot, rules: Rules) {
-  return calculateTrade(portfolio, {
-    contractVersion: '1', instrumentId: 'raydium', action: 'buy', amountUsd,
-    closePosition: false, privateContent: { reason: 'learn' }
-  }, snapshot, { raydium: snapshot }, rules, Date.parse(snapshot.periodEnd), replayPolicy);
-}
-
-function afterRayBuy(portfolio: Portfolio, buyResult: TradeCalculation): Portfolio {
-  return { ...portfolio, cash: buyResult.resultingCash, positions: [buyResult.position] };
-}
-
-const startingPortfolio: Portfolio = { startingCash: replayTerms.startingCashUsd, cash: replayTerms.startingCashUsd, positions: [], paused: false };
-// The historical opening position predates a family's chosen practice limit.
-const openingPortfolio = afterRayBuy(startingPortfolio, buy(startingPortfolio, replayTerms.openingBuyUsd, snapshotFor(rayReplayDates[0]), noRules));
-
-function describePortfolio(portfolio: Portfolio, snapshot: HistoricalReplaySnapshot): ReplayPortfolio {
-  const valuation = valuePortfolio(portfolio, { raydium: snapshot }, Date.parse(snapshot.periodEnd), replayPolicy);
-  if (valuation.status !== 'complete') throw new Error('The recorded RAY position requires a complete valuation.');
-  return {
-    cashUsd: valuation.cash, holdingValueUsd: valuation.holdingsValue, portfolioValueUsd: valuation.totalValue,
-    allocationPercent: valuation.holdings[0]?.allocationPercent ?? '0', units: portfolio.positions[0]?.units ?? '0'
-  };
-}
-
-function dollars(cents: bigint) { return new Decimal(cents.toString()).div(100).toFixed(2); }
+const lesson = singleAsset(replayPolicy, replayTerms.startingCashUsd, replayTerms.openingBuyUsd, snapshotFor(rayReplayDates[0]));
 
 // There are two supported candles and 100 integer caps. Only validated pairs enter this cache.
 const maximumBuys = new Map<string, string>();
@@ -100,27 +74,13 @@ function maximumBuy(snapshot: HistoricalReplaySnapshot, cap: Rules) {
   const key = `${snapshot.snapshotId}:${cap.maxAllocationPercent}`;
   const cached = maximumBuys.get(key);
   if (cached !== undefined) return cached;
-  // On a single-asset buy at one price, concentration is monotone. Search
-  // whole cents using the actual rule and fractional-unit rounding at each step.
-  let low = 0n;
-  let high = BigInt(new Decimal(openingPortfolio.cash).times(100).toFixed(0));
-  while (low < high) {
-    const middle = (low + high + 1n) / 2n;
-    try {
-      buy(openingPortfolio, dollars(middle), snapshot, cap);
-      low = middle;
-    } catch (error) {
-      if (!(error instanceof SimulationError) || error.code !== 'RULE_BLOCKED') throw error;
-      high = middle - 1n;
-    }
-  }
-  const maximum = dollars(low);
+  const maximum = lesson.maximum(snapshot, cap);
   maximumBuys.set(key, maximum);
   return maximum;
 }
 
 export function replayPortfolio(date: RayReplayDate): ReplayPortfolio {
-  return describePortfolio(openingPortfolio, snapshotFor(date));
+  return lesson.describe(snapshotFor(date));
 }
 
 export function quoteReplayBuy(date: RayReplayDate, input: string, limitPercent: string = replayTerms.limitPercent): ReplayBuyQuote {
@@ -130,24 +90,7 @@ export function quoteReplayBuy(date: RayReplayDate, input: string, limitPercent:
   const market = getRayReplayQuote(date);
   const base = {
     date, periodEnd: market.periodEnd, priceUsd: market.priceUsd, source: market.source,
-    amountUsd, limitPercent, maxAllowedBuyUsd: maximumBuy(snapshot, cap), before: describePortfolio(openingPortfolio, snapshot)
+    amountUsd, limitPercent, maxAllowedBuyUsd: maximumBuy(snapshot, cap), before: lesson.describe(snapshot)
   };
-  let result: TradeCalculation;
-  let reason: ReplayBuyQuote['reason'] = null;
-  try {
-    result = buy(openingPortfolio, amountUsd, snapshot, cap);
-  } catch (error) {
-    if (!(error instanceof SimulationError)) throw error;
-    if (error.code === 'INSUFFICIENT_CASH') {
-      return { ...base, after: null, unitsBought: null, roundingResidualUsd: null, allowed: false, reason: 'INSUFFICIENT_CASH' };
-    }
-    if (error.code !== 'RULE_BLOCKED') throw error;
-    // Preview the counterfactual ledger for a discussion or a scoped exception.
-    result = buy(openingPortfolio, amountUsd, snapshot, noRules);
-    reason = 'MAX_ALLOCATION';
-  }
-  return {
-    ...base, after: describePortfolio(afterRayBuy(openingPortfolio, result), snapshot), unitsBought: result.units,
-    roundingResidualUsd: result.roundingResidualUsd, allowed: reason === null, reason
-  };
+  return { ...base, ...lesson.preview(snapshot, amountUsd, cap) };
 }

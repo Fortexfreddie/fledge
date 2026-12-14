@@ -15,7 +15,9 @@ Use `POST /api/v1/auth/sign-up` with `{ "email": "parent@example.invalid", "pass
 }
 ```
 
-Route the parent starting view to `GET /api/v1/parent/dashboard` and the teen starting view to `GET /api/v1/family`. A new account has empty lists. An existing relationship derives its permissions from the accepted link, including after either account changes its starting view. A parent may guide several learners. Each learner can have one active guardian.
+Ordinary sign-in opens `/parent` for Parent or `/account` for Teen. An explicit return from the learner invitation page or a course takes precedence. `/parent` reads `GET /api/v1/parent/dashboard`; `/family` reads `GET /api/v1/family` and opens the learner's guided lesson or invitation review. Both remain accessible to the appropriate participants after changing the starting view. Only creating a new invitation requires the Parent setting. A new account has empty lists. Changing views does not verify age or guardianship. An accepted active link determines which participant may do what. A parent may guide several learners. Each learner can have one active guardian.
+
+The header and account page read [the owner-only profile](AUTHENTICATION.md#profile-and-account-transitions). Counts are checked against the current family or dashboard response; an inconsistent snapshot needs a refresh. An unavailable read is not evidence of an empty list. **Refresh family**, returning to the window and visible-page rechecks update the view. The browser broadcasts changes to other tabs on the same origin without sending participant data. There is no push channel between devices.
 
 Use `credentials: "include"` on the configured same-site frontend. POST and PATCH requests require an allowed browser origin and `Content-Type: application/json`. Use the account cookie for every family route. Keep public walkthrough role tokens under `/api/v1/replay/sessions` scoped to that walkthrough. The production error envelope includes `code`, `message`, and `requestId`. The same request ID appears in the `X-Request-Id` header. [Authentication](AUTHENTICATION.md)
 
@@ -38,6 +40,8 @@ Use `guardian.email` to label the invitation preview. It is the account's normal
 Each link contains `id`, `guardian: {accountId,email}`, `learner: {accountId,email}`, `limitPercent`, `createdAt`, and `endedAt`. Use `link.id` for this guided lesson and `activeRoundId` for an account's separate solo practice history.
 
 ## Restore each home screen
+
+The account issuing a code sees open invitations, not a delivery or read receipt. The learner has no inbox. **Review invitation** submits a privately supplied code, **Leave unaccepted** discards the review locally, and **Accept invitation** makes a separate, confirmed request tied to the reviewed invitation. Leaving does not revoke the offer or send a decline. Only the issuer can cancel. No API returns a list of expired, cancelled or redeemed codes. The creator can copy the one-time response or manually select it. Never put codes in links, storage, screenshots, logs or analytics. If the create response is lost, refresh and cancel the open offer before replacing it.
 
 - **Learner and family overview.** `GET /api/v1/family` returns `asLearner` and `asGuardian` arrays for active connections. Its `archived` array lets a learner reopen a completed connection's read-only lesson. Each person sees only connections they participated in.
 - **Parent dashboard.** `GET /api/v1/parent/dashboard` returns `linkedLearners`, `openInvitations`, and `pendingRequests`. Each active learner entry includes the link, `lessonVersion`, actual `portfolio`, current shared `request` or null, and `outcomeType` or null. Pending items include `linkId`, the learner's contact, the agreed limit, the shared request, and `projectedPortfolio`. The projection shows what would happen if the learner bought the requested amount. Approval alone leaves cash available until the learner confirms.
@@ -80,6 +84,8 @@ For example, after opening a $5 request and receiving the guardian's approval on
 The approved request covers up to its specified amount for this learner and link. The 72-hour deadline applies to invitation redemption. A one-time approval remains available until consumed or cancelled, a final decision is made, or the connection ends. The learner can also choose an affordable smaller buy within the cap and omit `exceptionId`. A confirmed paper purchase returns a receipt and the resulting cash, units and allocation. The lesson stores the historical quote used, including CoinGecko attribution. Render that attribution wherever market data appears.
 
 ## Errors and retries
+
+The signed-in web client validates contacts, participant direction, link, terms and lesson version. A new lesson version discards the previous preview and drafts. On an uncertain result it checks current state instead of automatically sending another decision. An approval authorizes a single eligible amount up to the approved maximum; it neither spends cash nor changes the allocation limit. The web confirmation uses the exact price from a fresh guided preview. The API rechecks price, membership, version and exception; this historical flow has no separate preview token or time-based approval expiry.
 
 | HTTP / code | Frontend behavior |
 | --- | --- |

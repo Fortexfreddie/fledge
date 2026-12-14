@@ -1,6 +1,6 @@
 # Fledge interface
 
-React 19, TypeScript, React Router, Vite, and Tailwind v4. The interface follows the tokens and patterns in the root [DESIGN.md](../../DESIGN.md). Geist fonts are self-hosted through Fontsource; icons use Phosphor React. Isolated Framer Motion components handle active navigation, filtered lists, pointer feedback, and the small learning illustration. Native HTML provides form and navigation semantics. No image service, runtime font provider, account, or API key is needed.
+React 19, TypeScript, React Router, Vite and Tailwind v4. The connected interface uses self-hosted Nunito and Inter, Phosphor React and Pip. Native HTML provides form and navigation semantics. Provider credentials belong only on the API server.
 
 ## Development
 
@@ -14,33 +14,33 @@ pnpm --filter @fledge/web typecheck
 pnpm --filter @fledge/web test
 ```
 
-Development listens on `127.0.0.1:5173`; production preview uses `127.0.0.1:4173`. Both require the port to be free. The production output is `apps/web/dist`. Configure a production static host to serve `index.html` for application paths, including directly opened asset and lesson links. Assets and missing static files should retain their normal responses.
+Open **http://localhost:5173/portfolio** with the API on port 3000 and PostgreSQL running. Vite binds to loopback and proxies `/api`. The browser origin must be allowed for account operations. Numeric loopback and localhost are different origins, including for guest data. Bundle preview uses port 4173. Configure a production static host to serve `index.html` for application paths, including directly opened asset and lesson links, while routing API requests separately.
 
 ## Structure
 
 - `src/App.tsx`: shared shell, routing, navigation, skip link, and focus restoration.
-- `src/styles/tokens.css`: the exact normative DESIGN.md tokens; update the design reference together with any future token change.
+- `src/components/AccountControl.tsx`, `SessionProvider.tsx`, `FamilyProvider.tsx`: global sign-in and sign-out, owner-scoped session and relationship state. `src/pages/Account.tsx` manages the profile and starting view.
+- `src/pages/Family.tsx`, `src/components/FamilyInvitations.tsx`, `FamilyLesson.tsx` and `src/lib/family.ts`: private code review, linked learners, guided RAY decisions and learner archives. See [Phase 5 acceptance](../../docs/ACCOUNT_FAMILY.md).
 - `src/styles/app.css`: Tailwind theme and shared components, responsive layouts, reduced motion, and forced colors.
 - `src/components`: reusable buttons/links, icons, asset rows, portfolio overview, learning state, and reflection form.
 - `src/pages`: Home, Explore, asset detail, Portfolio, Learn, lesson detail, Your space, and missing-page handling.
-- `src/lib/content.ts`: explicitly fictional example catalog, portfolio, and original lesson content.
+- `src/lib/market.ts`, `useMarketData.ts`: public market contracts, request coalescing, source expiry and visible-page refresh.
+- `src/lib/trading.ts`, `guest.ts`, `src/components/PracticeProvider.tsx`: signed-in and guest clients, owner lifecycle and confirmation recovery.
 - `src/lib/model.ts`: exact string-based example currency formatting, asset filtering, and validated browser-storage boundaries.
 - `test/model.test.ts`: storage corruption/failure, exact decimal presentation, and discovery behavior tests using Node's built-in test runner.
 
-## Example mode and data
+## Practice and data
 
-Example mode is always visibly labeled. Financial fixtures are isolated from the backend; they are not fallback quotes or trade inputs. Raydium intentionally has an unavailable price. No history curve is fabricated. The displayed decimal strings are formatted without floating point conversion or rounding; this does not establish a live numeric policy.
+See [Paper trading](../../docs/PAPER_TRADING.md) for market approvals, exact settlement, rules, browser storage and recovery. The ticket needs an eligible current reference. A history point, replay outcome or display estimate cannot authorize a fill. The account client uses server previews. Guests use the same simulation package, saving atomically in IndexedDB. Signing in never imports guest history.
 
-Only actual completed knowledge checks and explicitly saved reflections persist, under `fledge.example-learning.v1` in local storage. Records are versioned and validated on read and write. Storage failure shows an error and preserves the reflection draft. The example holds at most 20 reflections of 1,000 characters each. Deletion requires a second action. Nothing is sent to a server or a guardian, and no credentials are stored. People with access to the browser can access these notes; browser data deletion removes them.
+Short lesson knowledge checks and standalone reflections remain browser-local. The signed-in crypto course, account XP and course notebook are server-backed. Browser data deletion removes unsynced local records.
 
-Guest round setup, accounts, live market data, server-backed portfolios, trading previews/confirmations, round history/reset, guardian pairing, migration, and sharing remain integration work. Preserve the backend's existing trading gates. Do not turn a local calculation or example quote into an executable trade.
-
-The backend now owns email/password authentication with HttpOnly cookie sessions. When adding account flows, follow [AUTHENTICATION.md](../../docs/AUTHENTICATION.md): send JSON with `credentials: 'include'`, use allowed same-site browser/API origins, and keep session tokens out of local storage. The current example remains independent of those endpoints.
+The backend owns email/password authentication with HttpOnly cookie sessions. Follow [AUTHENTICATION.md](../../docs/AUTHENTICATION.md): send JSON with `credentials: 'include'` for account flows, use allowed same-site origins and keep session tokens out of local storage.
 
 The offline design reference is generated from captured application markup and the production stylesheet with `node scripts/update-design-reference.cjs`; capture prerequisites and validation are documented in [the design validation record](../../docs/design/VALIDATION.md).
 
 ## Accessibility and layout
 
-The shell uses a 228px navigation rail from 1024px and labeled bottom navigation below it, with safe-area padding. Featured content becomes one column below 768px. At wide sizes, the market list sits beside learning and reflection. Components wrap at narrow widths and enlarged text sizes. Focus follows route changes; a visible skip link, labeled inputs, native radios, live save/error feedback, text equivalents for allocation, and reduced-motion/forced-colors styles are included. Decorative illustration motion stops offscreen or when reduced motion is requested. Validate new screens at 320px and at 200% text size.
+The shell uses top navigation on wider screens and labeled bottom navigation below 640px. Preserve the skip link, labeled inputs, keyboard focus, save/error feedback, text equivalents for allocation and reduced-motion styles. Validate new screens at 320px and increased text size.
 
 See [the implementation and validation record](../../docs/FRONTEND_STATUS.md) for the checks actually performed. Accessibility features and automated checks do not constitute a conformance certification.

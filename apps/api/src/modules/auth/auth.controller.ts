@@ -4,6 +4,7 @@ import { accountRoleSchema, accountStateSchema } from '@fledge/contracts';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { AppConfig } from '../../platform/config';
+import { ApiError } from '../../platform/errors';
 import { ApiErrorResponse } from '../../platform/api-error-response';
 import { openApiSchema, ZodPipe } from '../../platform/zod.pipe';
 import { AuthService } from './auth.service';
@@ -64,7 +65,13 @@ export class AuthController {
   @ApiErrorResponse(401, 'AUTH_REQUIRED when a presented session cookie is malformed or duplicated.')
   @ApiBody({ schema: { type: 'object', additionalProperties: false } })
   async signOut(@Body(new ZodPipe(z.strictObject({}))) _body: Record<string, never>, @Req() request: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
-    await this.auth.signOut(sessionToken(request, this.config));
+    const token = sessionToken(request, this.config);
+    const expected = request.headers['x-practice-account'];
+    if (token && expected !== undefined) {
+      const owner = await this.auth.verifySession(token);
+      if (owner && owner.accountId !== expected) throw new ApiError(401, 'AUTH_REQUIRED', 'The signed-in account changed.');
+    }
+    await this.auth.signOut(token);
     setSessionCookie(reply, this.config);
   }
   @Post('forgot-password')

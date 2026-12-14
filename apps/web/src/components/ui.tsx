@@ -106,9 +106,9 @@ export function Chip({
     if (change === null || !Number.isFinite(change)) {
       return <span className={cx('chip chip-neutral text-ink-soft', className)}>Unavailable</span>;
     }
-    const rounded = Math.abs(change) < 0.05 ? 0 : change;
+    const rounded = change;
     const direction = rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'flat';
-    const visual = direction === 'up' ? '▲' : direction === 'down' ? '▼' : '—';
+    const visual = direction === 'up' ? '+' : direction === 'down' ? '−' : '=';
     const spoken = direction === 'up' ? 'Up' : direction === 'down' ? 'Down' : 'No change';
     return (
       <span className={cx('chip', direction === 'up' ? 'chip-gain' : direction === 'down' ? 'chip-loss' : 'chip-neutral', className)}>
@@ -169,7 +169,7 @@ export function StatTile({ label, value, hint }: { label: string; value: string;
           <Icon name="help" size={14} className="text-learn-text" />
         )}
       </p>
-      <p className="num mt-1 text-num-md">{value}</p>
+      <p className="num mt-1 text-num-md [overflow-wrap:anywhere]">{value}</p>
       <p className="mt-1 text-caption font-bold text-ink-muted">{hint}</p>
     </div>
   );
@@ -248,7 +248,7 @@ export function EmptyOrError({
   return (
     <div className="flex flex-wrap items-start gap-4 rounded-control border-2 border-line bg-surface p-5">
       <Pip size={64} className="shrink-0" />
-      <div className="min-w-40 flex-1">
+      <div className="min-w-[min(100%,10rem)] flex-1 [overflow-wrap:anywhere]">
         <h3 className="text-title">{title}</h3>
         <p className="mt-1 max-w-prose text-caption font-bold text-ink-soft">{message}</p>
       </div>

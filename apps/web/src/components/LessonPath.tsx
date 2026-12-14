@@ -10,12 +10,12 @@ export interface PathStep {
 /** Duolingo-style nodes: done, current, locked. Decorative connectors. */
 export function LessonPath({ steps }: { steps: PathStep[] }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-[4px] [container-type:inline-size] min-[432px]:gap-[8px]">
       {steps.map((step, index) => (
-        <div key={step.id} className="flex flex-1 items-center gap-2 last:flex-none">
+        <div key={step.id} className="flex flex-1 items-center gap-[4px] last:flex-none min-[432px]:gap-[8px]">
           <span
             className={cx(
-              'grid size-14 shrink-0 place-items-center rounded-full border-2',
+              'grid size-[min(40px,15cqw)] shrink-0 place-items-center rounded-full border-2 min-[360px]:size-[min(48px,15cqw)] min-[432px]:size-[min(56px,15cqw)]',
               step.state === 'done' && 'border-brand bg-brand text-brand-ink',
               step.state === 'current' && 'border-learn bg-learn text-learn-ink',
               step.state === 'locked' && 'border-line bg-surface text-ink-muted'

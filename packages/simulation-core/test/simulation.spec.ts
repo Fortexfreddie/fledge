@@ -43,7 +43,7 @@ describe('recorded candle policy isolation', () => {
     expect(snapshotEligibility(live, now, replayPolicy)).toBe('SOURCE_NOT_VALIDATED');
     expect(snapshotEligibility(fixture, now, replayPolicy)).toBe('SOURCE_NOT_VALIDATED');
     expect(snapshotEligibility(fixture, now, policy)).toBeNull();
-    expect(snapshotEligibility(live, now, livePolicy)).toBeNull();
+    expect(snapshotEligibility(live, now, livePolicy)).toBe('SOURCE_NOT_VALIDATED'); // relabeling a fixture cannot validate its identity
   });
 });
 

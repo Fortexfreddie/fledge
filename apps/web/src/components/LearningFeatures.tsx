@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { MarketHistoryPoint } from '../lib/market';
 import { formatPercent, seriesChange } from '../lib/marketView';
+import { observedChange } from '../lib/marketNumbers';
 import { estimateUnits, multiplyRatio } from '../lib/decimal';
 import { formatUsd } from '../lib/model';
 import { useLearning } from './LearningProvider';
@@ -42,9 +43,9 @@ export function WhatIfCard({
       {units && value && pct !== null ? (
         <p className="mt-3 text-body text-ink-soft">
           At the start of this range, <span className="num">${amount}.00</span> would have bought about{' '}
-          <span className="num font-extrabold text-ink">{units} {symbol}</span>. At the latest price that is{' '}
-          <span className="num font-extrabold text-ink">{formatUsd(value)}</span>{' '}
-          (<span className={`font-extrabold ${pct < 0 ? 'text-loss' : 'text-gain'}`}>{pct >= 0 ? '▲' : '▼'} {formatPercent(pct)}</span>).
+          <span className="num font-extrabold text-ink">{units === '0' ? 'under 0.00000001' : units} {symbol}</span>. At the last observed price that is{' '}
+          <span className="num font-extrabold text-ink">{value === '0.00' ? 'under $0.01' : formatUsd(value)}</span>{' '}
+          (<span className={`font-extrabold ${pct < 0 ? 'text-loss' : 'text-gain'}`}>{pct > 0 ? '+' : pct < 0 ? '−' : '='} {formatPercent(pct)}</span>).
         </p>
       ) : (
         <p className="mt-3 text-caption font-bold text-ink-soft">Not enough prices in this range to try the maths.</p>
@@ -77,10 +78,8 @@ export function ResurfaceCard({
       if (created < first || created > last) continue;
       const atTime = [...points].reverse().find(point => Date.parse(point.at) <= created);
       if (!atTime) continue;
-      const thenPrice = Number(atTime.price);
-      const latest = Number(points.at(-1)!.price);
-      if (!thenPrice) continue;
-      const pct = ((latest - thenPrice) / thenPrice) * 100;
+      const pct = observedChange(atTime.price, points.at(-1)!.price);
+      if (pct === null) continue;
       return { reflection, pct };
     }
     return null;

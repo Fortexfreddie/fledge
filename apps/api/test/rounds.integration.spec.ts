@@ -75,6 +75,13 @@ describe('real PostgreSQL: secured solo lifecycle, truthful observations and rac
     expect(await service.pause(actor, roundId, command, key)).toEqual(result);
     expect((await state()).paused).toBe(true);
   });
+  test('a pause committed during out-of-lock market reads invalidates confirmation', async () => {
+    const p = await trading.createPreview(actor, roundId, trade('buy', '5'));
+    if (p.status !== 'ready') throw new Error();
+    runtime.beforeFetch = async () => { await service.pause(actor, roundId, await input({ confirmed: true }), randomUUID()); };
+    await expect(trading.confirm(actor, p.preview.previewId, randomUUID())).rejects.toMatchObject({ code: 'PREVIEW_INVALIDATED' });
+    expect(await state()).toMatchObject({ cash: '100', paused: true });
+  });
   test('threshold observation commits a pause without a fill; recovery and incomplete data do not clear it', async () => {
     await service.reviseRules(actor, roundId, await input({ rules: { ...noRules, lossThresholdUsd: '10' } }), randomUUID());
     await fill('50'); runtime.setPrice('bitcoin', '4');

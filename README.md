@@ -7,23 +7,23 @@ Fledge is being built for teens who want to understand crypto before risking mon
 The working backend includes a historical investing exercise. A $100 practice portfolio opens with $80 in cash and $20 in RAY. When the price rises, can the learner still buy $5 more within the example’s 25% limit? They can try a smaller amount, keep the cash, or discuss a one-time exception with a linked parent. Only the learner can confirm the paper buy.
 
 **Built for CoinGecko Long Tail, Consumer Apps, from December 1, 2026 onward.** A teen and parent can now sign in separately and work through a two-day RAY concentration lesson with verified Solana pool data. The parent proposes an allocation limit and shares an invitation. Once the teen accepts, the parent has a dashboard for that learner’s paper portfolio and requests. The teen sees how the price move changes their buying room, then decides whether to spend. Judges can also try both sides without creating accounts. [Family API](docs/FAMILY_API.md) · [RAY lesson](apps/api/src/modules/replay) · [Product research](docs/HACKATHON_RESEARCH.md) · [Consumer Apps listing](https://superteam.fun/earn/listing/long-tail-consumer-apps-with-coingecko-data/)
-Fledge is a practice-investing and learning app for teenage and young adult beginners. The **React + TypeScript frontend** includes responsive Home, Explore, asset detail, Portfolio, Learn, and Your space screens. It currently runs in an explicit example mode with fictional financial data and device-local learning progress and reflections.
+The **React + TypeScript frontend** connects Workspace, Markets, Portfolio, Learn, and the notebook. You can practise independently with virtual USD. Guests save practice rounds in this browser; signed-in learners restore their separate rounds from PostgreSQL. The historical Market Replay Lab and guided RAY exercise have their own scenarios and never trade against this solo balance.
 
-The **NestJS + Fastify backend** includes PostgreSQL/Drizzle persistence, shared simulation/contracts, CoinGecko integration, Supabase bearer verification, and a tested solo round lifecycle. The frontend is not connected to these services yet. Actual Supabase-project sign-in still needs project configuration/validation, and live-reference trading remains disabled. All trading is paper bookkeeping; virtual USD is not USDC or redeemable money.
+The **NestJS + Fastify backend** provides cookie sessions, PostgreSQL/Drizzle persistence, shared simulation/contracts and CoinGecko market data. A simulated fill requires an approved registration, an eligible quote and explicit confirmation. Virtual USD has no cash value. [Phase 4 practice policy, checks and walkthrough](docs/PAPER_TRADING.md)
 
 The product documents under `docs/` are preserved: [SRS](docs/SRS.md), [architecture](docs/BACKEND_ARCHITECTURE.md), and [implementation prompt](docs/BACKEND_IMPLEMENTATION_PROMPT.md). See [Phase 2 status](docs/PHASE2_STATUS.md), [historical Phase 1 status](docs/IMPLEMENTATION_STATUS.md), and [authenticated market-data evidence](docs/MARKET_DATA_VALIDATION.md).
 
 ## Run the interface
 
-After installing workspace dependencies with `pnpm install --frozen-lockfile`, run:
+After installing workspace dependencies with `pnpm install --frozen-lockfile` and setting up the database below, start the API with `pnpm dev`. In a second terminal run:
 
 ```powershell
 pnpm dev:web
 ```
 
-Open `http://127.0.0.1:5173`. The example works without an API, database, credentials, or market-data requests. Search and filter all eight assets, explore the example portfolio, complete three short lessons, and save or delete reflections in this browser. No account is required. Browser storage is local to this device and is not a secure account or a backup.
+Open **[http://localhost:5173/portfolio](http://localhost:5173/portfolio)** even if Vite prints a numeric loopback address. The configured development origin matters for account changes. `127.0.0.1` and `localhost` have separate browser storage. You can start as a guest. Clearing site data can erase guest progress.
 
-Use `pnpm build:web` for a production build and `pnpm preview:web` to preview it at `http://127.0.0.1:4173`. The build is written to `apps/web/dist`. A static host must rewrite application routes to `index.html`. See [frontend status and validation](docs/FRONTEND_STATUS.md) and [frontend development notes](apps/web/README.md).
+Use `pnpm build:web` for a production build and `pnpm preview:web` to preview the bundle on port 4173. Account changes require an explicitly allowed origin. The build is written to `apps/web/dist`. A static host must rewrite application routes to `index.html`. See [frontend development notes](apps/web/README.md).
 
 `pnpm build`, `pnpm typecheck`, `pnpm lint`, and `pnpm test` cover the frontend alongside the existing workspace. `pnpm dev` continues to start the API; use a second terminal for `pnpm dev:web`.
 
@@ -85,7 +85,7 @@ Terminal output from `pnpm replay:demo`, rendered from a run served through Coin
 
 The recorded closes are **$1.0613382999564187** and **$1.2370624567093125** per RAY. Run `pnpm replay:verify` to independently retrieve the public GeckoTerminal evidence and check both candles. Use `pnpm replay:verify --pro` to check the authenticated CoinGecko route. Render the attribution link returned in `source.attribution` wherever a frontend displays market data. [Data provided by CoinGecko](https://www.coingecko.com/en/api) · [Attribution guide](https://brand.coingecko.com/resources/attribution-guide)
 
-The companion market browser serves the eight candidate instruments at `/api/v1/instruments`. Its price and history routes use coin-wide reference endpoints for BTC, ETH and native SOL, and mint-specific on-chain endpoints for JUP, RAY and three xStocks. Price availability, market timestamps, history source and corporate-action handling determine whether a feed is suitable for a simulated fill. Live-reference fills remain disabled across the account-based catalog. [Market validation record](docs/MARKET_DATA_VALIDATION.md)
+The market browser serves eight instruments at `/api/v1/instruments`. BTC, ETH and native SOL use coin-wide USD references. JUP and RAY use exact Solana mint aggregates for current practice; historical pool data stays separate. Three xStocks remain browse-only pending unit and corporate-action verification. [Market validation record](docs/MARKET_DATA_VALIDATION.md)
 
 ## How Solana is used
 
@@ -99,21 +99,23 @@ The exercise follows the RAY side of one indexed Raydium RAY/USDC pool on Solana
 
 ## Accounts, roles and frontend integration
 
+Open the status control in the header to sign in, create an account, manage your starting view or sign out. [Your account](http://localhost:5173/account) shows your own email and family status. Use [Parent dashboard](http://localhost:5173/parent) to invite learners and [Family & invitations](http://localhost:5173/family) to review a private code. Follow the [two-browser walkthrough](docs/ACCOUNT_FAMILY.md) to try both sides with separate accounts.
+
 - **Shared signup and sign-in.** Both people use `POST /auth/sign-up` with their own email and password. Send `role: "parent"` for the parent or `role: "teen"` for the learner. The default is `teen`. `POST /auth/sign-in` takes email and password, and `GET /auth/me` restores the account and saved role. Use `credentials: 'include'` and an allowed same-site origin. [Authentication, recovery and errors](docs/AUTHENTICATION.md)
 - **Parent dashboard.** `GET /api/v1/parent/dashboard` lists linked learners, their separate practice balances, pending requests and open invitations. The parent issues a one-use invitation with a proposed whole-number allocation cap from 1% to 100% (default 25%). The teen reviews who invited them, the cap and the sharing terms before accepting. [Invitations and dashboard responses](docs/FAMILY_API.md)
 - **Teen practice and shared decisions.** The teen finds their accepted link in `GET /api/v1/family` and opens `GET /api/v1/family/links/:id/lesson`. Both accounts see the same paper portfolio, limit, request and financial receipt for this lesson. The parent can approve or decline an exception. Only the teen can confirm the buy, and their private reason and note appear only in their own view. Either person can unlink. The teen retains a read-only archive. Each link covers one completed historical decision. [Lesson actions, examples and failures](docs/FAMILY_API.md#preview-and-make-a-decision)
 - **Presenter walkthrough.** Anyone can read `/api/v1/replay/lesson` and `/api/v1/replay/preview`. A migrated database enables `POST /api/v1/replay/sessions`. The presenter receives separate learner and guardian bearer tokens for a 24-hour exercise. [Replay API and errors](docs/REPLAY_API.md)
-- **Solo rounds.** Account routes live under `/api/v1/rounds`. They use decimal strings, ownership checks, versioned changes and idempotency keys. A new account round currently returns `503 LIVE_TRADING_DISABLED` because its numeric and live-pricing policies remain open. The historical exercise has its own endpoints and two verified market dates. [Scope and acceptance](docs/PHASE2_STATUS.md) · [Requirements](docs/SRS.md)
+- **Solo rounds.** Account routes live under `/api/v1/rounds`. They use decimal strings, ownership checks, versioned changes and idempotency keys. Current practice depends on configured, eligible sources. A family relationship never grants access to another person's solo rounds. [Paper trading](docs/PAPER_TRADING.md) · [Requirements](docs/SRS.md)
 
 ## Tests and local operations
 
 | Command | What it checks |
 | --- | --- |
 | `GET /health/live` | Process liveness only. |
-| `GET /health/ready` | Checks Phase 2 schema dependencies; separately reports identity configuration, disabled fills, and provider configuration. Not an authenticated upstream-health or product-readiness claim. |
+| `GET /health/ready` | Checks database readiness; reports identity, paper capability and provider configuration. Does not fetch a current price. |
 | `GET /api/v1/openapi.json` | Generated OpenAPI document. The API does not serve the frontend; run or host `apps/web` separately. |
-| `GET /api/v1/instruments` | All eight SRS candidates, precise IDs/mints/classifications, unvalidated capabilities, and attribution. |
-| `GET /api/v1/instruments/:id/price` | Bounded, cached real provider observation when configured; otherwise honest 503. Not trade-enabled. |
+| `GET /api/v1/instruments` | All eight SRS candidates, precise IDs/mints/classifications, registered capabilities, and attribution. |
+| `GET /api/v1/instruments/:id/price` | Bounded provider observation with its own valuation and trade eligibility, or an explicit error. |
 | `GET /api/v1/instruments/:id/history` | Actual available source history, unfilled gaps, coverage, and unresolved compatibility. |
 | `POST /auth/sign-up`, `/auth/sign-in` | Email/password auth; set an HttpOnly cookie and return minimal account/selected-round state. |
 | `POST /auth/sign-out` | Revoke the presented session and clear its cookie; JSON `{}` required. |

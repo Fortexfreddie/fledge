@@ -1,12 +1,19 @@
-import { Suspense, lazy, useEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router';
 import { Icon, type IconName } from './components/Icon';
 import { LearningProvider, useLearning } from './components/LearningProvider';
+import { CourseProvider, useCourse } from './components/CourseProvider';
+import { useSession } from './components/SessionProvider';
+import { FamilyProvider } from './components/FamilyProvider';
+import { AccountControl } from './components/AccountControl';
+import { PracticeProvider } from './components/PracticeProvider';
 import { PipProvider, usePip } from './components/PipProvider';
 import { LogoGlyph } from './components/Pip';
 import { Chip, Skeleton, cx } from './components/ui';
 import { Home } from './pages/Home';
 import { earnedXp } from './lib/progress';
+import { learningStorageKey } from './lib/model';
+import { takeResetToken } from './lib/auth';
 
 const Explore = lazy(() => import('./pages/Explore').then(m => ({ default: m.Explore })));
 const AssetDetail = lazy(() => import('./pages/AssetDetail').then(m => ({ default: m.AssetDetail })));
@@ -15,6 +22,11 @@ const Learn = lazy(() => import('./pages/Learn').then(m => ({ default: m.Learn }
 const LessonDetail = lazy(() => import('./pages/Learn').then(m => ({ default: m.LessonDetail })));
 const YourSpace = lazy(() => import('./pages/YourSpace').then(m => ({ default: m.YourSpace })));
 const NotFound = lazy(() => import('./pages/YourSpace').then(m => ({ default: m.NotFound })));
+const Account = lazy(() => import('./pages/Account').then(m => ({ default: m.Account })));
+const Family = lazy(() => import('./pages/Family').then(m => ({ default: m.Family })));
+const Course = lazy(() => import('./pages/Course').then(m => ({ default: m.Course })));
+const Activity = lazy(() => import('./pages/Activity').then(m => ({ default: m.Activity })));
+const Replay = lazy(() => import('./pages/Replay').then(m => ({ default: m.Replay })));
 
 const navigation: { path: string; label: string; icon: IconName }[] = [
   { path: '/', label: 'Workspace', icon: 'home' },
@@ -24,12 +36,14 @@ const navigation: { path: string; label: string; icon: IconName }[] = [
 ];
 
 function BrandMark() {
+  const { session } = useSession();
+  const guest = session.status === 'signed-out';
   return (
-    <Link to="/" className="flex items-center gap-3" aria-label="Fledge home">
+    <Link to="/" className="flex items-center gap-3 min-[360px]:max-[480px]:gap-1" aria-label="Fledge home">
       <span className="inline-flex size-11 items-center justify-center rounded-control bg-brand shadow-lip-brand">
         <LogoGlyph className="size-6" />
       </span>
-      <span className="text-heading font-black">
+      <span className={cx('text-heading font-black', guest ? 'min-[360px]:max-[390px]:hidden min-[390px]:max-[480px]:text-title' : 'min-[360px]:max-[480px]:hidden')}>
         fledge
         <span className="text-brand" aria-hidden="true">
           .
@@ -39,22 +53,23 @@ function BrandMark() {
   );
 }
 
-function Layout() {
+function Layout({ accountPage = false }: { accountPage?: boolean }) {
   const { pathname } = useLocation();
   const previousPath = useRef(pathname);
   const greetedRef = useRef(false);
-  const { state, storageIssue } = useLearning();
+  const { state, storageIssue, ready } = useLearning();
   const pip = usePip();
-  const xp = earnedXp(state);
+  const { home, scope } = useCourse();
+  const xp = scope ? home?.totalXp ?? '—' : ready ? earnedXp(state) : '—';
 
   useEffect(() => {
-    if (greetedRef.current) return;
+    if (accountPage || pathname.startsWith('/learn/crypto') || pathname.startsWith('/replay') || !ready || greetedRef.current) return;
     greetedRef.current = true;
     if (state.reflections.length === 0 && state.completedLessonIds.length === 0) {
       pip.emit('first-visit');
     }
     // Runs once on mount; greeting preference is persisted by PipProvider.
-  }, []);
+  }, [accountPage, ready]);
 
   useEffect(() => {
     if (storageIssue) window.dispatchEvent(new CustomEvent('pip:storage-unavailable'));
@@ -77,27 +92,22 @@ function Layout() {
       </a>
 
       <header className="border-b-2 border-line bg-white">
-        <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 sm:px-8">
+        <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-2 gap-y-2 px-4 py-3 sm:gap-x-5 sm:px-8">
           <BrandMark />
-          <div className="order-2 ml-auto flex items-center gap-2 xl:order-3">
+          <div className="order-2 ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1 min-[360px]:gap-2 xl:order-3">
             <Chip tone="reward">
               <Icon name="bolt" size={16} className="text-reward-text" />
-              <span className="num">{xp} XP</span>
+              <span className="num" title={scope ? 'Account XP' : 'Browser XP'}>{xp} XP<span className="sr-only"> {scope ? 'in your account' : ready ? 'in this browser' : 'unavailable'}</span></span>
             </Chip>
             <Link
               to="/your-space"
               className="btn btn-secondary btn-sm"
-              aria-label={`Your notebook, ${state.reflections.length} saved ${state.reflections.length === 1 ? 'reflection' : 'reflections'}`}
+              aria-label={ready ? `Your notebook, ${state.reflections.length} saved ${state.reflections.length === 1 ? 'reflection' : 'reflections'} in this browser` : 'Your notebook'}
             >
               <Icon name="pencil" size={16} />
               <span className="hidden sm:inline">Your notebook</span>
             </Link>
-            <span
-              className="hidden size-9 place-items-center rounded-full border-2 border-brand bg-brand-tint text-caption font-extrabold text-brand-text min-[640px]:grid"
-              aria-hidden="true"
-            >
-              F
-            </span>
+            <AccountControl />
           </div>
           <nav
             aria-label="Main navigation"
@@ -173,23 +183,68 @@ function Layout() {
   );
 }
 
-export function App() {
+export function App({ resetLink }: { resetLink: { token: string | null } }) {
+  const { session } = useSession();
+  const { pathname } = useLocation();
+  const [resetToken, setResetToken] = useState(resetLink.token);
+  useEffect(() => {
+    resetLink.token = null;
+    // Opening a new link while on the reset page is a same-document navigation.
+    const onPop = () => { if (window.location.hash) setResetToken(takeResetToken()); };
+    window.addEventListener('popstate', onPop, true);
+    return () => window.removeEventListener('popstate', onPop, true);
+  }, [resetLink]);
+  useEffect(() => {
+    if (!/^\/reset(?:-password)?\/?$/.test(pathname)) setResetToken(null);
+  }, [pathname]);
+
+  // Existing browser lessons are not account XP. Keep the original guest key intact,
+  // and unmount drafts, Pip messages and private ticket state on identity changes.
+  const storageKey = session.status === 'authenticated' ? `${learningStorageKey}.${session.account.accountId}` : learningStorageKey;
+  const ready = session.status !== 'restoring' && (session.status !== 'unavailable' || session.guestStorage);
   return (
-    <LearningProvider>
+    <>
+    <span role="status" className="sr-only">{session.status === 'authenticated' ? `Signed in. ${session.account.role} starting view.` :
+      session.status === 'signed-out' ? 'Signed out. Guest browsing.' : session.status === 'expired' ? 'Your session ended.' :
+        session.status === 'unavailable' ? 'Sign-in status unavailable.' : 'Checking sign-in.'}</span>
+    <LearningProvider key={storageKey} storageKey={storageKey} ready={ready}>
+      <FamilyProvider>
+      <CourseProvider>
       <PipProvider>
+      <PracticeProvider>
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="explore" element={<Explore />} />
             <Route path="explore/:assetId" element={<AssetDetail />} />
+            <Route path="replay/:assetId?" element={<Replay />} />
+            <Route path="replay/guided/raydium" element={<Replay guided />} />
             <Route path="portfolio" element={<Portfolio />} />
             <Route path="learn" element={<Learn />} />
+            <Route path="learn/crypto" element={<Course />} />
+            <Route path="learn/crypto/sample" element={<Course sample />} />
+            <Route path="learn/crypto/missions/:missionId" element={<Course />} />
+            <Route path="learn/crypto/attempts/:attemptId" element={<Activity />} />
             <Route path="learn/:lessonId" element={<LessonDetail />} />
             <Route path="your-space" element={<YourSpace />} />
             <Route path="*" element={<NotFound />} />
           </Route>
+          <Route element={<Layout accountPage />}>
+            <Route path="account" element={<Account page="account" />} />
+            <Route path="family" element={<Family key="family" />} />
+            <Route path="parent" element={<Family key="parent" parent />} />
+            <Route path="sign-in" element={<Account page="sign-in" />} />
+            <Route path="sign-up" element={<Account page="sign-up" />} />
+            <Route path="forgot-password" element={<Account page="forgot-password" />} />
+            <Route path="reset-password" element={<Account page="reset-password" resetToken={resetToken} />} />
+            <Route path="reset" element={<Account page="reset-password" resetToken={resetToken} />} />
+          </Route>
         </Routes>
+      </PracticeProvider>
       </PipProvider>
+      </CourseProvider>
+      </FamilyProvider>
     </LearningProvider>
+    </>
   );
 }

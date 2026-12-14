@@ -1,8 +1,9 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { lessonIds } from '../lib/content';
-import { learningStorageKey, loadLearning, saveLearning, type LearningState } from '../lib/model';
+import { emptyLearning, loadLearning, saveLearning, type LearningState } from '../lib/model';
 
 interface LearningContextValue {
+  ready: boolean;
   state: LearningState;
   storageIssue: string;
   completeLesson: (lessonId: string) => boolean;
@@ -13,13 +14,14 @@ interface LearningContextValue {
 
 const LearningContext = createContext<LearningContextValue | null>(null);
 
-export function LearningProvider({ children }: { children: ReactNode }) {
-  const [loaded] = useState(() => loadLearning(() => window.localStorage.getItem(learningStorageKey)));
+export function LearningProvider({ children, storageKey, ready }: { children: ReactNode; storageKey: string; ready: boolean }) {
+  const [loaded] = useState(() => loadLearning(() => window.localStorage.getItem(storageKey)));
   const [state, setState] = useState(loaded.state);
   const [storageIssue, setStorageIssue] = useState(loaded.issue);
 
   function persist(next: LearningState): boolean {
-    const saved = saveLearning(next, serialized => window.localStorage.setItem(learningStorageKey, serialized));
+    if (!ready) return false;
+    const saved = saveLearning(next, serialized => window.localStorage.setItem(storageKey, serialized));
     if (saved) {
       setState(next);
       setStorageIssue('');
@@ -30,6 +32,7 @@ export function LearningProvider({ children }: { children: ReactNode }) {
   }
 
   function completeLesson(lessonId: string): boolean {
+    if (!ready) return false;
     if (!lessonIds.includes(lessonId)) return false;
     if (state.completedLessonIds.includes(lessonId)) return true;
     return persist({
@@ -44,6 +47,7 @@ export function LearningProvider({ children }: { children: ReactNode }) {
   }
 
   function addReflection(text: string, instrumentId?: string): string {
+    if (!ready) return 'We couldn’t check which notebook to use. Your draft hasn’t been saved. Please try again.';
     const trimmed = text.trim();
     if (!trimmed) return 'Write a thought before saving your reflection.';
     if (trimmed.length > 1000) return 'Keep your reflection to 1,000 characters or fewer.';
@@ -59,7 +63,7 @@ export function LearningProvider({ children }: { children: ReactNode }) {
     return persist({ ...state, reflections: state.reflections.filter(reflection => reflection.id !== reflectionId) });
   }
 
-  return <LearningContext value={{ state, storageIssue, completeLesson, recordPrediction, addReflection, deleteReflection }}>{children}</LearningContext>;
+  return <LearningContext value={{ ready, state: ready ? state : emptyLearning(), storageIssue: ready ? storageIssue : '', completeLesson, recordPrediction, addReflection, deleteReflection }}>{children}</LearningContext>;
 }
 
 export function useLearning(): LearningContextValue {

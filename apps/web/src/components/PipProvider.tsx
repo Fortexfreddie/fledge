@@ -21,7 +21,19 @@ export interface PipEmitPayload {
   day?: string;
   avg?: string;
   key?: string;
+  /** Anchor key: Pip flies to that section and peeks while speaking. */
+  anchor?: string;
 }
+
+/** Named perches Pip can fly to (resolved against the live DOM). */
+const ANCHORS: Record<string, () => HTMLElement | null> = {
+  chart: () => document.querySelector('[aria-label^="Price chart"]')?.closest('section') as HTMLElement | null,
+  portfolio: () => document.getElementById('tour-portfolio'),
+  notebook: () => document.getElementById('tour-notebook'),
+  trade: () => document.getElementById('tour-trade'),
+  daily: () => document.querySelector('[aria-labelledby="daily-learning-heading"]'),
+  course: () => document.getElementById('server-course-heading')?.closest('section') as HTMLElement | null
+};
 
 interface PipMessage {
   id: number;
@@ -99,6 +111,10 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
     }
   }, [reading]);
   const [lookAt, setLookAt] = useState<{ x: number; y: number } | null>(null);
+  const [fly, setFly] = useState<{ dx: number; dy: number } | null>(null);
+  const [flipped, setFlipped] = useState(false);
+  const flyTargetRef = useRef<HTMLElement | null>(null);
+  const dockButtonRef = useRef<HTMLButtonElement>(null);
   const sessionCountRef = useRef(0);
   const lastUnpromptedRef = useRef(0);
   const sessionSeenRef = useRef<Set<string>>(new Set());
@@ -126,6 +142,90 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
     setMessage(null);
     setTourStep(0);
   }, []);
+
+  const prefersReducedMotion = () =>
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /** Fly Pip to the top-right corner of a target section (transform-only). */
+  const flyToElement = useCallback((target: HTMLElement | null) => {
+    flyTargetRef.current = target;
+    if (!target || prefersReducedMotion() || !dockButtonRef.current) {
+      setFly(null);
+      setFlipped(false);
+      return;
+    }
+    const dock = dockButtonRef.current.getBoundingClientRect();
+    const baseLeft = dock.left - (fly?.dx ?? 0);
+    const baseTop = dock.top - (fly?.dy ?? 0);
+    const rect = target.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const rawY = rect.top - dock.height - 8;
+    const flip = rawY < 24;
+    setFlipped(flip);
+    const desiredX = Math.min(vw - dock.width - 8, Math.max(8, rect.right - dock.width - 8));
+    const desiredY = flip
+      ? Math.min(vh - dock.height - 8, Math.max(8, rect.top + 8))
+      : Math.min(vh - dock.height - 8, Math.max(8, rawY));
+    setFly({ dx: desiredX - baseLeft, dy: desiredY - baseTop });
+  }, [fly]);
+
+  const flyToAnchor = useCallback(
+    (anchor: string | undefined) => {
+      if (!anchor) return;
+      const resolve = ANCHORS[anchor];
+      const el = resolve?.() ?? null;
+      if (!el) return;
+      el.scrollIntoView({ block: 'center', behavior: 'auto' });
+      window.setTimeout(() => flyToElement(flyTargetRef.current ?? el), 380);
+      flyTargetRef.current = el;
+    },
+    [flyToElement]
+  );
+
+  const returnToDock = useCallback(() => {
+    flyTargetRef.current = null;
+    setFly(null);
+    setFlipped(false);
+  }, []);
+
+  const closeMessage = useCallback(() => {
+    setMessage(null);
+    returnToDock();
+  }, [returnToDock]);
+
+  // Keep the perch glued to its section while scrolling/resizing.
+  useEffect(() => {
+    if (!fly) return;
+    let frame = 0;
+    const reposition = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        if (flyTargetRef.current && dockButtonRef.current) {
+          const dock = dockButtonRef.current.getBoundingClientRect();
+          const rect = flyTargetRef.current.getBoundingClientRect();
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          const desiredX = Math.min(vw - dock.width - 8, Math.max(8, rect.right - dock.width - 8));
+          const rawY = rect.top - dock.height - 8;
+          const flip = rawY < 24;
+          setFlipped(flip);
+          const desiredY = flip
+            ? Math.min(vh - dock.height - 8, Math.max(8, rect.top + 8))
+            : Math.min(vh - dock.height - 8, Math.max(8, rawY));
+          setFly({ dx: desiredX - (dock.left - (fly?.dx ?? 0)), dy: desiredY - (dock.top - (fly?.dy ?? 0)) });
+        }
+      });
+    };
+    window.addEventListener('scroll', reposition, { passive: true });
+    window.addEventListener('resize', reposition);
+    return () => {
+      window.removeEventListener('scroll', reposition);
+      window.removeEventListener('resize', reposition);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [fly]);
 
   // Pointer-follow pupils: one rAF-throttled listener sets CSS variables.
   useEffect(() => {
@@ -158,6 +258,7 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
       let text = payload.text ?? '';
       let actions: PipAction[] = payload.actions ?? [];
       let seenKey = event;
+      let anchor = payload.anchor;
 
       switch (event) {
         case 'first-visit': {
@@ -166,7 +267,7 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
           text = "Hi, I'm Pip. This is practice money, so you can't break anything. Want a quick look around?";
           actions = [
             { label: 'Show me', onClick: startTour },
-            { label: "I'll explore", onClick: () => setMessage(null) }
+            { label: "I'll explore", onClick: () => closeMessage() }
           ];
           seenKey = 'first-visit';
           break;
@@ -176,6 +277,7 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
           sessionSeenRef.current.add('asset-selected');
           mood = 'curious';
           text = `${payload.asset ?? 'That asset'}. Tap any ? to ask what a number means.`;
+          anchor = anchor ?? 'chart';
           break;
         }
         case 'big-move': {
@@ -184,6 +286,7 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
           sessionSeenRef.current.add(key);
           mood = 'curious';
           text = `Something moved on ${payload.day ?? 'a recent day'}. I can't see the news, but you can write down what you think.`;
+          anchor = anchor ?? 'chart';
           actions = [{ label: 'Add a thought', onClick: () => window.dispatchEvent(new CustomEvent('pip:focus-notebook')) }];
           break;
         }
@@ -191,6 +294,7 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
           mood = 'happy';
           text = REFLECTION_LINES[reflectionIndexRef.current % REFLECTION_LINES.length]!;
           reflectionIndexRef.current += 1;
+          anchor = anchor ?? 'notebook';
           break;
         }
         case 'api-error': {
@@ -209,11 +313,13 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
           sessionSeenRef.current.add('notebook-empty');
           mood = 'curious';
           text = "Nothing here yet. A thought can be as small as “I wonder why…”";
+          anchor = anchor ?? 'notebook';
           break;
         }
         case 'idle-chart': {
           mood = 'thinking';
           text = 'Tip: drag across the chart to inspect recorded prices.';
+          anchor = anchor ?? 'chart';
           break;
         }
         case 'help-term': {
@@ -226,6 +332,7 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
         case 'trade-first-preview': {
           mood = 'explain';
           text = 'You can buy a small piece of something. That’s called a fractional unit.';
+          anchor = anchor ?? 'trade';
           break;
         }
         case 'trade-first-buy': {
@@ -266,8 +373,10 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
       setTourStep(null);
       setMenuOpen(false);
       setMessage({ id: messageIdRef.current, mood, text, actions });
+      if (anchor) flyToAnchor(anchor);
+      else returnToDock();
     },
-    [markSeen, startTour]
+    [markSeen, startTour, flyToAnchor, returnToDock]
   );
 
   // Window-event bridge (Glossary, chart, ticket, pages dispatch these).
@@ -303,7 +412,7 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
   // 12s auto-dismiss.
   useEffect(() => {
     if (!message) return;
-    const timer = window.setTimeout(() => setMessage(null), 12000);
+    const timer = window.setTimeout(() => closeMessage(), 12000);
     return () => window.clearTimeout(timer);
   }, [message]);
 
@@ -344,6 +453,7 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
     outlined = steps[index]!.resolve();
     outlined?.classList.add('pip-tour-outline');
     outlined?.scrollIntoView({ block: 'center', behavior: 'auto' });
+    const flyTimer = window.setTimeout(() => flyToElement(outlined), 380);
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setTourStep(null);
@@ -353,16 +463,22 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
     window.addEventListener('keydown', onKey);
     return () => {
       outlined?.classList.remove('pip-tour-outline');
+      window.clearTimeout(flyTimer);
       window.removeEventListener('keydown', onKey);
     };
   }, [tourStep]);
+
+  // Tour finished/skipped: fly home.
+  useEffect(() => {
+    if (tourStep === null) returnToDock();
+  }, [tourStep, returnToDock]);
 
   const look = useCallback((x: number, y: number) => setLookAt({ x, y }), []);
   const clearLook = useCallback(() => setLookAt(null), []);
 
   const openMenu = () => {
     setTourStep(null);
-    setMessage(null);
+    closeMessage();
     setMenuOpen(current => !current);
   };
 
@@ -382,7 +498,7 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
     const next = { ...persistedRef.current, muted: !persistedRef.current.muted };
     updatePersisted(next);
     setMenuOpen(false);
-    if (next.muted) setMessage(null);
+    if (next.muted) closeMessage();
   };
 
   const endTour = () => {
@@ -398,11 +514,15 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
     <PipContext.Provider value={{ emit, look, clearLook }}>
       {children}
       <div className="pointer-events-none fixed bottom-0 right-0 z-40 p-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] max-[639px]:pb-[calc(5rem_+_env(safe-area-inset-bottom))]">
-        <div className="pointer-events-auto relative flex flex-col items-end gap-2">
+        <div
+          className="pointer-events-auto relative flex flex-col items-end gap-2 transition-transform duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
+          style={fly ? { transform: `translate(${fly.dx}px, ${fly.dy}px)` } : undefined}
+        >
           <div
             aria-live="polite"
             className={cx(
-              'fixed right-4 z-40 w-[calc(100vw-2rem)] max-w-sm transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] origin-bottom-right bottom-[calc(6rem_+_env(safe-area-inset-bottom))] min-[640px]:bottom-[calc(6.5rem_+_env(safe-area-inset-bottom))]',
+              'absolute right-0 w-[calc(100vw-2rem)] max-w-sm transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] origin-bottom-right',
+              flipped ? 'top-[calc(100%+8px)] origin-top-right' : 'bottom-[calc(100%+8px)]',
               message || tourStep !== null || menuOpen ? 'pointer-events-auto visible scale-100 opacity-100' : 'invisible pointer-events-none scale-95 opacity-0'
             )}
           >
@@ -438,7 +558,7 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
                         className="-m-2 grid size-11 shrink-0 place-items-center rounded-chip text-ink-soft"
                         aria-label="Dismiss Pip message"
                         onClick={() => {
-                          setMessage(null);
+                          closeMessage();
                           setMenuOpen(false);
                           if (tourStep !== null) {
                             setTourStep(null);
@@ -458,7 +578,7 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
                             className="btn btn-secondary btn-sm"
                             onClick={() => {
                               action.onClick();
-                              if (!tour) setMessage(null);
+                              if (!tour) closeMessage();
                             }}
                           >
                             {action.label}
@@ -471,13 +591,14 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
               </div>
           </div>
           <button
+            ref={dockButtonRef}
             type="button"
             className="grid size-14 place-items-center rounded-full border-2 border-line bg-white shadow-lip lg:size-[72px]"
             aria-label="Pip, your guide"
             aria-expanded={menuOpen || message !== null || tourStep !== null}
             onClick={() => {
               if (message || tourStep !== null) {
-                setMessage(null);
+                closeMessage();
                 if (tourStep !== null) {
                   setTourStep(null);
                   updatePersisted({ ...persistedRef.current, tourDone: true });
@@ -488,7 +609,7 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
             }}
           >
             <span className="block w-[52px] lg:w-[72px]">
-              <Pip size={66} mood={message?.mood ?? 'idle'} lookAt={lookAt} className="h-auto w-full" />
+              <Pip size={66} mood={tourStep !== null ? 'curious' : (message?.mood ?? 'idle')} lookAt={lookAt} className="h-auto w-full" />
             </span>
           </button>
         </div>

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { forgotPassword, mapAuthError, resetPassword } from '../lib/auth';
+import { Dropdown } from './Dropdown';
 import { useAuth } from './AuthProvider';
 import { Icon } from './Icon';
 import { Button, Card } from './ui';
@@ -117,13 +118,22 @@ export function SignUpPage() {
           <input id="signup-password" className="field mt-1" type="password" autoComplete="new-password" required minLength={15} value={password} onChange={e => setPassword(e.target.value)} />
           <span className="mt-1 block font-bold text-ink-muted">At least 15 characters.</span>
         </label>
-        <label className="block text-caption font-extrabold text-ink-soft" htmlFor="signup-role">
-          I am a…
-          <select id="signup-role" className="field mt-1" value={role} onChange={e => setRole(e.target.value as 'teen' | 'parent')}>
-            <option value="teen">Teen learner</option>
-            <option value="parent">Parent</option>
-          </select>
-        </label>
+        <div>
+          <label className="text-caption font-extrabold text-ink-soft" htmlFor="signup-role">
+            I am a…
+          </label>
+          <Dropdown
+            id="signup-role"
+            className="mt-1"
+            ariaLabel="I am a"
+            value={role}
+            onChange={v => setRole(v as 'teen' | 'parent')}
+            options={[
+              { value: 'teen', label: 'Teen learner' },
+              { value: 'parent', label: 'Parent' }
+            ]}
+          />
+        </div>
         <FieldError text={error} />
         <Button type="submit" className="w-full" disabled={pending}>
           {pending ? 'Creating account…' : 'Create account'}

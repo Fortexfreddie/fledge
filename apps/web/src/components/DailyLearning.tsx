@@ -15,6 +15,7 @@ import {
 } from '../lib/learning';
 import { newIdempotencyKey } from '../lib/trading';
 import { useAuth } from './AuthProvider';
+import { Dropdown } from './Dropdown';
 import { Icon } from './Icon';
 import { Button, Card, Chip, EmptyOrError, Eyebrow, Skeleton, cx } from './ui';
 
@@ -370,14 +371,19 @@ export function DailyLearning() {
 
       {!home.timeZoneLocked && (
         <Card className="mt-4 flex flex-wrap items-end gap-3 p-5">
-          <label className="min-w-56 flex-1 text-caption font-extrabold text-ink-soft" htmlFor="learning-tz">
-            Learning time zone
-            <select id="learning-tz" className="field mt-1" value={tzChoice} onChange={e => setTzChoice(e.target.value)}>
-              {timeZones.map(tz => (
-                <option key={tz} value={tz}>{tz}</option>
-              ))}
-            </select>
-          </label>
+          <div className="min-w-56 flex-1">
+            <label className="text-caption font-extrabold text-ink-soft" htmlFor="learning-tz">
+              Learning time zone
+            </label>
+            <Dropdown
+              id="learning-tz"
+              ariaLabel="Learning time zone"
+              className="mt-1"
+              value={tzChoice}
+              onChange={setTzChoice}
+              options={timeZones.map(tz => ({ value: tz, label: tz }))}
+            />
+          </div>
           <Button type="button" disabled={tzSaving} onClick={() => void saveTimeZone()}>
             {tzSaving ? 'Saving…' : 'Save time zone'}
           </Button>

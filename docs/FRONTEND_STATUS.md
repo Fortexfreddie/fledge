@@ -1,5 +1,13 @@
 # Consumer interface status
 
+## Phase 5 · Account and family experience
+
+The connected Nunito/Inter interface uses the four existing destinations plus an account disclosure in the header on desktop and phones. Guests can sign in or register. Signed-in people can reach their account, family area, relevant parent dashboard and sign-out. The profile uses the owner's sign-in address and a separate server-confirmed relationship summary. An outage does not imply guest or unlinked status.
+
+`/family` supports manual code review, consent, a linked learner's historical RAY exercise and ended lesson archives. `/parent` supports issuing and cancelling invitations, selecting linked learners and deciding requests. The starting view is editable; active membership controls each lesson. Solo portfolios, account learning, browser reflections and public replays keep their own boundaries. See [the Phase 5 walkthrough and evidence](ACCOUNT_FAMILY.md), [authentication](AUTHENTICATION.md) and [family API](FAMILY_API.md).
+
+## Historical reference
+
 **Historical visual baseline.** For the connected interface, actual guest/account storage, portfolio rules and Phase 4 checks, see [Paper trading](PAPER_TRADING.md). The example-mode limitations below describe the earlier build.
 
 Implemented and visually revised December 7, 2026; checked against the pulled backend on December 9, 2026. This record describes the interface in `apps/web`; backend Phase 2 records retain their original scope. The revision follows the user's requested design-taste-frontend-v1 direction.

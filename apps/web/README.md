@@ -19,6 +19,8 @@ Open **http://localhost:5173/portfolio** with the API on port 3000 and PostgreSQ
 ## Structure
 
 - `src/App.tsx`: shared shell, routing, navigation, skip link, and focus restoration.
+- `src/components/AccountControl.tsx`, `SessionProvider.tsx`, `FamilyProvider.tsx`: global sign-in and sign-out, owner-scoped session and relationship state. `src/pages/Account.tsx` manages the profile and starting view.
+- `src/pages/Family.tsx`, `src/components/FamilyInvitations.tsx`, `FamilyLesson.tsx` and `src/lib/family.ts`: private code review, linked learners, guided RAY decisions and learner archives. See [Phase 5 acceptance](../../docs/ACCOUNT_FAMILY.md).
 - `src/styles/app.css`: Tailwind theme and shared components, responsive layouts, reduced motion, and forced colors.
 - `src/components`: reusable buttons/links, icons, asset rows, portfolio overview, learning state, and reflection form.
 - `src/pages`: Home, Explore, asset detail, Portfolio, Learn, lesson detail, Your space, and missing-page handling.

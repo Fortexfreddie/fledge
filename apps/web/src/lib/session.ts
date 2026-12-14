@@ -19,7 +19,7 @@ export function createSessionStore() {
   let operation: AbortController | undefined;
   let lookup: Promise<void> | undefined;
   let previouslySignedIn = false;
-  let notifyTabs = (_change: 'identity' | 'role') => {};
+  let notifyTabs = (_change: 'identity' | 'role' | 'logout') => {};
 
   function publish(session: Session, pending: Snapshot['pending'] = snapshot.pending) {
     if (session.status !== 'authenticated') {
@@ -135,7 +135,7 @@ export function createSessionStore() {
         }
         return;
       }
-      notifyTabs(change);
+      notifyTabs(action.type === 'sign-out' ? 'logout' : change);
     } catch (error) {
       if (!signal.aborted && error instanceof ApiError && error.uncertain && action.type !== 'forgot-password') {
         // Never replay a password or guess whether a write committed.
@@ -151,9 +151,20 @@ export function createSessionStore() {
   function connect() {
     const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('fledge.session') : null;
     notifyTabs = change => channel?.postMessage(change);
-    if (channel) channel.onmessage = event => event.data === 'role' ? refresh() : invalidate();
+    if (channel) channel.onmessage = event => {
+      if (event.data === 'role') return refresh();
+      if (event.data === 'logout') previouslySignedIn = false;
+      return invalidate();
+    };
     const onFocus = () => { if (!document.hidden) void refresh(); };
     const onShow = (event: PageTransitionEvent) => { if (event.persisted) void invalidate(); };
+    const onHide = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      operation?.abort();
+      lookup = undefined;
+      publish({ status: 'restoring' }, null);
+    };
+    window.addEventListener('pagehide', onHide);
     window.addEventListener('pageshow', onShow);
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onFocus);
@@ -165,6 +176,7 @@ export function createSessionStore() {
     void refresh();
     return () => {
       window.removeEventListener('pageshow', onShow);
+      window.removeEventListener('pagehide', onHide);
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onFocus);
       window.clearInterval(timer);

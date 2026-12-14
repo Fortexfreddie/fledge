@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import { instrumentId, type InstrumentId } from './market';
+import { privateBuyContentSchema } from './family';
 
 export * from './learning';
 export * from './market';
+export * from './family';
 
 export const CONTRACT_VERSION = '1' as const;
 // Bounds apply before decimal parsing. No exponent notation, JS numbers, NaN,
@@ -28,10 +30,6 @@ export const rulesSchema = z.strictObject({
 });
 export type Rules = z.infer<typeof rulesSchema>;
 
-export const privateBuyContentSchema = z.strictObject({
-  reason: z.enum(['learn', 'understand-business', 'diversify', 'other']),
-  note: z.string().max(1000).optional()
-});
 export type PrivateBuyContent = z.infer<typeof privateBuyContentSchema>;
 export const createRoundSchema = z.strictObject({
   contractVersion: z.literal(CONTRACT_VERSION),

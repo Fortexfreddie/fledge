@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { Test } from '@nestjs/testing';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { eq } from 'drizzle-orm';
-import type { AccountState } from '@fledge/contracts';
+import { familyLesson, parentDashboard, profileSchema, type AccountState } from '@fledge/contracts';
 import { AppModule } from '../src/app.module';
 import { configureApp, createAdapter } from '../src/bootstrap';
 import { AppConfig, parseConfig } from '../src/platform/config';
@@ -93,6 +93,35 @@ describe('signed-in family pairing and guardian decisions over loopback HTTP', (
     expect(invitation.invitation.limitPercent).toBe('25');
   });
 
+  test('profile counts follow consent and unlink, while switching views preserves only existing relationship permissions', async () => {
+    const [parent, teen, sibling] = await Promise.all([register('parent'), register(), register()]);
+    const profile = async (send: Browser) => profileSchema.parse(await json(await send('/api/v1/auth/profile')));
+    const invite = await newInvite(parent.send);
+    await json(await teen.send(`${family}/invitations/preview`, { token: invite.token }));
+    expect(await profile(parent.send)).toMatchObject({ linkedLearners: 0, openInvitations: 1, nextExpiry: invite.invitation.expiresAt });
+    expect(await profile(teen.send)).toMatchObject({ hasParent: false, openInvitations: 0, nextExpiry: null });
+    const { link: accepted } = await json<{ link: Link }>(await teen.send(`${family}/invitations/accept`, acceptBody(invite)));
+    const second = await link(parent.send, sibling.send, '28');
+    await json(await parent.send('/auth/me', { role: 'teen' }, undefined, 'PATCH'));
+    await json(await teen.send('/auth/me', { role: 'parent' }, undefined, 'PATCH'));
+    await error(await parent.send(`${family}/invitations`, {}), 403, 'FAMILY_PARENT_REQUIRED');
+    const summary = await profile(parent.send);
+    expect(summary).toEqual({ email: parent.credentials.email, accountId: parent.account.accountId, hasParent: false,
+      linkedLearners: 2, openInvitations: 0, nextExpiry: null, archivedLessons: 0, lastLinkEndedAt: null });
+    expect(await profile(teen.send)).toMatchObject({ hasParent: true, linkedLearners: 0 });
+    expect(parentDashboard.parse(await json(await teen.send(dashboard))).linkedLearners).toEqual([]);
+    const lesson = `${family}/links/${accepted.id}/lesson`;
+    expect(familyLesson.parse(await json(await parent.send(lesson))).role).toBe('guardian');
+    expect(familyLesson.parse(await json(await teen.send(lesson))).role).toBe('learner');
+    await error(await teen.send(`${family}/links/${second.id}/lesson`), 404, 'FAMILY_LINK_NOT_FOUND');
+    await error(await parent.send(`${lesson}/actions`, { type: 'keep-cash', expectedVersion: 0 }), 403, 'FAMILY_ROLE_REQUIRED');
+    const ended = await json<{ endedAt: string }>(await parent.send(`${family}/links/${accepted.id}/unlink`, { confirmed: true }));
+    expect(await profile(parent.send)).toEqual({ ...summary, linkedLearners: 1, lastLinkEndedAt: ended.endedAt });
+    expect(await profile(teen.send)).toMatchObject({ hasParent: false, archivedLessons: 1 });
+    expect(await profile(sibling.send)).toMatchObject({ hasParent: true, archivedLessons: 0 });
+    await error(await parent.send(lesson), 404, 'FAMILY_LINK_NOT_FOUND');
+  });
+
   test('the teen reviews the actual terms, the parent reviews a pending buy and only the teen spends once', async () => {
     const [parent, teen, stranger] = await Promise.all([register('parent'), register('teen'), register('parent')]);
     const invite = await newInvite(parent.send, '26');
@@ -172,6 +201,9 @@ describe('signed-in family pairing and guardian decisions over loopback HTTP', (
     expect(await json(await restoredTeen('/auth/sign-in', teen.credentials))).toEqual(teen.account);
     expect(await json(await restoredTeen(path))).toEqual(filled);
     const guardianView = await json<Lesson>(await restoredParent(path));
+    expect(familyLesson.parse(filled)).toMatchObject({ role: 'learner', privateContent });
+    expect(familyLesson.parse(guardianView).role).toBe('guardian');
+    expect(familyLesson.safeParse({ ...guardianView, privateContent }).success).toBe(false);
     expect(guardianView).toMatchObject({ role: 'guardian', outcome: filled.outcome, portfolio: filled.portfolio });
     expect(guardianView).not.toHaveProperty('privateContent');
     const finalHome = await json<Dashboard>(await restoredParent(dashboard));
@@ -208,6 +240,7 @@ describe('signed-in family pairing and guardian decisions over loopback HTTP', (
       createdAt: new Date('2000-01-01T00:00:00.000Z'), expiresAt: new Date('2000-01-04T00:00:00.000Z'),
     }).where(eq(familyInvitations.id, expired.invitation.id)).returning({ id: familyInvitations.id });
     expect(backdated?.id).toBe(expired.invitation.id);
+    expect(await json(await secondParent.send('/auth/profile'))).toMatchObject({ openInvitations: 0, nextExpiry: null });
     await error(await teen.send(`${family}/invitations/preview`, { token: expired.token }), 404, 'FAMILY_INVITATION_UNAVAILABLE');
     await error(await teen.send(accept, acceptBody(expired)), 404, 'FAMILY_INVITATION_UNAVAILABLE');
   });

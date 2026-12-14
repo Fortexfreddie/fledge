@@ -87,7 +87,7 @@ function Ticket({ instrument }: { instrument: CatalogInstrument }) {
         <Icon name="lock" size={20} className="mt-0.5 shrink-0 text-learn-text" />
         <div className="min-w-0 flex-1">
           <h2 className="text-title" tabIndex={-1} ref={heading}>Practice {instrument.symbol}</h2>
-          <p className="mt-1 text-caption font-bold text-ink-soft">Virtual USD only · {guest ? 'saved in this browser' : 'solo practice'}</p>
+          <p className="mt-1 text-caption font-bold text-ink-soft">Virtual USD only · {guest ? 'saved in this browser' : 'your solo practice'}</p>
         </div>
         <Chip>Practice</Chip>
       </div>

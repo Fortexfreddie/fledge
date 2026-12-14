@@ -18,6 +18,7 @@ All routes below also exist under `/api/v1/auth`. Authentication bodies are stri
 | `POST /auth/sign-in` | `{ email, password }` | 200, same state + a fresh session cookie |
 | `POST /auth/sign-out` | `{}` | 204, revoke current session and clear cookie; idempotent |
 | `GET /auth/me` | None | 200, `{ contractVersion: "1", accountId, activeRoundId, role }` |
+| `GET /auth/profile` | None | 200, owner contact and relationship summary (below); also `/api/v1/auth/profile` |
 | `PATCH /auth/me` | `{ role: "parent" }` or `{ role: "teen" }` | 200, account state with the new starting view |
 | `POST /auth/forgot-password` | `{ email }` | 202, identical generic message for known/unknown addresses |
 | `POST /auth/reset-password` | `{ token, password }` | 204, consume link, change password, revoke all sessions; sign in again |
@@ -27,6 +28,14 @@ Use `credentials: 'include'` on account requests and `Content-Type: application/
 Email is trimmed and lowercased, with a unique database constraint; no provider-specific dot/plus alias rewriting. Sign-up/reset passwords require at least 15 Unicode code points and at most 128 UTF-16 code units; no trimming, truncation or composition rules. Sign-in accepts 1–128 code units so wrong passwords receive a generic auth error. Extra fields are rejected.
 
 Signup and sign-in commit the session change and the returned account state in one transaction. If that transaction fails, the request creates no session and preserves any previously valid cookie. For a two-person UI demo, use separate browser profiles. Signing in as someone else in the same profile rotates the presented cookie.
+
+### Profile and account transitions
+
+`GET /auth/profile` requires the account cookie. Its strict response is `{ accountId, email, hasParent, linkedLearners, archivedLessons, openInvitations, nextExpiry, lastLinkEndedAt }`. `email` is the owner's normalized sign-in address. `hasParent` is a boolean; the three counts are nonnegative integers. `nextExpiry` is the earliest expiry of an open **issued** invitation. `lastLinkEndedAt` is the latest time a link ended on the **guardian** side. Both are UTC timestamps or `null`. There are no other participants' names, emails, IDs, codes, balances, learning records or request messages in this projection. No display name, new personal data or migration is needed.
+
+The browser restores `/auth/me` before reading the profile. A known `401 AUTH_REQUIRED` on restoration means no current session; after a known sign-in it shows **Session ended**. Timeouts, invalid responses and service failures instead show an unavailable state with a retry. A separate family read failure leaves the authenticated role visible and marks relationship status unknown. Public navigation stays usable.
+
+The web client sends `X-Practice-Account` on owner-scoped calls including family, learning, role updates and sign-out. This is a stale-tab check only. A mismatch with the verified owner is rejected with `401 AUTH_REQUIRED`, including on sign-out before clearing any other account's cookie. Sign-out without a live session remains idempotent. The header cannot authenticate a request or grant permissions. Public requests omit it. Private data uses `no-store`; aborting an owner scope rejects late reads, and identity changes remount private views. Tabs exchange invalidations without identity data and recheck the cookie on focus and page restoration. See [account and family acceptance](ACCOUNT_FAMILY.md) for storage boundaries and browser verification.
 
 ### Failure responses
 
@@ -69,7 +78,7 @@ Configure `SMTP_URL`, `SMTP_FROM` (email address) and `AUTH_RESET_URL` together.
 
 `smtps://` uses implicit TLS; `smtp://` requires STARTTLS. Certificate checks cannot be disabled by URL parameters. Timeouts and SMTP connection concurrency are bounded; file/URL attachment loading is disabled. Credentials stay in private `.env` only. No SMTP service was provisioned or real recovery email delivered in this change.
 
-Each recovery link contains a new 256-bit token in the **fragment** of the configured reset-page URL, never a caller-supplied redirect. PostgreSQL retains only its SHA-256 hash. Issuing a new link invalidates older links without changing the password or logging out the user. The frontend must read then immediately remove the fragment (`history.replaceState`), avoid third-party scripts/analytics on the reset page, and submit the token only in the reset JSON body. No reset page is implemented in this backend-only repository.
+Each recovery link contains a new 256-bit token in the **fragment** of the configured reset-page URL, never a caller-supplied redirect. PostgreSQL retains only its SHA-256 hash. Issuing a new link invalidates older links without changing the password or logging out the user. The web app supports `/forgot-password`, `/reset-password` and `/reset`. It reads and clears the fragment (`history.replaceState`) and submits the token only in the reset JSON body. Keep third-party scripts and analytics off this page. Family invitations use a separate manual code and never use a URL fragment.
 
 Recovery uses an in-memory queue with up to 20 requests or pending deliveries per process and two SMTP connections. The backend reserves capacity before replacing a reset link. When the queue is full, the API returns a generic 503 and preserves any existing link. Delivery runs asynchronously and logs only a safe failure code. Process interruption or SMTP failure may require another request. Verify mailbox delivery separately from the HTTP 202.
 

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { useSession } from '../components/SessionProvider';
+import { useFamily } from '../components/FamilyProvider';
 import { Icon } from '../components/Icon';
 import { Button, Card, cx } from '../components/ui';
 import { ApiError } from '../lib/api';
+import { relationship } from '../lib/family';
 import { authMessage, emailIssue, passwordIssue, type AccountRole, type AccountState, type AuthAction } from '../lib/auth';
 
 const titles = {
@@ -32,13 +34,14 @@ function StartingView({ role, onChange }: { role: AccountRole; onChange: (role: 
           </label>
         ))}
       </div>
-      <p className="mt-2 text-caption text-ink-soft">This choice doesn’t link accounts or give anyone access to your information.</p>
+      <p className="mt-2 text-caption text-ink-soft">Teen opens your account. Parent opens the parent dashboard and lets you invite learners. Both let you learn and practise trading for yourself. Switching doesn’t verify age or guardianship, create links or change existing access.</p>
     </fieldset>
   );
 }
 
 function AccountDetails({ account }: { account: AccountState }) {
   const { pending, submit } = useSession();
+  const { profile, error: familyError, refresh } = useFamily();
   const [role, setRole] = useState(account.role);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -60,8 +63,22 @@ function AccountDetails({ account }: { account: AccountState }) {
   return (
     <div className="mt-5 space-y-5">
       <div>
-        <p className="text-caption font-extrabold text-ink-soft">Signed in · Account ID</p>
-        <p className="num mt-1 break-all text-caption">{account.accountId}</p>
+        <p className="text-body font-extrabold">Signed in · {account.role === 'parent' ? 'Parent starting view' : 'Teen starting view'}</p>
+        {profile && <p data-contact className="mt-1 break-all text-caption text-ink-soft">{profile.email}</p>}
+      </div>
+      <div className="rounded-control bg-learn-tint p-4 text-caption">
+        <h2 className="text-body font-extrabold">Family links</h2>
+        {profile ? <>
+          <p role="status" className="mt-1">{relationship(profile, account.role)}.
+            {profile.openInvitations ? ` Open invitations: ${profile.openInvitations}.` : ''}</p>
+          <p className="mt-2">Solo trades affect only your portfolio. Your learning progress and notebook stay private. An accepted link shares a separate guided lesson and agreed contact details.</p>
+        </> : <p role="status">{familyError || 'Checking family status…'}</p>}
+        {familyError && <Button variant="secondary" size="sm" onClick={() => void refresh()}>Retry family status</Button>}
+        <div className="mt-1 flex flex-wrap gap-x-4">
+          <Link to="/family" className={textLink}>{profile?.hasParent ? 'My guided lesson' : 'Review an invitation'} <Icon name="arrow" size={14} /></Link>
+          {(account.role === 'parent' || profile?.linkedLearners || profile?.openInvitations || profile?.lastLinkEndedAt) ? <Link to="/parent" className={textLink}>Parent dashboard <Icon name="arrow" size={14} /></Link> : null}
+          {profile?.archivedLessons ? <Link to="/family" className={textLink}>Archived lessons ({profile.archivedLessons})</Link> : null}
+        </div>
       </div>
       <form onSubmit={event => { event.preventDefault(); if (role !== account.role) void change({ type: 'role', role }); }}>
         <fieldset disabled={!!pending}>
@@ -72,7 +89,7 @@ function AccountDetails({ account }: { account: AccountState }) {
         </fieldset>
         <p role="status" className="mt-2 text-caption font-extrabold text-brand-text">{message}</p>
       </form>
-      <p className="text-caption text-ink-soft">Crypto missions, XP and course notes sync with your account. Intro lessons and reflections stay in this browser.</p>
+      <p className="text-caption text-ink-soft">Solo practice, crypto missions, XP and course notes sync with your account. Intro lessons and reflections stay in this browser. Guest records stay separate.</p>
       {error && <p role="alert" className={errorText}>{error}</p>}
       <Button variant="secondary" className="w-full" disabled={!!pending} onClick={() => void change({ type: 'sign-out' })}>
         {pending === 'sign-out' ? 'Signing out…' : 'Sign out'}
@@ -131,6 +148,7 @@ function CredentialsForm({ page, resetToken }: { page: Exclude<Page, 'account'>;
 
   return (
     <>
+      {(signingIn || register) && <p className="mt-3 text-caption text-ink-soft">Use your own email and password. Guest practice and reflections stay in this browser and won’t be imported.</p>}
       {session.status === 'expired' && (signingIn || register) && (
         <p role="status" className="mt-3 text-body text-ink-soft">Your session ended. Sign in again to continue.</p>
       )}
@@ -205,7 +223,8 @@ export function Account({ page, resetToken }: { page: Page; resetToken?: string 
   }, [title]);
 
   if (!recovery && page !== 'account' && session.status === 'authenticated') {
-    return <Navigate to={state?.fromCourse === true ? '/learn/crypto' : '/account'} replace />;
+    const destination = state?.fromCourse === true ? '/learn/crypto' : state?.family === true ? '/family' : session.account.role === 'parent' ? '/parent' : '/account';
+    return <Navigate to={destination} replace />;
   }
   if (page === 'account' && (session.status === 'signed-out' || session.status === 'expired')) return <Navigate to="/sign-in" replace />;
 

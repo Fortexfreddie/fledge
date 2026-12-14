@@ -3,6 +3,7 @@ import { describe, it, type TestContext } from 'node:test';
 import { ApiError, requestJson } from '../src/lib/api.ts';
 import { authMessage, emailIssue, parseAccount, passwordIssue, submitAuth } from '../src/lib/auth.ts';
 import { createSessionStore } from '../src/lib/session.ts';
+import { familyClient, familyError, relationship } from '../src/lib/family.ts';
 
 const teen = { accountId: crypto.randomUUID(), activeRoundId: null, contractVersion: '1', role: 'teen' };
 const parent = { ...teen, accountId: crypto.randomUUID(), role: 'parent', activeRoundId: crypto.randomUUID() };
@@ -83,6 +84,18 @@ describe('account contract', () => {
 });
 
 describe('cookie session ownership', () => {
+  it('binds role edits and sign-out to the confirmed owner, without sending that hint on public reads', async t => {
+    const store = createSessionStore();
+    const changed = { ...teen, role: 'parent' };
+    const calls = responses(t, Response.json(teen), Response.json(teen), Response.json(changed), Response.json({}), Response.json(changed), empty());
+    await store.refresh();
+    const current = store.read().session;
+    assert.ok(current.status === 'authenticated');
+    await store.submit({ type: 'role', role: 'parent' });
+    await requestJson('/public', () => true, { scope: current.scope, public: true });
+    await store.submit({ type: 'sign-out' });
+    assert.deepEqual(calls.map(c => new Headers(c.headers).get('x-practice-account')), [null, null, teen.accountId, null, null, teen.accountId]);
+  });
   it('shares concurrent restoration and never turns a broken service into logout', async t => {
     const store = createSessionStore();
     const calls = responses(t, new Response('bad gateway', { status: 502 }), new Response('bad data'),
@@ -209,5 +222,66 @@ describe('cookie session ownership', () => {
     await assert.rejects(requestJson('/private', data => data, { scope: current.scope }), { code: 'AUTH_REQUIRED' });
     assert.equal(store.read().session.status, 'expired');
     assert.ok(calls.every(c => c.method === 'GET'));
+  });
+});
+
+describe('family reads and consent', () => {
+  const profile = { email: 'owner@example.invalid', accountId: teen.accountId, linkedLearners: 0, hasParent: false,
+    openInvitations: 0, nextExpiry: null, archivedLessons: 0, lastLinkEndedAt: null };
+  const scope = () => ({ accountId: teen.accountId, signal: new AbortController().signal, expire() {} });
+  const offer = {
+    invitation: { id: crypto.randomUUID(), limitPercent: '25', createdAt: '2026-12-08T12:00:00.000Z', expiresAt: '2026-12-11T12:00:00.000Z' },
+    guardian: { accountId: parent.accountId, email: 'inviter@example.invalid' },
+    terms: { lessonId: 'ray-concentration-2026-12-v1', mode: 'historical-replay', startingCashUsd: '100', openingBuyUsd: '20', limitPercent: '25' },
+    visibility: { learnerSeesGuardianEmail: true, guardianSeesLearnerEmailAfterAcceptance: true,
+      sharedWithGuardian: ['Email'], privateToLearner: ['Note'], guardianCan: ['Review'] }
+  };
+  it('represents both directions independent of role and never treats invalid or inconsistent reads as unlinked', async t => {
+    const s = scope();
+    const api = familyClient(s);
+    responses(t, Response.json(profile), Response.json({ ...profile, accountId: parent.accountId }), Response.json({ ...profile, learners: [] }),
+      Response.json({ ...profile, hasParent: true }), Response.json({ asLearner: [], asGuardian: [], archived: [] }));
+    const initial = (await api.read('summary', s.signal)).profile;
+    assert.equal(relationship(initial, 'teen'), 'No parent linked');
+    assert.equal(relationship(initial, 'parent'), 'No learners linked');
+    assert.equal(relationship({ ...profile, hasParent: true, linkedLearners: 2 }, 'teen'), '2 learners linked · Parent linked');
+    assert.equal(relationship({ ...profile, hasParent: true }, 'parent'), 'No learners linked · Parent linked');
+    for (let i = 0; i < 2; i++) await assert.rejects(api.read('summary', s.signal), { code: 'INVALID_RESPONSE' });
+    await assert.rejects(api.read('family', s.signal), { code: 'FAMILY_CHANGED' });
+  });
+  it('keeps the code in the request body, separates preview from consent, checks exact terms and rejects an overbroad response', async t => {
+    const api = familyClient(scope());
+    const code = 'x'.repeat(43);
+    const link = { id: crypto.randomUUID(), createdAt: offer.invitation.createdAt, endedAt: null, limitPercent: '25',
+      guardian: offer.guardian, learner: { accountId: teen.accountId, email: profile.email } };
+    const steps = [offer, { link }, { ...offer, terms: { ...offer.terms, limitPercent: '26' } }, { ...offer, privateContent: {} }];
+    const calls: { path: string; body: object }[] = [];
+    t.mock.method(globalThis, 'fetch', async (path: string, options: RequestInit) => {
+      assert.equal(options.method, 'POST');
+      assert.equal(new Headers(options.headers).get('x-practice-account'), teen.accountId);
+      calls.push({ path, body: JSON.parse(String(options.body)) });
+      return Response.json(steps.shift());
+    });
+    const review = await api.review(code);
+    assert.deepEqual(calls, [{ path: '/api/v1/family/invitations/preview', body: { token: code } }]);
+    assert.deepEqual(await api.accept(review), link);
+    assert.deepEqual(calls[1], { path: '/api/v1/family/invitations/accept', body: { token: code, invitationId: offer.invitation.id, confirmed: true } });
+    for (let i = 0; i < 2; i++) await assert.rejects(api.review(code), { code: 'INVALID_RESPONSE' });
+    assert.ok(!familyError(new ApiError(404, 'FAMILY_INVITATION_UNAVAILABLE', code)).includes(code));
+  });
+  it('ignores a late profile and cannot issue a mutation after a change of owner', async t => {
+    const delayed = deferred();
+    const store = createSessionStore();
+    const calls = responses(t, Response.json(teen), delayed.promise, Response.json(parent));
+    await store.refresh();
+    const old = store.read().session;
+    assert.ok(old.status === 'authenticated');
+    const api = familyClient(old.scope);
+    const read = api.read('summary', new AbortController().signal);
+    await store.refresh();
+    delayed.resolve(Response.json(profile));
+    await assert.rejects(read, { code: 'CANCELLED' });
+    await assert.rejects(api.invite('25'), { code: 'CANCELLED' });
+    assert.equal(calls.length, 3);
   });
 });

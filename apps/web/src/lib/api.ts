@@ -52,7 +52,8 @@ export async function requestJson<T>(path: string, parse: (value: unknown) => T,
   const headers = new Headers({ accept: 'application/json' });
   if (body !== undefined) headers.set('content-type', 'application/json');
   if (idempotencyKey) headers.set('idempotency-key', idempotencyKey);
-  if (scope?.accountId && /^\/api\/v1\/(rounds|trade-previews|receipts)(?:\/|$)/.test(path)) headers.set('x-practice-account', scope.accountId);
+  // Reject stale tabs on every owner-scoped request, including role and family changes.
+  if (!options.public && scope?.accountId) headers.set('x-practice-account', scope.accountId);
 
   let response: Response;
   let text: string;

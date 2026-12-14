@@ -15,6 +15,7 @@
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.config.cjs --runInBand && pnpm --filter @fledge/web test",
     "test:integration": "node scripts/run-integration.cjs",
     "test:e2e": "node scripts/run-integration.cjs --runTestsByPath apps/api/test/personas.e2e.integration.spec.ts apps/api/test/family.e2e.integration.spec.ts apps/api/test/learning.e2e.integration.spec.ts --reporters=default --verbose",
+    "check:ui": "node scripts/bug-hunt.mjs",
     "dev": "pnpm build && pnpm --filter @fledge/api dev",
     "dev:web": "pnpm --filter @fledge/web dev",
     "preview:web": "pnpm --filter @fledge/web preview",

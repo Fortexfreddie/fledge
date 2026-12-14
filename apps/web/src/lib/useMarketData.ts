@@ -8,6 +8,9 @@ const loading = <T>(): RequestState<T> => ({ status: 'loading', data: null, erro
 // One visible-page clock. All readers of a particular market share the same
 // in-flight request and cache. The clock never touches chart history.
 const subscribers = new Set<() => void>();
+// Retry a price from either the chart or ticket. Every reader of that one
+// quote must leave the error state together, using the shared in-flight fetch.
+const retries = new EventTarget();
 let timer: number;
 function tick() { if (!document.hidden) subscribers.forEach(fn => fn()); }
 export function subscribePrices(fn: () => void) {
@@ -35,17 +38,22 @@ function useRequest<T>(key: string, load: (refresh: boolean) => Promise<T>, refr
       if (!key || busy) return;
       busy = true;
       void load(manual).then(data => {
-      if (current) setResult({ key, attempt, value: { status: 'ready', data, error: '' } });
-    }).catch((error: unknown) => {
-      if (current) setResult({ key, attempt, value: { status: 'error', data: null, error: error instanceof Error ? error.message : 'Market data is unavailable.' } });
+        if (current) setResult({ key, attempt, value: { status: 'ready', data, error: '' } });
+      }).catch((error: unknown) => {
+        if (current) setResult({ key, attempt, value: { status: 'error', data: null, error: error instanceof Error ? error.message : 'Market data is unavailable.' } });
       }).finally(() => { busy = false; });
     }
     run(attempt > 0);
     const unsubscribe = refresh ? subscribePrices(run) : undefined;
-    return () => { current = false; unsubscribe?.(); };
+    const retry = () => setAttempt(value => value + 1);
+    if (refresh) retries.addEventListener(key, retry);
+    return () => { current = false; unsubscribe?.(); retries.removeEventListener(key, retry); };
   }, [key, attempt, refresh]);
   const state = result.key === key && result.attempt === attempt ? result.value : loading<T>();
-  return { ...state, retry: () => setAttempt(value => value + 1) };
+  return { ...state, retry: () => {
+    if (refresh) retries.dispatchEvent(new Event(key));
+    else setAttempt(value => value + 1);
+  } };
 }
 
 export function useMarketCatalog() { return useRequest<CatalogResponse>('catalog', refresh => getMarketCatalog(refresh), true); }

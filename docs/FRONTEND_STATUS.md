@@ -1,5 +1,7 @@
 # Consumer interface status
 
+**Historical visual baseline.** For the connected interface, actual guest/account storage, portfolio rules and Phase 4 checks, see [Paper trading](PAPER_TRADING.md). The example-mode limitations below describe the earlier build.
+
 Implemented and visually revised December 7, 2026; checked against the pulled backend on December 9, 2026. This record describes the interface in `apps/web`; backend Phase 2 records retain their original scope. The revision follows the user's requested design-taste-frontend-v1 direction.
 
 ## Built

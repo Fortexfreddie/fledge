@@ -35,7 +35,7 @@ export const lessons: Lesson[] = [
       { id: 'both', text: 'Both cash and holdings: 100 virtual USD.', whyNot: '' }
     ],
     correctAnswer: 'both', explanation: 'A portfolio total includes the value of both cash and holdings. Allocation shows how that total is divided.',
-    reflection: 'What do you notice about the cash and holdings in the example?', answerSectionId: 'portfolio-mix-1', recap: 'The total is cash plus holdings: 70 + 30 = 100.', starters: ['I noticed the cash is…', 'I am still unsure about allocation because…', 'I wonder what would change if…'], tryIt: { label: 'Look at the example portfolio', path: '/portfolio' }
+    reflection: 'What do you notice about the cash and holdings in the example?', answerSectionId: 'portfolio-mix-1', recap: 'The total is cash plus holdings: 70 + 30 = 100.', starters: ['I noticed the cash is…', 'I am still unsure about allocation because…', 'I wonder what would change if…'], tryIt: { label: 'Look at your practice portfolio', path: '/portfolio' }
   },
   {
     id: 'price-and-risk', title: 'Pause before the price', topic: 'Making a decision', minutes: '3 min',

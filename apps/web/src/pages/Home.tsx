@@ -28,7 +28,7 @@ function NotebookCard({
             Your questions are part of the learning. Saved only in this browser.
           </p>
         </div>
-        <div className="min-w-64 flex-[1.4]">
+        <div className="min-w-[min(100%,16rem)] flex-[1.4]">
           <ReflectionForm
             prompt="What would you like to understand about this asset?"
             prefillToken={prefillToken}
@@ -108,7 +108,7 @@ export function Home() {
       </section>
 
       <div className="mt-4 grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           {selected ? (
             <MarketView key={selected.id} instrument={selected} onAskWhy={askWhy} />
           ) : catalog.status === 'error' ? (
@@ -127,7 +127,7 @@ export function Home() {
           <NotebookCard prefillToken={prefill.token} prefillText={prefill.text} />
         </div>
 
-        <div className="space-y-6" id="tour-portfolio">
+        <div className="min-w-0 space-y-6" id="tour-portfolio">
           <PracticePortfolio />
           {nextLesson && <LessonCard lesson={nextLesson} completed={completed} total={lessonSummaries.length} />}
         </div>

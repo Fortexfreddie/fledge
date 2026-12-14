@@ -33,7 +33,7 @@ async function setup() {
   const current = () => client.detail(roundId);
   const review = async (command: TradeCommand) => client.preview(await current(), command);
   const confirm = (r: Review) => client.confirm({ key: key(), roundId, previewId: r.preview.previewId }, r);
-  return { client, reopen: () => guestPractice(store, quotes), current, review, confirm, roundId, prices };
+  return { client, store, reopen: () => guestPractice(store, quotes), current, review, confirm, roundId, prices };
 }
 
 it('guest preview, exact close, persistence, no private receipt data, reset and read-only archive', async () => {
@@ -83,4 +83,36 @@ it('guest blocks buys but allows an unrelated eligible sale during an outage', a
   await confirm(await review(close('ethereum')));
   assert.equal((await current()).round.cash, '90');
   assert.equal((await current()).positions.find(p => p.instrumentId === 'bitcoin')?.units, '2');
+});
+
+it('preserves an older guest ledger for reading and archiving without applying current prices', async () => {
+  const { store, client, current, review, confirm, roundId } = await setup();
+  const receipt = await confirm(await review(buy('10')));
+  await store.write(book => { book.rounds[0]!.round.policyVersion = 'previous'; });
+  const previous = await current();
+  await assert.rejects(client.observe(previous.round), { code: 'ROUND_CHANGED' });
+  await assert.rejects(review(close('bitcoin')), { code: 'ROUND_CHANGED' });
+  await client.change(previous.round, { action: 'archive' }, key());
+  assert.equal((await client.list()).activeRoundId, null);
+  assert.equal((await current()).round.policyVersion, 'previous');
+  assert.deepEqual((await current()).positions, previous.positions);
+  assert.deepEqual((await client.history(roundId)).receipts, [receipt]);
+});
+
+it('guest confirmation checks registration after quote retrieval even when the display quote is eligible', async t => {
+  const { store, current, review, roundId } = await setup();
+  const draft = await review(buy('10'));
+  const paths: string[] = [];
+  const common = { contractVersion: '1', attribution: { label: 'Test', url: 'https://www.coingecko.com/' } };
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    paths.push(url);
+    assert.equal(init.credentials, 'omit');
+    return Response.json(url.endsWith('/price')
+      ? { ...common, snapshot: draft.preview.snapshot, tradeEnabled: true, valuationEnabled: true, disabledReasons: [] }
+      : { ...common, instruments: [] });
+  });
+  await assert.rejects(guestPractice(store).confirm({ previewId: draft.preview.previewId, roundId, key: key() }, draft), { code: 'PRICE_UNAVAILABLE' });
+  assert.deepEqual(paths, ['/api/v1/instruments/bitcoin/price', '/api/v1/instruments']);
+  assert.equal((await current()).round.cash, '100');
+  assert.deepEqual((await store.read()).rounds[0]!.receipts, []);
 });

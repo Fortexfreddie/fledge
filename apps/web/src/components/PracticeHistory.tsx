@@ -7,18 +7,12 @@ import { Credit, RuleSummary, symbol, Terms, usd, when } from './PracticeDetails
 import { Button } from './ui';
 
 function Receipt({ row }: { row: FinancialReceipt }) {
-  const { client } = usePractice();
-  const [detail, setDetail] = useState<FinancialReceipt>();
-  const [error, setError] = useState('');
-  return <details className="border-t-2 border-line py-2" onToggle={e => {
-    if (!e.currentTarget.open || detail) return;
-    setError('');
-    void client?.receipt(row.receiptId, row.roundId).then(setDetail).catch(err => setError(mapTradeError(err)));
-  }}>
+  // History already contains each complete, validated financial receipt.
+  return <details className="border-t-2 border-line py-2">
     <summary className="cursor-pointer py-2 font-extrabold text-brand-text">
       {row.action === 'buy' ? 'Bought' : 'Sold'} {symbol(row.instrumentId)} · {usd(row.amountUsd)} · {when(row.filledAt)}
     </summary>
-    {detail ? <Terms trade={detail} /> : <p role="status">{error || 'Loading receipt…'}</p>}
+    <Terms trade={row} />
   </details>;
 }
 

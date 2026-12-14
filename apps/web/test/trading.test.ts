@@ -82,4 +82,20 @@ describe('practice boundaries', () => {
     assert.equal(definiteRejection(new TradeApiError(409, 'RETRY_REQUIRED', 'raw')), false);
     assert.equal(definiteRejection(new TradeApiError(409, 'PREVIEW_EXPIRED', 'raw')), true);
   });
+  it('reads old and current observations together without promoting the old shape to a current valuation', async t => {
+    const common = { roundId: id, roundVersion: 1, observedAt: new Date(now).toISOString(), snapshots: [snapshot] };
+    const old = { ...common, observationId: crypto.randomUUID(), policyVersion: 'previous', valuation: {
+      status: 'complete', cash: '90', totalValue: '100', holdingsValue: '10', realizedPnlUsd: '0', unrealizedPnlUsd: '0', roundPnlUsd: '0',
+      returnPercent: '0', holdings: [{ instrumentId: 'bitcoin', valueUsd: '10', allocationPercent: `9.${'9'.repeat(140)}` }]
+    } };
+    const current = { ...common, observationId: crypto.randomUUID(), policyVersion: practiceNumeric.version, valuation: {
+      ...old.valuation, holdings: [{ ...old.valuation.holdings[0], allocationPercent: '10', unrealizedPnlUsd: '0' }]
+    } };
+    const page = { contractVersion: '1', observations: [current, old], nextCursor: null };
+    t.mock.method(globalThis, 'fetch', async () => Response.json(page));
+    const client = accountPractice(scope);
+    assert.deepEqual(await client.observations(id), page);
+    old.policyVersion = practiceNumeric.version;
+    await assert.rejects(client.observations(id), { code: 'INVALID_RESPONSE' });
+  });
 });

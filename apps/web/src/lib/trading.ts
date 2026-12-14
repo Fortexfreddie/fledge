@@ -19,7 +19,7 @@ export interface PracticeClient {
   list(cursor?: string): Promise<RoundList>;
   detail(id: string): Promise<PracticeRead>;
   observe(round: PracticeRound): Promise<PracticeRead>;
-  change(round: PracticeRound | null, input: RoundChange, key: string): Promise<void>;
+  change(round: PracticeRound | null, input: RoundChange, key: string): Promise<PracticeRound | void>;
   preview(data: PracticeRead, command: TradeCommand): Promise<Review>;
   confirm(pair: Confirmation, review?: Review): Promise<FinancialReceipt>;
   history(id: string, cursor?: string): Promise<ReturnType<typeof practiceHistorySchema.parse>>;
@@ -75,7 +75,7 @@ export function accountPractice(scope: AccountScope): PracticeClient {
       const path = action === 'create' ? root : `${root}/${round!.roundId}/${action}`;
       const body = { contractVersion: '1', ...fields, ...(round && { expectedStateVersion: round.stateVersion }),
         ...(action !== 'create' && action !== 'rules' && { confirmed: true }) };
-      await requestJson(path, raw => practiceRoundSchema.parse(result(raw).round), {
+      return requestJson(path, raw => practiceRoundSchema.parse(result(raw).round), {
         method: action === 'rules' ? 'PATCH' : 'POST', scope, idempotencyKey: key, body
       });
     },
@@ -144,7 +144,7 @@ const messages: Record<string, string> = {
   REFRESH_REQUIRED: 'Your portfolio changed. Review a new preview.',
   IDEMPOTENCY_CONFLICT: 'That command was already used. Check your history.',
   AUTH_REQUIRED: 'Your sign-in has run out. Sign in again to see your portfolio.',
-  RATE_LIMITED: 'Too many tries. Wait a moment before trying again.',
+  RATE_LIMITED: 'Fledge reached its request limit. Wait a minute, then refresh your portfolio.',
   STORAGE: 'Browser storage is unavailable or full. Check your settings before continuing.'
 };
 export function describeDisabledReasons(codes: string[]) {

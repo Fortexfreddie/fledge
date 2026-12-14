@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { instrumentId, type PrivateBuyContent, type TradeCommand } from '@fledge/contracts';
 import { practiceNumeric, validateAmount } from '@fledge/simulation-core';
@@ -8,7 +8,7 @@ import { formatMarketUsd, type CatalogInstrument } from '../lib/market';
 import { describeDisabledReasons, mapTradeError, type Review } from '../lib/trading';
 import { useMarketPrice } from '../lib/useMarketData';
 import { Icon } from './Icon';
-import { PracticeStatus, Terms, usd } from './PracticeDetails';
+import { Credit, PracticeStatus, Terms, usd, when } from './PracticeDetails';
 import { usePractice } from './PracticeProvider';
 import { Button, ButtonLink, Card, Chip, cx } from './ui';
 
@@ -37,11 +37,11 @@ function Ticket({ instrument }: { instrument: CatalogInstrument }) {
   const close = action === 'sell' && all;
   const available = capabilities.canReview(instrument, price.data);
   const blocked = pending || practice.busy || !!practice.pending || practice.retryChange || !ready;
-  const currentReceipt = receipt?.instrumentId === instrument.id && receipt.roundId === round?.roundId ? receipt : null;
+  const currentReceipt = receipt?.instrumentId === instrument.id && (!ready || receipt.roundId === round?.roundId) ? receipt : null;
   const expired = preview && Date.now() >= Date.parse(preview.expiresAt);
   const changed = preview && (preview.roundId !== round?.roundId || preview.stateVersion !== round.stateVersion);
   const restriction = action === 'buy' ? round?.paused ? 'Buys are paused. Review your rules in Portfolio.' :
-    practice.observation?.valuation.status === 'incomplete' ? 'A holding price is missing. New buys need a complete valuation.' : '' :
+    data?.positions.some(p => /[1-9]/.test(p.units)) && practice.observation?.valuation.status !== 'complete' ? 'A holding price is missing. New buys need a complete valuation.' : '' :
     !position ? `You don’t hold any ${instrument.symbol} to sell.` : '';
   const quote = price.data?.snapshot.decimalPrice;
   const estimate = !close && available && quote && /^\d{1,7}(\.\d{1,2})?$/.test(amount) ? estimateUnits(amount, quote) : null;
@@ -137,8 +137,15 @@ function Ticket({ instrument }: { instrument: CatalogInstrument }) {
               <textarea rows={2} maxLength={1000} className="field mt-1 block w-full min-w-0" value={note} onChange={e => setNote(e.target.value)} />
             </label>
           </>}
-          {available ? <p className="mt-3 text-caption text-ink-soft">Reference: <span className="num">{formatMarketUsd(quote)}</span>{estimate && /[1-9]/.test(estimate) ? ` · about ${estimate} ${instrument.symbol} (estimate)` : ''}</p> :
-            <p role="status" className="mt-3 text-caption text-ink-soft">{price.status === 'loading' ? 'Checking the reference price…' : 'No eligible price right now. Try again later.'}</p>}
+          {available && price.data ? <div className="mt-3 text-caption text-ink-soft">
+            <p>Reference: <span className="num">{formatMarketUsd(quote)}</span>{estimate && /[1-9]/.test(estimate) ? ` · about ${estimate} ${instrument.symbol} (estimate)` : ''}</p>
+            <details><summary className="cursor-pointer py-2 font-extrabold text-brand-text">Price source and times</summary>
+              <Credit /><p>Provider update: {when(price.data.snapshot.providerUpdatedAt!)}<br />Retrieved: {when(price.data.snapshot.retrievedAt)}</p>
+            </details>
+          </div> : <div className="mt-3 text-caption text-ink-soft">
+            <p role="status">{price.status === 'loading' ? 'Checking the reference price…' : 'No eligible price right now. Try again later.'}</p>
+            {price.status !== 'loading' && <Button size="sm" variant="secondary" className="mt-2" onClick={price.retry}>Check price again</Button>}
+          </div>}
           {restriction && <p role="status" className="mt-3 text-caption font-bold text-ink-soft">{restriction}</p>}
           <Button className="mt-4 w-full" type="submit" disabled={!available || !!restriction || blocked}>{pending ? 'Checking…' : 'Review practice trade'}</Button>
         </fieldset>
@@ -150,7 +157,9 @@ function Ticket({ instrument }: { instrument: CatalogInstrument }) {
 
 export function TradeDrawer({ instrument, onClose }: { instrument: CatalogInstrument; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  // Close while the dialog is still in the document so the browser can
+  // restore the market row's focus on Escape, backdrop and Close.
+  useLayoutEffect(() => {
     const panel = dialog.current!;
     panel.showModal();
     return () => panel.close();
@@ -158,7 +167,7 @@ export function TradeDrawer({ instrument, onClose }: { instrument: CatalogInstru
   return createPortal(<dialog ref={dialog} aria-label={`Practice trading ${instrument.name}`} onCancel={onClose}
     className="fixed inset-y-0 right-0 ml-auto h-full max-h-full w-full max-w-md overflow-y-auto bg-transparent p-4 text-ink backdrop:bg-ink/40"
     onClick={e => { if (e.target === dialog.current) onClose(); }}>
-    <div className="mb-2 flex justify-end"><Button variant="secondary" size="sm" onClick={onClose} autoFocus><Icon name="close" size={16} />Close</Button></div>
+    <div className="mb-2 flex justify-end"><Button variant="secondary" size="sm" onClick={onClose}><Icon name="close" size={16} />Close</Button></div>
     <TradeTicket instrument={instrument} />
   </dialog>, document.body);
 }

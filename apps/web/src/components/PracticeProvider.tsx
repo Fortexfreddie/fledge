@@ -41,23 +41,32 @@ function practiceSession(scope: AccountScope | undefined, update: (s: State) => 
     try { return pendingConfirmation(localStorage.getItem(storage)); }
     catch { throw new ApiError(0, 'STORAGE', 'Cannot safely restore the last confirmation.'); }
   }
-  async function refresh(force = false): Promise<void> {
+  async function refresh(force = false, expected?: PracticeRound): Promise<void> {
     if (!alive() || (!force && (reading || state.busy || document.hidden))) return;
     const serial = ++sequence;
     reading = true;
     try {
       const pending = saved();
-      let page = await client.list();
-      const id = page.activeRoundId, rounds = [...page.rounds];
-      while (page.nextCursor && alive() && serial === sequence) {
-        page = await client.list(page.nextCursor);
-        rounds.push(...page.rounds);
+      if (pending?.key !== state.pending?.key) publish({ pending });
+      let archived = state.archived;
+      let round = expected;
+      // Observe is version-checked under the writer lock. For a known round it
+      // returns the entire active portfolio without reloading every archive.
+      if (!round) {
+        let page = await client.list();
+        const id = page.activeRoundId, rounds = [...page.rounds];
+        while (page.nextCursor && alive() && serial === sequence) {
+          page = await client.list(page.nextCursor);
+          rounds.push(...page.rounds);
+        }
+        if (!alive() || serial !== sequence) return;
+        archived = rounds.filter(r => r.status === 'archived').sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        if (id) round = rounds.find(r => r.roundId === id) ?? (await client.detail(id)).round;
       }
       if (!alive() || serial !== sequence) return;
-      const archived = rounds.filter(r => r.status === 'archived').sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       let data: PracticeRead | null = null;
-      if (id) {
-        const round = rounds.find(r => r.roundId === id) ?? (await client.detail(id)).round;
+      if (round) {
+        const id = round.roundId;
         if (round.status !== 'active') throw new ApiError(409, 'ROUND_CHANGED', 'Round changed');
         const prior = state.data;
         // A cash-only round doesn't need repeated valuation writes.
@@ -66,16 +75,19 @@ function practiceSession(scope: AccountScope | undefined, update: (s: State) => 
         else {
           try { data = await client.observe(round); }
           catch (error) {
-            if (error instanceof ApiError && ['ROUND_CHANGED', 'ROUND_ARCHIVED'].includes(error.code) && !force) return refresh(true);
+            if (!alive() || serial !== sequence) return;
+            if (error instanceof ApiError && ['ROUND_CHANGED', 'ROUND_ARCHIVED'].includes(error.code) && (expected || !force)) return refresh(true);
+            if (error instanceof ApiError && (error.status === 429 || error.status === 0)) throw error;
             const detail = await client.detail(id);
-            if (detail.round.status === 'active' && serial === sequence) publish({ data: detail, archived, pending, ready: true, error: mapTradeError(error) });
+            if (detail.round.status !== 'active') throw error;
+            if (serial === sequence) publish({ data: detail, archived, pending: saved(), ready: true, error: mapTradeError(error) });
             return;
           }
         }
       }
       if (serial === sequence) publish({ data, archived, pending: saved(), ready: true, error: '' });
     } catch (error) {
-      if (serial === sequence) publish({ ready: false, error: mapTradeError(error), data: state.data ? { ...state.data, observation: undefined } : null });
+      if (serial === sequence) publish({ ready: false, error: mapTradeError(error), data: null });
     } finally { if (serial === sequence) reading = false; }
   }
   function begin() {
@@ -84,34 +96,42 @@ function practiceSession(scope: AccountScope | undefined, update: (s: State) => 
     publish({ busy: true });
   }
   async function change(input?: RoundChange) {
-    if (state.pending || (!uncertain && (!input || !state.ready))) return;
+    if (state.pending || saved() || (!uncertain && (!input || !state.ready))) throw new ApiError(409, 'REFRESH_REQUIRED', 'Refresh before continuing');
     const command = uncertain ?? { round: state.data?.round ?? null, input: input!, key: crypto.randomUUID() };
     begin();
+    let expected: PracticeRound | undefined;
     try {
-      await client.change(command.round, command.input, command.key);
+      const result = await client.change(command.round, command.input, command.key);
+      if (!uncertain && result && result.status === 'active' && command.input.action !== 'reset') expected = result;
       uncertain = null;
       publish({ retryChange: false, receipt: null });
     } catch (error) {
-      if (scope && error instanceof ApiError && (error.uncertain || error.code === 'RETRY_REQUIRED')) uncertain = command;
+      if (scope && error instanceof ApiError && (error.uncertain || error.code === 'RETRY_REQUIRED' || (uncertain && !definiteRejection(error)))) uncertain = command;
       else uncertain = null;
       publish({ retryChange: !!uncertain });
       throw error;
     } finally {
-      await refresh(true);
+      await refresh(true, expected);
       publish({ busy: false });
     }
   }
   async function confirm(review?: Review) {
     if (uncertain) return;
     begin();
+    let expected: PracticeRound | undefined;
     try {
       if (!scope) return await sendConfirmation(review);
       // Serialize the read/reserve/retire sequence for this account across tabs.
       // A tab crash releases the lock but leaves the durable retry pair intact.
       if (!navigator.locks) throw new ApiError(0, 'STORAGE', 'Cannot reserve confirmation.');
-      return await navigator.locks.request(storage, { signal: scope.signal }, () => sendConfirmation(review));
+      const receipt = await navigator.locks.request(storage, { signal: scope.signal }, () => sendConfirmation(review));
+      if (receipt && review && state.data) {
+        // This is only an optimistic concurrency token, never a local fill.
+        expected = { ...state.data.round, stateVersion: review.preview.stateVersion + 1 };
+      }
+      return receipt;
     } finally {
-      await refresh(true);
+      await refresh(true, expected);
       publish({ busy: false });
     }
   }
@@ -143,11 +163,21 @@ function practiceSession(scope: AccountScope | undefined, update: (s: State) => 
       throw error;
     }
   }
-  function onStorage(e: StorageEvent) { if (e.key === storage && !state.busy) void refresh(); }
+  function onStorage(e: StorageEvent) {
+    if (e.key !== storage || state.busy) return;
+    // Reservation doesn't change the ledger. Only retirement needs a read.
+    try { publish({ pending: saved() }); }
+    catch (error) { publish({ ready: false, error: mapTradeError(error) }); return; }
+    if (!state.pending && !document.hidden) void refresh(true);
+  }
   window.addEventListener('storage', onStorage);
   publish({});
   return {
     refresh, change, confirm, dismiss: () => publish({ receipt: null }),
+    tick() {
+      const held = state.data?.positions.some(p => /[1-9]/.test(p.units));
+      return refresh(false, held ? state.data?.round : undefined);
+    },
     close() { controller.abort(); window.removeEventListener('storage', onStorage); }
   };
 }
@@ -173,7 +203,7 @@ function usePracticeState() {
     const reload = () => { void current.current?.refresh(); };
     let active = true;
     queueMicrotask(() => { if (active) reload(); });
-    const unsubscribe = subscribePrices(reload);
+    const unsubscribe = subscribePrices(() => { void current.current?.tick(); });
     return () => { active = false; unsubscribe(); };
   }, [owner, visible, enabled]);
   const state = view.owner === owner ? view.state : empty;

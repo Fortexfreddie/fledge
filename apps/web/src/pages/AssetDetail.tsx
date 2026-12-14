@@ -21,12 +21,14 @@ function ReplayPreviewCard() {
 
   useEffect(() => {
     let alive = true;
-    (async () => {
+    queueMicrotask(async () => {
+      if (!alive) return;
       try {
         const base = import.meta.env?.VITE_API_BASE_URL?.trim().replace(/\/$/, '') ?? '';
         const lessonRes = await fetch(`${base}/api/v1/replay/lesson`, { signal: AbortSignal.timeout(10000) });
         if (!lessonRes.ok) throw new Error('lesson');
         const lesson = (await lessonRes.json()) as { decisionDate?: string; terms?: { openingBuyUsd?: string } };
+        if (!alive) return;
         const date = lesson.decisionDate ?? '2026-12-06';
         const amount = lesson.terms?.openingBuyUsd ?? '20';
         const previewRes = await fetch(`${base}/api/v1/replay/preview?date=${encodeURIComponent(date)}&amountUsd=${encodeURIComponent(amount)}`, {
@@ -50,7 +52,7 @@ function ReplayPreviewCard() {
       } catch {
         if (alive) setState({ kind: 'error' });
       }
-    })();
+    });
     return () => {
       alive = false;
     };
@@ -156,7 +158,7 @@ export function AssetDetail() {
 
       {instrument && (
         <div className="mt-6 grid gap-6 lg:grid-cols-3">
-          <div className="space-y-6 lg:col-span-2">
+          <div className="min-w-0 space-y-6 lg:col-span-2">
             <MarketView instrument={instrument} onAskWhy={question => setPrefill(current => ({ token: current.token + 1, text: question }))} />
             {instrument.replayEnabled && <AssetResurface instrument={instrument} />}
 
@@ -185,7 +187,7 @@ export function AssetDetail() {
             </Card>
           </div>
 
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             <TradePanel instrument={instrument} />
 
             <Card className="p-6">

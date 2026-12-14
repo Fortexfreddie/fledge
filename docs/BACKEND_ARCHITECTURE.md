@@ -91,6 +91,10 @@ Do not create a frontend in the backend-start phase. Browser storage/IndexedDB i
 
 ## 4. Module responsibilities
 
+**7D implementation:** [guided practice](FAMILY_API.md) uses `0007_guided_practice.sql`. Existing links retain historical access. New proposals use `family_invitations.proposal`; a consent digest pins the proposal, recipient, selected round, versions and financial state. `rounds.guided_link_id` identifies guided ownership scope; `guided_agreements` records the immutable revision, consent, initiating invitation, learner, round and corresponding rule version. An upgrade binds a new proposal to the existing link without changing its historical exercise. The learner remains the financial owner.
+
+`GuidanceService` refreshes a selected learner only, projects financial receipts without learning joins, and handles decisions and version-checked controls. Signed-in buys still go through `TradingService`. Fetch provider data before locks. All economic and authority writers serialize on the learner state before round and dependent records. A guided fill rechecks membership and exact rules, validates the approved spend and breaches through the same engine, and writes a unique `fills.approval_id` with the `guided_requests` transition to used, journal, position, cash, private content, preview and durable idempotency result in one transaction. A rejection can latch a pause without spending. Unlink retains learner history and revokes guardian access. See `apps/api/test/guidance.integration.spec.ts`.
+
 **7C implementation:** `learning/content.ts` publishes a metadata-only catalog and versioned course projections; account attempts and command receipts use the existing PostgreSQL JSON snapshots and unique `(account_id, question_id)` award boundary. `learning/market-missions.ts` calls Replay’s shared evaluation function for versioned teaching examples and issues short-lived daily tickets over `LabService` histories. No extra schema, trade capability or family authorization. See [learning API](LEARNING_API.md) and [market missions](MARKET_MISSIONS.md).
 
 | Module | Owns | Important boundary |
@@ -261,14 +265,14 @@ Private reason choices, notes, and reflections are separate from guardian-visibl
 - A loss pause is latched. Price recovery alone cannot resume buying. Resume requires the permitted owner/guardian and a valid control change where the threshold is still breached.
 - Evaluate pauses when an authorized portfolio-refresh/valuation command accepts a complete observation and during relevant trade revalidation. Initial architecture does not promise continuous monitoring while the app is closed.
 
-### Proposed policies that still require agreement
+### Policy decisions and historical planning gates
 
 | Policy | Proposed starting point | Gate |
 | --- | --- | --- |
 | USD input precision | Two decimal places | OPEN-05; settle the entire reconciliation policy, not only input formatting |
-| Invitation expiry | 72 hours | OPEN-04; not an approved runtime default |
-| Exception expiry | 24 hours | OPEN-04; not an approved runtime default |
-| Rule revision versus unused approval | Invalidate unused approvals and require re-review | OPEN-04; explicit conservative proposal, not existing SRS wording |
+| Invitation expiry | 72 hours | OPEN-04 approved |
+| Guided exception expiry | 24 hours pending, then 24 hours from approval | OPEN-04 approved, independent of the short market preview |
+| Rule revision versus unused approval | Invalidate all outstanding permissions and previews | OPEN-04 approved; no broader authority |
 | Preview/source freshness | Per-source policy based on observed endpoint behavior | OPEN-03; no arbitrary universal 30-second/one-minute claim |
 | Auth release hardening, retention, deletion, launch geography | Email/password + cookie transport selected; release/privacy decisions still open | OPEN-06; fictional demonstration accounts only until reviewed |
 
@@ -342,7 +346,7 @@ Integrate the approved backend-owned password/cookie authentication and validate
 
 ### Phase 3 — Guardian guidance
 
-After OPEN-04 is agreed, deliver explicit invitations/acceptance, multi-learner isolation, versioned rules, one-time exceptions, guided pauses/resets, unlinking, and participant-visible in-app updates. Prove races between trades and authority changes.
+This planning milestone was implemented in 7D; see the current guidance section above and [OPEN-04](SRS.md).
 
 ### Phase 4 — Migration, private learning, recap, and release checks
 

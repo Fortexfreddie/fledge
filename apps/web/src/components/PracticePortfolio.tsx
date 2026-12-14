@@ -32,7 +32,7 @@ export function StartingBalance({ reset = false, onDone }: { reset?: boolean; on
   </form>;
 }
 
-export function Holdings({ data, compact = false }: { data: PracticeRead; compact?: boolean }) {
+export function Holdings({ data, compact = false, readOnly = false }: { data: PracticeRead; compact?: boolean; readOnly?: boolean }) {
   const { positions, observation, round } = data;
   const held = positions.filter(pos => /[1-9]/.test(pos.units));
   if (!held.length) return <p className="mt-4 text-caption text-ink-soft">No assets held in this round.</p>;
@@ -59,7 +59,7 @@ export function Holdings({ data, compact = false }: { data: PracticeRead; compac
           <p>Cost: {pos.remainingBasisUsd} USD{pos.averageCostUsd && ` · Average: ${pos.averageCostUsd} USD`}</p>
           {quote && <><p>Value: {mark?.valueUsd} USD</p><p>Provider update: {when(quote.providerUpdatedAt!)} · Retrieved: {when(quote.retrievedAt)}</p></>}
         </details>
-        {round.status === 'active' && <Link className="inline-flex min-h-10 items-center font-extrabold text-brand-text underline" to={`/explore/${id}`}>Explore {asset.symbol} or practise a trade</Link>}
+        {!readOnly && round.status === 'active' && <Link className="inline-flex min-h-10 items-center font-extrabold text-brand-text underline" to={`/explore/${id}`}>Explore {asset.symbol} or practise a trade</Link>}
       </div>}
     </li>;
   })}</ul>;
@@ -71,7 +71,7 @@ export function PracticePortfolio({ className = '', showLink = true }: { classNa
   return <Card className={`min-w-0 p-6 [overflow-wrap:anywhere] ${className}`}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-title">Practice portfolio</h2>
-      <Chip>{data?.round.paused ? 'Buys paused' : p.guest ? 'This browser' : 'Virtual USD'}</Chip>
+      <Chip>{data?.round.paused ? 'Buys paused' : p.guest ? 'This browser' : data?.round.guidedLinkId ? 'Guided practice' : 'Virtual USD'}</Chip>
     </div>
     <PracticeStatus />
     {data ? <>

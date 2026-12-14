@@ -31,6 +31,7 @@ export class Database implements OnModuleDestroy {
       await this.pool.query('select c.password_hash, s.token_hash, p.token_hash, l.resets_at from account_credentials c, auth_sessions s, password_resets p, auth_rate_limits l limit 0');
       await this.pool.query('select id, learner_token_hash, guardian_token_hash, version, state, last_command_role, last_command_digest, created_at, expires_at from replay_sessions limit 0');
       await this.pool.query('select a.role, i.token_hash, l.ended_at, l.lesson_version, l.lesson_state from accounts a, family_invitations i, family_links l limit 0');
+      await this.pool.query('select i.proposal,l.guided_revision,l.historical,r.guided_link_id,f.approval_id,a.terms,q.impact from family_invitations i, family_links l, rounds r, fills f, guided_agreements a, guided_requests q limit 0');
       await this.pool.query('select p.time_zone, a.activity, e.question_id, w.xp, d.local_date, r.due_local_date, n.entry, c.digest from learning_profiles p, learning_attempts a, learning_events e, learning_awards w, learning_days d, learning_reviews r, learning_notebook n, learning_commands c limit 0');
       return true;
     } catch { return false; }

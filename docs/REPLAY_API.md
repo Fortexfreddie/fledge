@@ -60,7 +60,7 @@ History uses a bounded in-process cache (32 entries, 15 minutes) keyed by instru
 
 ## Recorded RAY concentration lesson
 
-Use these endpoints for the public lesson data and the presenter walkthrough. The **signed-in teen and parent screens** use their account cookies and a family link for personalized previews, decisions and receipts. [Signed-in family API](FAMILY_API.md)
+Use these endpoints for public lesson data and the presenter walkthrough. Historical-only family links use their own authenticated `/lesson` actions. Phase 7D guided practice uses the learner’s round, current reference prices and separate approval records. Upgrading a historical link requires a new proposal and consent; its original exercise and permissions remain separate. [Signed-in family API](FAMILY_API.md)
 
 In the presenter exercise a learner started with $100 of virtual USD and spent $20 on RAY at the December 5, 2026 UTC close. They have $80 cash and the same fractional holding on both days. A $5 additional buy fits their 25% concentration limit on December 5. At the December 6 close it would take RAY to **27.4039%**. The learner can buy up to **$2.51** independently, keep the $80, or ask a fictional guardian to approve a larger amount once.
 

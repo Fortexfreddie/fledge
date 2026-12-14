@@ -27,6 +27,7 @@ import { ReplaySourceService } from './modules/replay/replay-source.service';
 import { ReplayStore } from './modules/replay/replay.store';
 import { FamilyController, ParentDashboardController } from './modules/family/family.controller';
 import { FamilyService } from './modules/family/family.service';
+import { GuidanceService } from './modules/family/guidance.service';
 import { GuidedLessonController } from './modules/family/guided-lesson.controller';
 import { GuidedLessonService } from './modules/family/guided-lesson.service';
 import { LearningController, PublicLearningController } from './modules/learning/learning.controller';
@@ -40,7 +41,7 @@ import { LearningService } from './modules/learning/learning.service';
   providers: [
     AppConfig, Database, IdentityVerifier, OwnerGuard, MarketService, Clock, TradingRuntime, TradingService, AccountsService,
     ActorLimiter, RoundsService, AuthService, AuthLimiter, PasswordHasher, RecoveryMailer, BrowserMutationGuard, ReplayStore,
-    ReplaySourceService, FamilyService, GuidedLessonService, LearningService, LabService, MarketMissions
+    ReplaySourceService, FamilyService, GuidanceService, GuidedLessonService, LearningService, LabService, MarketMissions
   ]
 })
 export class AppModule {}

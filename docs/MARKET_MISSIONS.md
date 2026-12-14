@@ -1,5 +1,7 @@
 # Market missions · 7C
 
+**7D connection:** the guided trade ticket links to this historical comparison to explain why buying room moves. It passes no family or portfolio data. Its example prices and outcomes never authorize a current purchase or exception.
+
 Open [the $3 challenge](http://localhost:5173/learn/three-dollars) as a guest or start an account attempt. The public simulator never touches a portfolio. First see the holdings, then decide, inspect the two verdicts, edit the amount and solve a new problem. The [daily comparison](http://localhost:5173/learn/daily) is a separate, unscored exercise.
 
 ## Recorded comparison `two-pools-v1`

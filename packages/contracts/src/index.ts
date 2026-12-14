@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { instrumentId, type InstrumentId } from './market';
-import { privateBuyContentSchema } from './family';
+import { guidedTerms, privateBuyContentSchema } from './family';
 
 export * from './learning';
 export * from './market';
@@ -44,12 +44,14 @@ export const tradeCommandSchema = z.strictObject({
   // A supplied amount is always a constraint, never silently replaced.
   amountUsd: positiveDecimal.optional(),
   closePosition: z.boolean().default(false),
+  approvalId: opaqueId.optional(),
   privateContent: privateBuyContentSchema.optional()
 }).superRefine((v, ctx) => {
   if (!v.closePosition && !v.amountUsd) ctx.addIssue({ code: 'custom', path: ['amountUsd'], message: 'Enter a USD amount' });
   if (v.action === 'buy' && !v.privateContent) ctx.addIssue({ code: 'custom', path: ['privateContent'], message: 'A buy reason is required' });
   if (v.action === 'buy' && v.closePosition) ctx.addIssue({ code: 'custom', path: ['closePosition'], message: 'Close-out is sell-only' });
   if (v.action === 'sell' && v.privateContent) ctx.addIssue({ code: 'custom', path: ['privateContent'], message: 'Buy content is buy-only' });
+  if (v.action === 'sell' && v.approvalId) ctx.addIssue({ code: 'custom', path: ['approvalId'], message: 'Exceptions are buy-only' });
 });
 export type TradeCommand = z.infer<typeof tradeCommandSchema>;
 export const confirmSchema = z.strictObject({ contractVersion: z.literal(CONTRACT_VERSION) });
@@ -130,6 +132,7 @@ export type SnapshotSet<T extends SimulationSnapshot = ReferenceSnapshot> = Part
 export const financialReceiptSchema = z.strictObject({
   contractVersion: z.literal(CONTRACT_VERSION),
   receiptId: opaqueId,
+  approvalId: opaqueId.optional(),
   previewId: opaqueId,
   roundId: opaqueId,
   instrumentId,
@@ -154,6 +157,7 @@ export const practicePositionSchema = z.strictObject({
   unitBasisVersion: z.string(), averageCostUsd: decimalString.nullable().optional()
 });
 export const practiceRoundSchema = z.strictObject({
+  guidedLinkId: opaqueId.optional(),
   roundId: opaqueId, startingCash: positiveDecimal, cash: decimalString, status: z.enum(['active', 'archived']),
   paused: z.boolean(), pauseReason: z.enum(['loss', 'manual']).nullable(), stateVersion: stateVersionSchema,
   ruleVersion: stateVersionSchema, rules: rulesSchema, policyVersion: z.string(), createdAt: instant, archivedAt: instant.nullable()
@@ -196,3 +200,39 @@ export const observationHistorySchema = z.strictObject({ contractVersion: z.lite
 export const apiErrorSchema = z.strictObject({
   code: z.string(), message: z.string(), requestId: z.string(), details: z.record(z.string(), z.unknown()).optional()
 });
+
+const breach = z.enum(['MAX_BUY', 'MAX_ALLOCATION', 'ASSET_ALLOWLIST']);
+export const restrictionSchema = z.strictObject({
+  breaches: z.array(breach).nonempty(), instrumentId, amountUsd: positiveDecimal,
+  roundId: opaqueId, stateVersion: stateVersionSchema, ruleVersion: stateVersionSchema,
+  rules: rulesSchema, heldUsd: decimalString, totalValue: decimalString, allocationPercent: decimalString,
+  resultingAllocationPercent: decimalString, resultingCash: decimalString, resultingUnits: decimalString,
+  cash: decimalString, price: snapshotSchema, overByUsd: decimalString, maxAllowedBuyUsd: decimalString,
+  canRequest: z.boolean(), availableApprovalId: opaqueId.nullable(), outstanding: z.boolean()
+});
+export type Restriction = z.infer<typeof restrictionSchema>;
+export const requestException = restrictionSchema.pick({ instrumentId: true, amountUsd: true, breaches: true, roundId: true,
+  stateVersion: true, ruleVersion: true }).extend({ sharedMessage: z.string().trim().max(400).optional() });
+export const guidedRequest = z.strictObject({
+  id: opaqueId, revision: stateVersionSchema, impact: restrictionSchema,
+  status: z.enum(['pending', 'approved', 'declined', 'cancelled', 'expired', 'invalidated', 'used']),
+  createdAt: instant, expiresAt: instant, decidedAt: instant.nullable(),
+  sharedMessage: z.string().max(400).nullable(), guardianMessage: z.string().max(400).nullable()
+});
+export type GuidedRequest = z.infer<typeof guidedRequest>;
+export const guidedScope = z.strictObject({ roundId: opaqueId, revision: stateVersionSchema });
+const control = guidedScope.extend({ expectedStateVersion: stateVersionSchema, confirmed: z.literal(true) });
+export const guidedAction = z.discriminatedUnion('type', [
+  control.extend({ type: z.literal('rules'), terms: guidedTerms }),
+  control.extend({ type: z.enum(['pause','resume','reset']) }),
+  guidedScope.extend({ type: z.literal('decide'), requestId: opaqueId, decision: z.enum(['approve','decline']), guardianMessage: z.string().trim().max(400).optional() }),
+  guidedScope.extend({ type: z.literal('cancel'), requestId: opaqueId })
+]);
+export type GuidedAction = z.infer<typeof guidedAction>;
+export const guidedPractice = guidedScope.extend({ linkId: opaqueId, terms: guidedTerms,
+  updatedAt: instant, refreshedAt: instant, role: z.enum(['guardian','learner']),
+  round: practiceRoundSchema, positions: z.array(practicePositionSchema), observation: practiceObservationSchema.optional(),
+  requests: z.array(guidedRequest), receipts: z.array(financialReceiptSchema),
+  revisions: z.array(z.strictObject({ revision: stateVersionSchema, changedAt: instant, terms: guidedTerms, roundId: opaqueId }))
+});
+export type GuidedPractice = z.infer<typeof guidedPractice>;

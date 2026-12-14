@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Headers, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiCookieAuth, ApiBody, ApiHeader, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { confirmSchema, createRoundSchema, financialReceiptSchema, opaqueId, roundListQuerySchema, tradeCommandSchema } from '@fledge/contracts';
+import { confirmSchema, createRoundSchema, financialReceiptSchema, opaqueId, requestException, roundListQuerySchema, tradeCommandSchema } from '@fledge/contracts';
 import { Actor, OwnerGuard, type VerifiedActor } from '../../platform/identity';
 import { ApiError } from '../../platform/errors';
 import { openApiSchema, ZodPipe } from '../../platform/zod.pipe';
@@ -13,6 +13,11 @@ import { RoundsService } from '../rounds/rounds.service';
 @Controller('api/v1')
 export class TradingController {
   constructor(private readonly trading: TradingService, private readonly rounds: RoundsService) {}
+  @Post('family/requests')
+  @ApiBody({ schema: openApiSchema(requestException) })
+  ask(@Actor() actor: VerifiedActor, @Body(new ZodPipe(requestException)) body: unknown) {
+    return this.trading.ask(actor.accountId, body);
+  }
   @Post('rounds')
   @ApiBody({ schema: openApiSchema(createRoundSchema) })
   @ApiHeader({ name: 'Idempotency-Key', required: true })

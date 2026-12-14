@@ -6,7 +6,7 @@ December 14, 2026 · 7C review checkpoint
 
 **Returning learners:** the account restores an unfinished attempt, mission completion by course, overall XP, private discoveries and due reviews. Server time in the saved zone schedules a fresh example next day, then another three days after review. The quick bank is finite and optional. Missed days cost no XP. Guests get immediate feedback and may save ideas locally. No browser scores, prediction credit, or silent imports. The unscored daily comparison depends on common completed UTC observations, not the learner’s clock.
 
-**Next:** beginner review of the pilot before 7D or expansion. Prioritize explaining results unaided over completing more questions. [Authoring](LEARNING_AUTHORING.md) · [API](LEARNING_API.md) · [Evidence](LEARNING_SOURCES.md).
+**7D:** “Why did my limit change?” opens the optional two-pool mission. Requests, decisions and fills award no XP. Course progress stays private. Unaided beginner comprehension still requires user research. [Authoring](LEARNING_AUTHORING.md) · [API](LEARNING_API.md) · [Evidence](LEARNING_SOURCES.md).
 
 ---
 

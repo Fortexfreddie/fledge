@@ -33,9 +33,10 @@ export function Terms({ trade }: { trade: FinancialReceipt | PracticePreview }) 
     {'position' in trade ? <>
       <p>Holding after: <strong className="num">{trade.position.units} {ticker}</strong></p>
       <p>Share of portfolio at review: {percent(trade.resultingAllocationPercent)}</p>
-      {buy && <><p className="font-bold">Within your buy rules at review.</p><RuleSummary rules={trade.rules} /></>}
+      {buy && <><p className="font-bold">{trade.approvalId ? 'Uses a one-time exception only if you confirm.' : 'Within your buy rules at review.'}</p><RuleSummary rules={trade.rules} /></>}
       <p>Review valid until <time dateTime={trade.expiresAt}>{when(trade.expiresAt)}</time>. The price stays fixed for this preview. Rules are checked again.</p>
     </> : <p>Simulated fill: <time dateTime={trade.filledAt}>{when(trade.filledAt)}</time></p>}
+    {'receiptId' in trade && trade.approvalId && <p>One-time approval used.</p>}
     <p>{quote.mint ? 'Solana token aggregate' : quote.instrumentId === 'solana' ? 'Native SOL reference' : 'Coin-wide reference'} · <Credit /></p>
     <p>Provider update: {quote.providerUpdatedAt ? when(quote.providerUpdatedAt) : 'Unavailable'}<br />Retrieved: {when(quote.retrievedAt)}</p>
     <p>Practice only. No fees or slippage modeled.</p>

@@ -1,4 +1,14 @@
-# Phase 4 · Solo paper trading
+# Paper trading · Independent and guided rounds
+
+## Phase 7D · Guided authority
+
+An accepted `guided-v1` agreement attaches to the learner’s current authenticated round. Pairing is not a journal event. Cash, original starting balance, units, basis, realized results, fills, receipts, valuations and previous rule revisions stay in place. Current eligible marks determine unrealized results. A new round alone receives the proposed starting balance. The guardian sees active-round financial data and recent transactions including pre-link history, never private notes or reasons. [Walkthrough](ACCOUNT_FAMILY.md) · [Request contracts](FAMILY_API.md)
+
+The same registered markets, freshness deadlines, decimal policies, simulation and confirmation transaction apply. The server tests whole cents using the engine for the largest permitted alternative. Approval can cover specified purchase-size or allocation breaches once, within the approved maximum and 24 hours, after a new preview. No reservation, auto-fill or override of excluded assets, pauses, missing marks, cash or unit checks. A successful fill records the approval ID; failure rolls back consumption. Ordinary trades can continue while waiting.
+
+The guardian controls prospective limits, pause, reviewed resume and reset. A complete valuation at the loss threshold latches purchases, including on acceptance. Eligible sales continue; price recovery alone is insufficient. A reset archives holdings and starts a separate round under the agreement. Either participant may unlink, archiving the round for its owner. Reset and unlink cancel open requests and approvals. Guest and historical RAY practice remain separate.
+
+## Phase 4 · Original solo implementation record
 
 Inspection build, December 14, 2026. The approved Phase 3 starting point is `checkpoint/phase-3-approved` (`5400f8615f2b84da7cf86f1342be5eca237e75c2`). A WIP checkpoint `a4e9b31` was already at the tip of `work/fledge-integration` on resumption. Compare the working tree with the **Phase 3 tag** to review the whole feature. No Phase 4 schema migration is needed.
 

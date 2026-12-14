@@ -1,5 +1,11 @@
 # Consumer interface status
 
+## Phase 7D · Guided financial practice
+
+The account menu opens Family & invitations for both starting views. Parent dashboard offers general practice settings and a review step. Select a learner for their agreed financial projection, requests, history, controls and last refresh. A learner can leave a proposal unaccepted. Accepted rounds use the existing Markets ticket and Portfolio. A blocked purchase can show a smaller amount, a one-time request, and the optional allocation mission. Learner confirmation remains separate from parent approval. [Manual two-browser guide](ACCOUNT_FAMILY.md) · [API](FAMILY_API.md)
+
+Historical-only RAY invitations, lessons and read-only archives remain available. Browser checks use disposable Chrome contexts, an isolated API and test schemas. Current guided trading in `scripts/check-family-ui.mjs` uses clearly marked fictional prices. Run separately from integration and end-to-end suites. Screenshots are local under `.local/family-review/`. No push notifications, verified guardianship, automatic guest import, physical device testing or beginner comprehension study.
+
 ## Phase 7C · Local review pilot
 
 The Phase 6 Nunito/Inter workspace, interactive history charts and current practice controls are the visual baseline. Learn now has one backend catalog, temporary guest checks, server-owned account progress, private course notes and a [two-pool historical mission](MARKET_MISSIONS.md). Replay has guided and exploratory entry, stepping and a cash comparison. The old browser lessons and local XP are retired; reflections remain readable. See [curriculum, evidence and limitations](LEARNING_CURRICULUM.md). The sections below are historical records.

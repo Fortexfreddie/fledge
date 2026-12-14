@@ -71,13 +71,13 @@ function AccountDetails({ account }: { account: AccountState }) {
         {profile ? <>
           <p role="status" className="mt-1">{relationship(profile, account.role)}.
             {profile.openInvitations ? ` Open invitations: ${profile.openInvitations}.` : ''}</p>
-          <p className="mt-2">Solo trades affect only your portfolio. Your learning progress and notebook stay private. An accepted link shares a separate guided lesson and agreed contact details.</p>
+          <p className="mt-2">Your learning and notes stay private. Only you confirm trades. Family agreements define which portfolio, transactions and contact details you share.</p>
         </> : <p role="status">{familyError || 'Checking family status…'}</p>}
         {familyError && <Button variant="secondary" size="sm" onClick={() => void refresh()}>Retry family status</Button>}
         <div className="mt-1 flex flex-wrap gap-x-4">
-          <Link to="/family" className={textLink}>{profile?.hasParent ? 'My guided lesson' : 'Review an invitation'} <Icon name="arrow" size={14} /></Link>
+          <Link to="/family" className={textLink}>Family &amp; invitations <Icon name="arrow" size={14} /></Link>
           {(account.role === 'parent' || profile?.linkedLearners || profile?.openInvitations || profile?.lastLinkEndedAt) ? <Link to="/parent" className={textLink}>Parent dashboard <Icon name="arrow" size={14} /></Link> : null}
-          {profile?.archivedLessons ? <Link to="/family" className={textLink}>Archived lessons ({profile.archivedLessons})</Link> : null}
+          {profile?.archivedLessons ? <Link to="/family" className={textLink}>Ended links ({profile.archivedLessons})</Link> : null}
         </div>
       </div>
       <form onSubmit={event => { event.preventDefault(); if (role !== account.role) void change({ type: 'role', role }); }}>
@@ -89,7 +89,7 @@ function AccountDetails({ account }: { account: AccountState }) {
         </fieldset>
         <p role="status" className="mt-2 text-caption font-extrabold text-brand-text">{message}</p>
       </form>
-      <p className="text-caption text-ink-soft">Solo practice, missions, XP and course notes sync with your account. Standalone reflections stay in this browser. Guest records stay separate.</p>
+      <p className="text-caption text-ink-soft">Practice, missions, XP and course notes sync with your account. Standalone reflections stay in this browser. Guest records stay separate.</p>
       {error && <p role="alert" className={errorText}>{error}</p>}
       <Button variant="secondary" className="w-full" disabled={!!pending} onClick={() => void change({ type: 'sign-out' })}>
         {pending === 'sign-out' ? 'Signing out…' : 'Sign out'}

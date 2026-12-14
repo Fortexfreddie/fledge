@@ -1,10 +1,10 @@
 # Signed-in family practice
 
-Fledge gives a parent and a learner separate accounts. A parent invites a learner to a historical RAY paper-investing lesson and proposes a maximum allocation. The learner sees who invited them, what the guardian will see, and the proposed limit before accepting. The parent can then review shared practice decisions for that learner.
+Fledge gives a parent and learner separate accounts. The default web invitation proposes ongoing guided practice. The optional historical RAY exercise remains separate. See the [two-browser walkthrough](ACCOUNT_FAMILY.md) and [financial policy](PAPER_TRADING.md).
 
 ## Accounts and navigation
 
-**7C boundary:** the public two-pool comparison and daily market question use no family permission. The invitation still covers the existing RAY exercise only. No sharing of course progress, notes, answers or XP. See [7D proposal](ACCOUNT_FAMILY.md); pending a product decision.
+**7D boundary:** attaching an agreement to a learner-owned active round does not transfer ownership. No account learning, notes, private purchase reasons, answers, reflections or XP are returned to the guardian. The two-pool comparison and daily question need no link.
 
 Use `POST /api/v1/auth/sign-up` with `{ "email": "parent@example.invalid", "password": "a fictional example passphrase", "role": "parent" }`. A teen can select `"role": "teen"`. Omitting the field defaults to `teen`. An account can change its starting view through `PATCH /api/v1/auth/me` with `{ "role": "parent" }` or `{ "role": "teen" }`. Signup returns HTTP 201 and a session cookie. Sign-in and `GET /api/v1/auth/me` return HTTP 200 with the same state shape.
 
@@ -23,7 +23,34 @@ The header and account page read [the owner-only profile](AUTHENTICATION.md#prof
 
 Use `credentials: "include"` on the configured same-site frontend. POST and PATCH requests require an allowed browser origin and `Content-Type: application/json`. Use the account cookie for every family route. Keep public walkthrough role tokens under `/api/v1/replay/sessions` scoped to that walkthrough. The production error envelope includes `code`, `message`, and `requestId`. The same request ID appears in the `X-Request-Id` header. [Authentication](AUTHENTICATION.md)
 
-## Invite and accept
+## Guided practice v1
+
+Apply `0007_guided_practice.sql`. These routes use `/api/v1/family`, cookie and origin requirements above, strict JSON, and `X-Practice-Account` from the client. Never put codes in URLs, screenshots or persistent browser storage. A code is returned once; if lost, cancel and replace it.
+
+`POST /invitations` (201) example:
+
+```json
+{"terms":{"mode":"guided-v1","startingCash":"100","exceptions":true,"rules":{"allowlist":["bitcoin","solana"],"maxBuyUsd":"15","maxAllocationPercent":"25","lossThresholdUsd":null}}}
+```
+
+The optional top-level `upgradeLinkId` binds a separate proposal to an active historical-only link issued by this guardian. The original learner must review and accept it. No automatic upgrade. Only historical links and upgraded historical participants can use `/lesson`. The historical `limitPercent` field is for legacy wire compatibility only; use `invitation.proposal.terms` for guided limits. Buy amount, balance and optional loss threshold are positive USD strings up to 1,000,000, at most two fractional digits. Allocation accepts 0.01–100%. An empty list permits no purchases. Use `GET /api/v1/instruments` for registration; eligible observations are separately required at trade time.
+
+| Endpoint | Input and effect |
+|---|---|
+| `POST /invitations/preview` | `{token}` → inviter, offer, terms, recipient-only existing-round summary or null, and `consent` fingerprint. No relationship or parent access. Show visibility before acceptance. |
+| `POST /invitations/accept` | `{token,invitationId,consent,confirmed:true}`. Verify terms and portfolio versions under locks. `409 CONSENT_CHANGED` requires review again. Preserve active round; only open a funded round if none exists. A reached loss rule latches on complete valuation. |
+| `POST /invitations/:id/cancel` | `{confirmed:true}` by issuer. All offers expire in 72 hours and are single use. |
+| `GET /api/v1/family` and `GET /api/v1/parent/dashboard` | Link `guided:{roundId,revision,legacy}` denotes ongoing practice. Dashboard `guidedLearners` identifies each learner, pause, current pending count and historical pending flag. `linkedLearners` and `pendingRequests` cover historical-only links. `openInvitations` includes proposals but never codes. |
+| `POST /links/:id/practice` | `{}` refreshes selected learner’s valuation and evaluates pause. Both active participants see active round, holdings, results, newest ten financial receipts (including pre-link trades), terms, current revision, last ten revisions, up to twenty requests (open first), and timestamps. Use this to reconcile actions. Incomplete marks give no total. |
+| `POST /requests` | Learner sends `instrumentId,amountUsd,breaches,roundId,stateVersion,ruleVersion` from a blocked trade’s `details.impact`, plus optional `sharedMessage` (400 characters). Rechecks the proposed buy with current prices and saves its impact. 201 `{requestId}`. No reservations or private content. One open request per asset per link. |
+| `POST /links/:id/practice/actions` | `{roundId,revision,type,...}` → `{linkId}`. Guardian `decide` adds `requestId,decision:approve/decline,guardianMessage?` (400 characters). Learner `cancel` adds `requestId`. Guardian `rules` adds `terms`; `rules`, `pause`, `resume`, `reset` require `confirmed:true,expectedStateVersion`. Changes never execute trades. Refetch on stale or uncertain outcome. |
+| `POST /links/:id/unlink` | Either participant sends `{confirmed:true,guided:{roundId,revision}}`. Cancels outstanding permissions, archives guided practice, ends access. Learner retains own archive. |
+
+Owner-only `/api/v1/rounds/:roundId/trade-previews` still requires private content for buys. `409 RULE_BLOCKED` for guided purchases includes exact allocation, holding, total, resulting units/cash, excess, price and times, whole-cent buying room, breaches and request options. After approval use optional `approvalId` on a **new** buy preview. Confirm via `/api/v1/trade-previews/:previewId/confirm` using the original idempotency key on retries. The receipt records `approvalId` when used. Replayed confirmations return the original result, never another fill.
+
+Requests expire after 24 hours. Approval starts a fresh 24 hours, not a price guarantee. Only MAX_BUY and MAX_ALLOCATION can be covered. Status is pending, approved, declined, cancelled, expired, invalidated (no longer applicable) or used. Expiry is enforced by server time even before the next refresh. A future revision invalidates outstanding permission. Reset/unlink cancel it. `GUIDANCE_CHANGED` requires a new check; `EXCEPTION_UNNECESSARY` means review normally. `GUIDED_CONTROLS` rejects direct learner lifecycle changes. An unchanged breached loss threshold cannot be resumed. See the strict [shared contracts](../packages/contracts/src/index.ts) and generated OpenAPI.
+
+## Historical-only invitation and RAY API (compatibility)
 
 All paths in this table begin with `/api/v1/family`.
 

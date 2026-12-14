@@ -1,3 +1,4 @@
+import { restrictionSchema, type Restriction } from '@fledge/contracts';
 /** Cookie-backed JSON requests. Public market reads keep their own bounded cache. */
 export class ApiError extends Error {
   readonly status: number;
@@ -5,6 +6,7 @@ export class ApiError extends Error {
   readonly requestId?: string;
   readonly uncertain: boolean;
   readonly currentVersion?: number;
+  impact?: Restriction;
 
   constructor(status: number, code: string, message: string, requestId?: string, uncertain = false, currentVersion?: number) {
     super(message);
@@ -81,8 +83,12 @@ export async function requestJson<T>(path: string, parse: (value: unknown) => T,
     // Removed notes have no list entry. Only retain the server's revision number, never arbitrary error details.
     const revision = response.status === 409 && isRecord(value) && isRecord(value.details) ? value.details.currentVersion : undefined;
     const currentVersion = typeof revision === 'number' && Number.isInteger(revision) && revision >= 0 && revision <= 2147483647 ? revision : undefined;
-    throw new ApiError(response.status, code, 'Request failed.', requestId,
+    const error = new ApiError(response.status, code, 'Request failed.', requestId,
       mutation && !rejected && (response.status >= 500 || response.status === 408), currentVersion);
+    if (code === 'RULE_BLOCKED' && response.status === 409 && isRecord(value) && isRecord(value.details)) {
+      error.impact = restrictionSchema.safeParse(value.details.impact).data;
+    }
+    throw error;
   }
   try {
     if (options.status !== undefined && response.status !== options.status) throw new Error();

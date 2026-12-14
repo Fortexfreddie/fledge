@@ -6,7 +6,7 @@ Decision approved December 6, 2026: replace Supabase with NestJS email/password 
 
 Both people use `POST /auth/sign-up` with email and password and can choose `role: "teen"` or `role: "parent"`. Each gets their own account ID and session cookie. Omitting the role selects the teen starting view, including for accounts created before family onboarding. Sign-in takes email and password. Its response and `GET /auth/me` return the saved role so the frontend can route a parent directly to their dashboard. An account can change its starting view with `PATCH /auth/me`.
 
-The parent creates an invitation and the signed-in teen reviews the proposed allocation limit and sharing terms before accepting. The accepted link gives the parent access to this learner’s guided RAY lesson through `GET /api/v1/parent/dashboard`. The teen controls paper buys. The public presenter demo also supports trying the lesson with two temporary role tokens. [Signed-in family endpoints](FAMILY_API.md) · [Presenter replay](REPLAY_API.md)
+The parent proposes guidance and the signed-in learner reviews identity, financial terms, prior transaction visibility and privacy before accepting. Neither the starting view nor invitation review grants access. `GET /api/v1/parent/dashboard` lists active links. A selected guided round exposes only the agreed financial projection. The learner alone confirms. Historical RAY links need separate consent to add current practice. Owner profile counts include both types of links; `archivedLessons` counts ended learner links. [Signed-in family endpoints](FAMILY_API.md) · [Presenter replay](REPLAY_API.md)
 
 ## API contract
 

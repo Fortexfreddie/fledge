@@ -2,7 +2,7 @@
 
 ## Public Market Replay Lab
 
-Open **Markets → Market Replay** above the asset search. Hover or focus the link, or tap **?**, for an explanation. `/replay` opens Bitcoin; `/replay/:assetId` selects a catalog ID. **Try the guided RAY lesson** opens `/replay/guided/raydium`. The optional `from` query parameter accepts known local market, course, mission and activity paths. It only selects a return link. In local development use [localhost:5173](http://localhost:5173/explore) for the configured browser origin.
+Open **Markets → Market Replay** above the asset search. `/replay` offers a guided RAY exercise, historical market exploration and a [two-portfolio comparison](MARKET_MISSIONS.md). `/replay/:assetId` starts with the first two available dates. Previous/next replay date moves the valuation through returned observations only; chart inspection stays independent. The dates can also be selected directly. Compare the resulting total with keeping the entire starting balance in cash. Date gaps are not filled. The optional `from` accepts known local market and learning paths. Use [localhost:5173](http://localhost:5173/explore) for the configured browser origin.
 
 The Lab answers a single question: what if you invested part of a virtual USD balance, held the same units to a later observation and considered an additional purchase? Every request reconstructs the hypothetical position. It does not save a scenario, execute an order, access a portfolio, create a presenter or family session, or award XP. **Keep cash** changes only the displayed choice. **Start again** restores the scenario defaults for the current asset and period. Refresh starts over at 30 days.
 

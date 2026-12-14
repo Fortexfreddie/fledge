@@ -1,41 +1,43 @@
 # Daily learning API
 
-Backend implementation for the proposal in [DAILY_LEARNING_PLAN.md](DAILY_LEARNING_PLAN.md). This is a server API, not a claim that the frontend learning screens are connected. Existing browser-local lesson/reflection/prediction XP is **not** an account award and is never imported as trusted progress.
+Connected API for [Learn](http://localhost:5173/learn). Browser-only history is never imported as account credit. Read the [pilot plan](DAILY_LEARNING_PLAN.md) and [authoring rules](LEARNING_AUTHORING.md).
 
 ## Scope and setup
 
-- One course, **Crypto, from the beginning**, with six missions, twelve core cards and **120 core XP**.
+- Published course versions: `money-v1`, `two-pools-v1`, `crypto-history-v2`. The catalog determines mission counts, checks and available core XP. `crypto-history-v1` remains addressable for earlier references.
 - Source-linked Satoshi/Bitcoin history, BTC/USDT market units and dated volume comparisons, Ethereum, pools and the specific Solana RAY/USDC market.
-- Two extra knowledge challenges: `market-detective` and `ray-paper-lab`. Each has two distinct ten-point questions; challenge XP is separate from the 120 core XP.
+- Two extra knowledge challenges: `market-detective` and `ray-paper-lab`. Their awards are separate from core XP.
 - Two authored review questions and one fresh quick question per mission. That is a finite bank, not unlimited generated daily content. Exhausted quick questions are honestly unavailable.
 - Independent private notebook, attempt/event history, XP awards, learning days, review schedule, timeline and a Market detective achievement.
-- No wallets, real funds, trades or parent relationship required. Existing financial routes and disabled live-reference trading policy are unchanged.
+- No wallets, real funds, trades or parent relationship required. Current solo practice uses its own eligibility and confirmation policies.
 
 Use the existing workspace/toolchain. Apply the additive `0005_daily_learning.sql` and `0006_learning_first_answer.sql` migrations with `pnpm db:migrate`, then restart the API (`pnpm --filter @fledge/api dev`, or build and start it). Old accounts, balances, trades, family links and trade notes are preserved. Readiness requires the learning tables. The existing `learning_content` table remains trade-related; it is not repurposed.
 
-Content is authored in `apps/api/src/modules/learning/content.ts`. Public read/check routes work without PostgreSQL or CoinGecko access. Private routes need migrated PostgreSQL and existing [cookie authentication](AUTHENTICATION.md). The shared request/response schemas and TypeScript types are exported from `@fledge/contracts` (`packages/contracts/src/learning.ts`). OpenAPI includes the routes and their payloads at `GET /api/v1/openapi.json`.
+The registry is in `apps/api/src/modules/learning/content.ts`. Static courses and the recorded challenge need no database or live provider. Recent observations require configured market access. Private routes need migrated PostgreSQL and existing [cookie authentication](AUTHENTICATION.md). No new 7C migration. See `packages/contracts/src/{learning,market}.ts` and `GET /api/v1/openapi.json`.
 
 ## Requests and safety
 
 Base path: `/api/v1/learning`.
 
-- Public: `GET /course` and `POST /sample/check`. The sample does not write progress or award persistent XP, even if a cookie happens to be present.
+- Public: `GET /catalog`, `GET /course`, `GET /practice`, `GET /market/*` and the legacy `POST /sample/check`. No progress writes or persistent XP. Send no private text on public routes.
 - Everything else uses the signed-in account's HttpOnly cookie. Use `credentials: 'include'` and JSON for writes. The frontend and API must use allowed same-site origins. Parent role or a family link grants **no** access to someone else's learning records.
 - All bodies include `contractVersion: "1"`. Unknown fields, client scores/XP and client account IDs are rejected. GETs have no body.
 - Every private mutation needs `Idempotency-Key` (8–128 letters, digits, `_`, `.`, `:`, `-`). Keep the key and exact JSON when retrying one command. Generate a new key for a different action. Reusing a key with different input returns `409 IDEMPOTENCY_CONFLICT`.
 - Answer/hint actions require the returned attempt `version` as `expectedVersion`. Notebook writes require the current entry version, or `0` when first saving an item. A stale version returns a recoverable `409`, not an overwrite.
-- Reads default to no extra query fields. The two supported query objects are documented below.
+- Reads reject unknown query fields.
 - The public sample POST also requires JSON and an allowed Origin, but no cookie or idempotency key. It is stateless.
 
 Protected commands serialize on a per-account learning profile. Answer, event, unique award, progress, review, eligible learning-day credit and idempotency result commit in one PostgreSQL transaction. The unique award key is `(account_id, question_id)`, not an attempt ID or content version. Two tabs, retries, notebook practice and wording revisions cannot turn the same question into another award.
 
 ## 1. Public course and sample
 
-### `GET /course?contentVersion=crypto-history-v1`
+### `GET /catalog` and `GET /course?contentVersion=money-v1`
 
-`contentVersion` is optional; default is the current `crypto-history-v1`. No other query parameters are accepted. Unknown versions return `404 LEARNING_CONTENT_NOT_FOUND`.
+The catalog supplies ordered summaries, version, descriptions, mission objectives and check counts. The single course endpoint defaults to `crypto-history-v2` for compatibility. Unknown versions return `404 LEARNING_CONTENT_NOT_FOUND`. The web app requests the version selected from the catalog.
 
-Returns `contractVersion`, `courseId: "crypto-from-the-beginning"`, `contentVersion`, `title`, `coreXpAvailable: 120`, `sampleCardId: "paper-arrives"`, six `missions` and two `challenges`.
+`GET /practice?contentVersion=money-v1&activityId=practice-money&questionId=cash-left` returns a hint. Add `choiceId` from the issued question for grading. For `usd`, send the decimal text as `choiceId` (including zero if applicable), never a score. The response is `{ correct: boolean | null, feedback, xpAwarded: 0, persistent: false }`. See [market endpoints](MARKET_MISSIONS.md).
+
+**Historical wire example: `crypto-history-v1`**. V2 uses opaque `option-N` identifiers, richer source metadata and revised copy. Never infer a key from the index.
 
 Each mission has `id`, `title`, `invitation` and `cards`. A card has:
 
@@ -62,12 +64,15 @@ Each mission has `id`, `title`, `invitation` and `cards`. A card has:
 }
 ```
 
-Illustration of the shape; abbreviated prose/source lists above are not a complete payload. Real cards/discoveries always include at least one source. Dates are `null` when only a month/year is supported; no arbitrary day is invented. Answer keys, per-option feedback and hints are server-owned and absent from the course response. The initial format is single-choice, usable with native radio controls; drag/order/match widgets are not a requirement for this backend release.
+Abbreviated historical shape only. Real cards/discoveries include at least one source. Dates may be null. Keys, feedback and hints are server-owned. Current cards support native single-choice and virtual-USD answers; optional tables and the versioned two-pool exercise provide interactive context.
 
-Mission IDs:
+Mission IDs (also available in the catalog):
 
 | ID | Mission |
 | --- | --- |
+| `practice-money` | Where did my $10 go? |
+| `average-cost` | What did each unit cost? |
+| `three-dollars` | Why does $3 fit here, but not there? |
 | `satoshi` | Who was Satoshi? |
 | `bitcoin-starts` | Bitcoin starts running |
 | `coin-prices` | What gives a coin a price? |
@@ -86,7 +91,7 @@ Mission IDs:
 }
 ```
 
-Returns `correct: false`, answer-specific `feedback`, `xpAwarded: 0`, `persistent: false` and `nextCardId: "paper-arrives"`. On a correct answer (`once`), the next card is `headline-in-block`. This is the only public sample question; the other course questions require an owned attempt for server checking. Guest frontend-local notes can remain local, but this release provides no guest score/XP migration.
+Returns `correct: false`, answer-specific `feedback`, `xpAwarded: 0`, `persistent: false` and `nextCardId: "paper-arrives"`. This compatibility route covers only the sample. The current guest interface uses `/practice` for each selected activity.
 
 ## 2. Home and time zone
 
@@ -94,7 +99,7 @@ Returns `correct: false`, answer-specific `feedback`, `xpAwarded: 0`, `persisten
 
 Returns your own:
 
-- `todayStory`: next mission/card and its curiosity invitation, or `null` after all six missions.
+- `todayStory`: next mission/card and its invitation, or `null` after all published missions. `courseId` and `contentVersion` identify the active or next course, while progress arrays and core XP cover the catalog.
 - `continueAttempt`: an unfinished attempt and its current question, or `null`.
 - `totalXp`, `coreXpEarned`, `coreXpAvailable`, `correctCoreQuestionIds`, completed mission/challenge IDs.
 - `firstTry: { answered, correct, correctWithoutHint }`, counting the first actual answer to each distinct question in committed event order. Retries do not improve this metric.
@@ -140,12 +145,12 @@ Other kinds:
 
 Returns HTTP 200 for start or resume. The attempt contains its `attemptId`, `kind`, `activityId`, `missionId`, pinned `contentVersion`, `version`, cards/questions/sources, optional RAY resource links, timestamps, per-question `progress`, `nextQuestionId`, `totalXp` and `nextReviewLocalDate`.
 
-- A mission has two core questions. All missions are browsable; no guardian or trading prerequisite exists.
-- A challenge has two additional knowledge questions. Starting does not fetch provider data or execute trades.
+- A mission has one check per card. All are browsable without a guardian or trade.
+- Extra challenges have their own questions. Starting does not fetch provider data or execute trades.
 - A review must actually be due. The backend selects its stage and question; clients cannot set a review date or stage.
 - A quick challenge is selected from completed missions when no review is due. One issued quick attempt per local date. It must be answered on that date; restart the current day's quick flow after an expiry. Each authored quick question can earn XP once, not once per day.
 - Notebook practice accepts a card or discovery ID, uses the underlying concept's original question, and can be revisited. It can earn that question's first ten points if never answered correctly, but it does not extend a streak. Repeating it grants zero additional XP.
-- Completed mission/challenge attempts are returned rather than silently reset. Content/feedback is pinned inside the attempt. Current registry changes must never reinterpret an existing attempt. Future content releases must retain old published versions for standalone card lookup; no second version is published yet.
+- Completed mission/challenge attempts are returned rather than silently reset. Content and feedback are pinned. Existing v1 attempts keep their original grading and notebook references.
 
 ### `GET /attempts/:id`
 
@@ -159,7 +164,7 @@ Restore the same owned attempt, including saved answers/feedback and hints-used 
   "type": "answer",
   "expectedVersion": 0,
   "questionId": "bmoney-before-paper",
-  "choiceId": "bitcoin"
+  "choiceId": "option-1"
 }
 ```
 
@@ -174,7 +179,7 @@ A hint uses the same current question/version, without a choice:
 }
 ```
 
-The first example intentionally answers incorrectly. Expect feedback and `xpAwarded: 0`; use the returned version to retry with `choiceId: "bmoney"`. A correct answer earns `10` once, including after a hint or retry. Complete Satoshi's second question, `double-spend-a`, with the chosen option. The server determines correctness; the body never includes scores, XP, completion or timestamps.
+The first example answers incorrectly for `crypto-history-v2`. Expect feedback and `xpAwarded: 0`; use the returned version to retry with another listed choice. A correct answer earns `10` once, including after a hint or retry. The server determines correctness; the body never includes scores, XP, completion or timestamps.
 
 Response:
 
@@ -259,7 +264,7 @@ All failures use the existing `{ code, message, requestId, details? }` envelope.
 | `LEARNING_TIME_ZONE_LOCKED` | Keep displaying the saved zone; this release does not migrate credited dates |
 | `DATABASE_UNAVAILABLE`, `RETRY_REQUIRED`, 429 | Preserve the draft/key and offer bounded retry; never claim a successful save |
 
-Frontend integration still needs account UI/resume, course renderer, source reveals, answer feedback, and notebook mapping to these contracts. Replace the current locally calculated XP with server values for signed-in learning. Keep browser-only data clearly separate; do not auto-upload another account's notes. Streaks are learning days, not trading or prediction-success streaks. More decorative achievements, new question formats, an admin editor, notifications and guest-to-account migration are outside this implementation.
+The connected UI restores attempts, explains answers, shows attributed sources, displays account awards and supports private notebook edits. Local reflections are separate. No guest activity import, editor, notifications or public rankings are implemented.
 
 ## Verification commands
 

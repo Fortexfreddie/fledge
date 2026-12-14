@@ -1,5 +1,9 @@
 # Consumer interface status
 
+## Phase 7C · Local review pilot
+
+The Phase 6 Nunito/Inter workspace, interactive history charts and current practice controls are the visual baseline. Learn now has one backend catalog, temporary guest checks, server-owned account progress, private course notes and a [two-pool historical mission](MARKET_MISSIONS.md). Replay has guided and exploratory entry, stepping and a cash comparison. The old browser lessons and local XP are retired; reflections remain readable. See [curriculum, evidence and limitations](LEARNING_CURRICULUM.md). The sections below are historical records.
+
 ## Phase 5 · Account and family experience
 
 The connected Nunito/Inter interface uses the four existing destinations plus an account disclosure in the header on desktop and phones. Guests can sign in or register. Signed-in people can reach their account, family area, relevant parent dashboard and sign-out. The profile uses the owner's sign-in address and a separate server-confirmed relationship summary. An outage does not imply guest or unlinked status.

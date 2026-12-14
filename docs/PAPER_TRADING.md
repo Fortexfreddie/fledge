@@ -4,6 +4,8 @@ Inspection build, December 14, 2026. The approved Phase 3 starting point is `che
 
 ## Try it locally
 
+The Learn [allocation challenge](MARKET_MISSIONS.md) uses two independent historical examples. Its simulated amounts, dates and decisions never enter solo previews, receipts, balances, eligibility or approvals. XP comes from knowledge checks only.
+
 1. On the configured development installation, use `pnpm db:start`, `pnpm build`, `pnpm start`, then `pnpm dev:web` in a second terminal. Open **[Portfolio](http://localhost:5173/portfolio)**. Use `localhost` even if Vite advertises a numeric address. The development origin is checked on account changes; guest records stay with their original browser origin.
 2. Start a $25 guest round. Open [SOL](http://localhost:5173/explore/solana), enter $5, choose a reason, then review. Inspect the provider update, retrieval, proposed units, price, rules and cash. Cancel once and verify no transaction. Review again and explicitly confirm. Expect $20 cash, a fractional holding and one receipt. Reload. Sell all to close the exact remaining units.
 3. [Create a disposable account](http://localhost:5173/sign-up), return to Portfolio and start at $100. Buy BTC twice at separate reviews. Check aggregate units, remaining cost, average cost and receipts. Sell part by USD, then use **Sell all**. Inspect exact cash and receipt amounts as well as the rounded summaries. The current market value can change between checks.

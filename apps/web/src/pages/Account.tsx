@@ -89,7 +89,7 @@ function AccountDetails({ account }: { account: AccountState }) {
         </fieldset>
         <p role="status" className="mt-2 text-caption font-extrabold text-brand-text">{message}</p>
       </form>
-      <p className="text-caption text-ink-soft">Solo practice, crypto missions, XP and course notes sync with your account. Intro lessons and reflections stay in this browser. Guest records stay separate.</p>
+      <p className="text-caption text-ink-soft">Solo practice, missions, XP and course notes sync with your account. Standalone reflections stay in this browser. Guest records stay separate.</p>
       {error && <p role="alert" className={errorText}>{error}</p>}
       <Button variant="secondary" className="w-full" disabled={!!pending} onClick={() => void change({ type: 'sign-out' })}>
         {pending === 'sign-out' ? 'Signing out…' : 'Sign out'}
@@ -223,7 +223,7 @@ export function Account({ page, resetToken }: { page: Page; resetToken?: string 
   }, [title]);
 
   if (!recovery && page !== 'account' && session.status === 'authenticated') {
-    const destination = state?.fromCourse === true ? '/learn/crypto' : state?.family === true ? '/family' : session.account.role === 'parent' ? '/parent' : '/account';
+    const destination = state?.fromCourse === true ? '/learn' : state?.family === true ? '/family' : session.account.role === 'parent' ? '/parent' : '/account';
     return <Navigate to={destination} replace />;
   }
   if (page === 'account' && (session.status === 'signed-out' || session.status === 'expired')) return <Navigate to="/sign-in" replace />;

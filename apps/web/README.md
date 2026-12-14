@@ -33,7 +33,7 @@ Open **http://localhost:5173/portfolio** with the API on port 3000 and PostgreSQ
 
 See [Paper trading](../../docs/PAPER_TRADING.md) for market approvals, exact settlement, rules, browser storage and recovery. The ticket needs an eligible current reference. A history point, replay outcome or display estimate cannot authorize a fill. The account client uses server previews. Guests use the same simulation package, saving atomically in IndexedDB. Signing in never imports guest history.
 
-Short lesson knowledge checks and standalone reflections remain browser-local. The signed-in crypto course, account XP and course notebook are server-backed. Browser data deletion removes unsynced local records.
+Open [Learn](http://localhost:5173/learn) or the [recorded market comparison](http://localhost:5173/learn/three-dollars). `CourseProvider` restores account progress; `learningApi` fetches the public catalog, a selected version and server feedback. The same activities support temporary guest answers and account attempts. Browser-only reflections retain their legacy guest/account keys and never provide XP. Clearing site data removes unsynced ideas. `node scripts/check-learning-ui.mjs guest` checks public journeys with the running services; run `node scripts/check-learning-ui.mjs account` separately for a disposable account. Screenshots go to ignored `.local/pilot/`.
 
 The backend owns email/password authentication with HttpOnly cookie sessions. Follow [AUTHENTICATION.md](../../docs/AUTHENTICATION.md): send JSON with `credentials: 'include'` for account flows, use allowed same-site origins and keep session tokens out of local storage.
 

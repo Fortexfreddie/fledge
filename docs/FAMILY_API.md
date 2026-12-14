@@ -4,6 +4,8 @@ Fledge gives a parent and a learner separate accounts. A parent invites a learne
 
 ## Accounts and navigation
 
+**7C boundary:** the public two-pool comparison and daily market question use no family permission. The invitation still covers the existing RAY exercise only. No sharing of course progress, notes, answers or XP. See [7D proposal](ACCOUNT_FAMILY.md); pending a product decision.
+
 Use `POST /api/v1/auth/sign-up` with `{ "email": "parent@example.invalid", "password": "a fictional example passphrase", "role": "parent" }`. A teen can select `"role": "teen"`. Omitting the field defaults to `teen`. An account can change its starting view through `PATCH /api/v1/auth/me` with `{ "role": "parent" }` or `{ "role": "teen" }`. Signup returns HTTP 201 and a session cookie. Sign-in and `GET /api/v1/auth/me` return HTTP 200 with the same state shape.
 
 ```json

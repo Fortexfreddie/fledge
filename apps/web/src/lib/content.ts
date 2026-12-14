@@ -70,42 +70,8 @@ export const assets: Asset[] = [
   }
 ];
 
-export interface Lesson {
-  id: string;
-  title: string;
-  topic: string;
-  minutes: string;
-  description: string;
-  sections: { id: string; title: string; text: string; simpler: string }[];
-  question: string;
-  answers: { id: string; text: string; whyNot: string }[];
-  correctAnswer: string;
-  explanation: string;
-  reflection: string;
-  answerSectionId: string;
-  recap: string;
-  starters: string[];
-  tryIt: { label: string; path: string };
-}
-
-/** Lightweight lesson metadata for the initial route (full bodies live in lib/lessons.ts, loaded by the lazy Learn route). */
-export interface LessonSummary {
-  id: string;
-  title: string;
-  topic: string;
-  minutes: string;
-  description: string;
-}
-
-export const lessonSummaries: LessonSummary[] = [
-  { id: 'practice-money', title: 'Meet your practice money', topic: 'The basics', minutes: '2 min', description: 'Understand the numbers before you explore an asset. A short lesson to find your feet.' },
-  { id: 'portfolio-mix', title: 'Get to know your mix', topic: 'Your portfolio', minutes: '3 min', description: 'See how cash and holdings make up a portfolio.' },
-  { id: 'price-and-risk', title: 'Pause before the price', topic: 'Making a decision', minutes: '3 min', description: 'Look beyond a price move and make room for uncertainty.' },
-  { id: 'average-cost', title: 'One price from two buys', topic: 'Your portfolio', minutes: '3 min', description: 'Average cost blends two buys into one fair comparison price. (Drafted by agent — needs human review.)' },
-  { id: 'gains-and-losses', title: 'Gains, losses and what they mean', topic: 'Making a decision', minutes: '3 min', description: 'Unrealised vs realised, in plain words. (Drafted by agent — needs human review.)' }
-];
-
-export const lessonIds: string[] = lessonSummaries.map(lesson => lesson.id);
+// Read-only v1/v2 storage vocabulary. Old records share a key with private reflections.
+export const lessonIds = ['practice-money', 'portfolio-mix', 'price-and-risk', 'average-cost', 'gains-and-losses'];
 
 
 export const exampleHoldings = [

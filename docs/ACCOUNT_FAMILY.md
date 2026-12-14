@@ -4,6 +4,14 @@ Review against `checkpoint/phase-4-approved` (`4620c8b639505485ba04ad359506e7c99
 
 ## What the status means
 
+### 7D proposal for review (not implemented)
+
+Keep existing links, RAY approvals, receipts and archives on their accepted terms. Offer a separately versioned agreement naming the learner, parent, allowed assets, rules, visibility and expiry. Explain each example amount and percentage before consent. Review → accept → learner preview → reduce, cancel or request a scoped exception → parent decision → fresh learner preview and explicit confirmation. No funds move on approval. The optional shared message never includes private reasons, notebook data or progress.
+
+**Decision needed:** prefer SRS LNK-04: attach the accepted agreement to the existing learner-owned active round, preserving cash, starting balance, holdings, history and basis; prospective rules only. Explicitly disclose what historical financial facts would become visible. A starting balance applies only to a new round. Alternative: retain the solo round separately and start a new guided portfolio; that requires revising LNK-04 and defining which round is active. Do not auto-convert existing links.
+
+Scope approval to agreement revision, learner, round, instrument, spend ceiling, permitted breaches and expiry. In the same transaction as the learner’s fill, revalidate active membership, market, balance, rules and pause state; consume once and store the idempotent receipt. Unlink revokes access, invalidates outstanding authorizations and preserves the guided archive for the learner. Test sibling isolation, concurrent decisions and revocation before release.
+
 | Session or relationship | Evidence | Next action |
 | --- | --- | --- |
 | Checking sign-in | Cookie lookup still pending | Browse public screens while private records are withheld. |

@@ -16,12 +16,12 @@ export const glossary: GlossaryEntry[] = [
     key: 'volume-24h',
     term: '24h volume',
     oneLiner: 'How much of this asset traded in the last day, in dollars.',
-    more: 'Big volume means lots of people traded recently. It does not tell you whether the price will go up or down.'
+    more: 'Volume measures how much was traded in a period. It cannot tell you how many different people traded or what the price will do next.'
   },
   {
     key: 'range-24h',
     term: '24h range',
-    oneLiner: 'The lowest and highest price seen today.',
+    oneLiner: 'The lowest and highest prices observed over the last 24 hours.',
     more: 'It is built from the price observations Fledge received in the last 24 hours. Missing observations are not filled in.'
   },
   {

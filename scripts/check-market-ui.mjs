@@ -9,6 +9,9 @@ const root = path.resolve(import.meta.dirname, '..');
 const output = path.join(root, '.local', 'web-review');
 const origin = 'http://127.0.0.1:5175';
 const require = createRequire(import.meta.url);
+// Use the built public projections so layout checks exercise the same lessons
+// as the API, without starting a database or contacting a provider.
+const learning = require('../apps/api/dist/modules/learning/content.js');
 const web = createRequire(path.join(root, 'apps/web/package.json'));
 const { preview } = await import(pathToFileURL(web.resolve('vite')));
 const attribution = { label: 'Data provided by CoinGecko', url: 'https://www.coingecko.com/en/api' };
@@ -105,6 +108,8 @@ try {
     if (!url.pathname.startsWith('/api/')) return route.continue();
     requests.push(url.pathname + url.search);
     if (url.pathname === '/api/v1/auth/me') return route.fulfill({ status: 401, json: { code: 'AUTH_REQUIRED' } });
+    if (route.request().method() === 'GET' && url.pathname === '/api/v1/learning/catalog') return route.fulfill({ json: learning.catalog });
+    if (route.request().method() === 'GET' && url.pathname === '/api/v1/learning/course') return route.fulfill({ json: learning.getLearningCourse(url.searchParams.get('contentVersion') ?? undefined) });
     if (url.pathname === '/api/v1/replay/lesson') return route.fulfill({ status: 503, json: { code: 'PROVIDER_UNAVAILABLE' } });
     if (route.request().method() !== 'GET' || !/^\/api\/v1\/instruments(?:\/[^/]+\/(?:price|history(?:\?range=(?:15m|30m|1h|4h|12h|1|7|30|90|365)(?:&type=ohlc)?)?))?$/.test(url.pathname + url.search)) unexpectedRequests.push(url.pathname + url.search);
     if (mode === 'pending' && (url.search === '?range=30' || url.pathname.endsWith('ethereum/history'))) await new Promise(resolve => setTimeout(resolve, 700));

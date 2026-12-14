@@ -16,7 +16,7 @@ import {
 } from '../../platform/schema';
 import { Clock } from '../trading/runtime';
 import {
-  challengeActivity, contentVersion, coreQuestionIds, courseId, getLearningCourse, missionActivity,
+  challengeActivity, coreQuestionIds, publishedMissions, catalog, missionActivity,
   notebookItem, pinnedActivitySchema, practiceActivity, publicActivity, quickQuestionId, recallActivity,
   type PinnedLearningActivity
 } from './content';
@@ -117,7 +117,7 @@ export class LearningService {
         if (existing) return this.view(tx, existing);
         const awards = new Set((await tx.select().from(learningAwards).where(eq(learningAwards.accountId, accountId))).map(item => item.questionId));
         const completed = new Set(attempts.filter(item => item.kind === 'mission' && item.completedAt !== null).map(item => item.missionId));
-        const mission = getLearningCourse().missions.find(item => completed.has(item.id) && !awards.has(quickQuestionId(item.id)));
+        const mission = publishedMissions.find(item => completed.has(item.id) && !awards.has(quickQuestionId(item.id)));
         if (!mission) throw new ApiError(409, 'LEARNING_NO_QUICK_CHALLENGE', 'There is no fresh authored quick challenge for a completed mission. Browse a story or revisit your notebook.');
         activity = recallActivity(mission.id, 'quick');
       }
@@ -250,17 +250,18 @@ export class LearningService {
       const completedChallengeIds = [...new Set(attempts.filter(item => item.kind === 'challenge' && item.completedAt).map(item => item.activityId))];
       const first = events;
       const active = attempts.find(item => item.completedAt === null && (item.kind !== 'quick' || item.eligibleLocalDate === today));
-      const course = getLearningCourse();
-      const nextMission = course.missions.find(mission => !completedMissionIds.includes(mission.id));
+      const nextMission = publishedMissions.find(mission => !completedMissionIds.includes(mission.id));
+      const current = catalog.courses.find(course => course.missions.some(m => m.id === (active?.missionId ?? nextMission?.id))
+        || course.challenges.some(c => c.id === active?.activityId)) ?? catalog.courses[0]!;
       const dueReviews = reviews.filter(item => item.dueLocalDate && item.dueLocalDate <= today && (item.stage === 1 || item.stage === 2)).map(item => ({ missionId: item.missionId, stage: item.stage, dueLocalDate: item.dueLocalDate! }));
       const awardIds = new Set(awards.map(item => item.questionId));
       const todaysQuick = attempts.find(item => item.kind === 'quick' && item.eligibleLocalDate === today);
-      const quickChallengeAvailable = !dueReviews.length && !todaysQuick?.completedAt && course.missions.some(mission => completedMissionIds.includes(mission.id) && !awardIds.has(quickQuestionId(mission.id)));
+      const quickChallengeAvailable = !dueReviews.length && !todaysQuick?.completedAt && publishedMissions.some(mission => completedMissionIds.includes(mission.id) && !awardIds.has(quickQuestionId(mission.id)));
       const detective = attempts.find(item => item.kind === 'challenge' && item.activityId === 'market-detective' && item.completedAt && item.progress.every(item => item.firstTryCorrect === true && !item.hintUsed));
       return learningHomeResponseSchema.parse({
-        contractVersion: '1', courseId, contentVersion, timeZone: profile.timeZone, timeZoneLocked: profile.timeZoneLocked,
-        todayLocalDate: today, totalXp: awards.reduce((sum, item) => sum + item.xp, 0), coreXpEarned: correctCoreQuestionIds.length * 10,
-        coreXpAvailable: 120, correctCoreQuestionIds, completedMissionIds, completedChallengeIds,
+        contractVersion: '1', courseId: current.courseId, contentVersion: current.contentVersion, timeZone: profile.timeZone, timeZoneLocked: profile.timeZoneLocked,
+        todayLocalDate: today, totalXp: awards.reduce((sum, item) => sum + item.xp, 0), coreXpEarned: awards.reduce((sum, item) => sum + (coreIds.has(item.questionId) ? item.xp : 0), 0),
+        coreXpAvailable: catalog.courses.reduce((sum, c) => sum + c.coreXpAvailable, 0), correctCoreQuestionIds, completedMissionIds, completedChallengeIds,
         firstTry: { answered: first.length, correct: first.filter(item => item.correct).length, correctWithoutHint: first.filter(item => item.withoutHint).length },
         todayStory: nextMission ? (() => {
           const activeMission = attempts.find(item => item.kind === 'mission' && item.missionId === nextMission.id && item.completedAt === null);
@@ -270,7 +271,7 @@ export class LearningService {
         })() : null,
         continueAttempt: active ? { attemptId: active.id, kind: active.kind, activityId: active.activityId, missionId: active.missionId, nextQuestionId: active.progress.find(item => item.completedAt === null)?.questionId ?? null } : null,
         notebookCount: notebook.length, dueReviews, quickChallengeAvailable, streak: learningStreak(days.map(item => item.localDate), today),
-        timeline: course.missions.map(mission => {
+        timeline: publishedMissions.map(mission => {
           const completed = attempts.find(item => item.kind === 'mission' && item.missionId === mission.id && item.completedAt);
           return { missionId: mission.id, title: mission.title, historicalDate: mission.cards.find(item => item.historicalDate)?.historicalDate ?? null, unlocked: !!completed, completedAt: completed?.completedAt?.toISOString() ?? null };
         }), wins: detective ? [{ id: 'market-detective', title: 'Market detective', earnedAt: detective.completedAt!.toISOString() }] : []

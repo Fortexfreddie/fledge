@@ -48,20 +48,20 @@ describe('versioned crypto learning and server answer boundary', () => {
   test('wrong answer and hints preserve retries and first-try truth', () => {
     const activity = missionActivity('satoshi'), now = new Date('2026-12-12T12:00:00Z');
     const questionId = activity.questions[0]!.question.id;
-    const wrong = applyLearningAction(activity, initialLearningProgress(activity), { contractVersion: '1', type: 'answer', expectedVersion: 0, questionId, choiceId: 'bitcoin' }, now);
+    const wrong = applyLearningAction(activity, initialLearningProgress(activity), { contractVersion: '1', type: 'answer', expectedVersion: 0, questionId, choiceId: 'option-1' }, now);
     expect(wrong).toMatchObject({ correct: false, complete: false, firstAnswer: true, firstTryWithoutHint: false });
     const hint = applyLearningAction(activity, wrong.progress, { contractVersion: '1', type: 'hint', expectedVersion: 1, questionId }, now);
     expect(hint).toMatchObject({ correct: null, complete: false });
     expect(hint.progress[0]?.feedback).toBe(hint.feedback);
-    const right = applyLearningAction(activity, hint.progress, { contractVersion: '1', type: 'answer', expectedVersion: 2, questionId, choiceId: 'bmoney' }, now);
+    const right = applyLearningAction(activity, hint.progress, { contractVersion: '1', type: 'answer', expectedVersion: 2, questionId, choiceId: 'option-2' }, now);
     expect(right.progress[0]).toMatchObject({ answers: 2, hintUsed: true, firstTryCorrect: false, completedAt: now.toISOString() });
     expect(() => applyLearningAction(activity, right.progress, { contractVersion: '1', type: 'answer', expectedVersion: 3, questionId, choiceId: 'bmoney' }, now)).toThrow(expect.objectContaining({ code: 'LEARNING_QUESTION_CHANGED' }));
     expect(() => applyLearningAction(activity, wrong.progress, { contractVersion: '1', type: 'answer', expectedVersion: 1, questionId, choiceId: 'invented' }, now)).toThrow(expect.objectContaining({ code: 'LEARNING_CHOICE_INVALID' }));
   });
 
   test('sample always awards zero and notebook practice identifies its source card', () => {
-    expect(checkSample(contentVersion, 'double-spend-a', 'signed')).toMatchObject({ correct: false, xpAwarded: 0, persistent: false, nextCardId: 'paper-arrives' });
-    expect(checkSample(contentVersion, 'double-spend-a', 'once')).toMatchObject({ correct: true, xpAwarded: 0, nextCardId: 'headline-in-block' });
+    expect(checkSample(contentVersion, 'double-spend-a', 'option-1')).toMatchObject({ correct: false, xpAwarded: 0, persistent: false, nextCardId: 'paper-arrives' });
+    expect(checkSample(contentVersion, 'double-spend-a', 'option-2')).toMatchObject({ correct: true, xpAwarded: 0, nextCardId: 'headline-in-block' });
     expect(() => checkSample(contentVersion, 'bmoney-before-paper', 'bmoney')).toThrow();
     expect(notebookItem('genesis-headline', contentVersion)).toMatchObject({ cardId: 'paper-arrives', missionId: 'satoshi' });
     expect(practiceActivity('genesis-headline').questions[0]?.question.id).toBe('double-spend-a');
@@ -111,7 +111,7 @@ describe('public course HTTP and private learning denial without a database', ()
     expect(response.statusCode).toBe(200);
     expect(learningCourseResponseSchema.parse(response.json())).toEqual(getLearningCourse());
     expect(response.body).not.toContain('correctChoiceId');
-    const sample = await app.inject({ method: 'POST', url: '/api/v1/learning/sample/check', headers: { origin: 'http://127.0.0.1:5173' }, payload: { contractVersion: '1', contentVersion, questionId: 'double-spend-a', choiceId: 'once' } });
+    const sample = await app.inject({ method: 'POST', url: '/api/v1/learning/sample/check', headers: { origin: 'http://127.0.0.1:5173' }, payload: { contractVersion: '1', contentVersion, questionId: 'double-spend-a', choiceId: 'option-2' } });
     expect(sample.statusCode).toBe(200);
     expect(sample.json()).toMatchObject({ correct: true, xpAwarded: 0, persistent: false });
     expect((await app.inject('/api/v1/learning/course?accountId=someone')).statusCode).toBe(400);

@@ -22,6 +22,7 @@ import { BrowserMutationGuard } from './modules/auth/security';
 import { ReplayController } from './modules/replay/replay.controller';
 import { LabController } from './modules/replay/lab.controller';
 import { LabService } from './modules/replay/lab.service';
+import { MarketMissions } from './modules/learning/market-missions';
 import { ReplaySourceService } from './modules/replay/replay-source.service';
 import { ReplayStore } from './modules/replay/replay.store';
 import { FamilyController, ParentDashboardController } from './modules/family/family.controller';
@@ -39,7 +40,7 @@ import { LearningService } from './modules/learning/learning.service';
   providers: [
     AppConfig, Database, IdentityVerifier, OwnerGuard, MarketService, Clock, TradingRuntime, TradingService, AccountsService,
     ActorLimiter, RoundsService, AuthService, AuthLimiter, PasswordHasher, RecoveryMailer, BrowserMutationGuard, ReplayStore,
-    ReplaySourceService, FamilyService, GuidedLessonService, LearningService, LabService
+    ReplaySourceService, FamilyService, GuidedLessonService, LearningService, LabService, MarketMissions
   ]
 })
 export class AppModule {}

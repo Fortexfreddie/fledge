@@ -1,8 +1,8 @@
 # Fledge
 
-Fledge is being built for teens who want to understand crypto before risking money. The proposed first course, *Crypto, from the beginning*, follows Satoshi’s original email, an early transfer of ten bitcoin, and the people who opened markets such as BTC/USDT. Teens can save discoveries, earn points for answering questions, and try what they learn on a Solana market with practice money. The curriculum draft includes twelve story cards, answers, and links to original records and teaching guides. [Daily learning research and plan](docs/DAILY_LEARNING_PLAN.md)
+Fledge helps teenagers, young adults and first-time investors connect financial ideas to real markets without risking money. Follow an investment from cash to a holding, see how its value changes and try a decision with virtual USD. Keeping the cash is a valid outcome.
 
-> the issue is most teens just practice theory or they jump straight into the market, real markets without understanding what they are doing
+**Try it without registering:** after startup open [Learn](http://localhost:5173/learn) → **Start here**, then [the $3 challenge](http://localhost:5173/learn/three-dollars). Compare the two portfolios, make a choice before the reveal, change the amount and try a new example. Or [step through history](http://localhost:5173/replay) and [compare recent moves](http://localhost:5173/learn/daily). Guest answers are temporary; explicitly saved ideas stay in this browser. Sign in before starting for private course notes, saved attempts, XP and reviews. Family invitations require two accounts. [Pilot scope and audit](docs/LEARNING_CURRICULUM.md) · [Market evidence](docs/MARKET_MISSIONS.md)
 
 The working backend includes a historical investing exercise. A $100 practice portfolio opens with $80 in cash and $20 in RAY. When the price rises, can the learner still buy $5 more within the example’s 25% limit? They can try a smaller amount, keep the cash, or discuss a one-time exception with a linked parent. Only the learner can confirm the paper buy.
 
@@ -81,6 +81,8 @@ Terminal output from `pnpm replay:demo`, rendered from a run served through Coin
 
 ## How CoinGecko API is used
 
+The hackathon build includes market browsing and charts, historical replay, virtual practice portfolios, account and family tools and backend-graded learning. The 7C pilot adds two uses of pool data: a fixed comparison that still works outside rolling history, and a daily activity generated from matching completed days. Changing the closes changes holding values, buying room and the correct response. The first money lesson needs no market requests. The daily activity and rolling replay require working server-side provider access. See [endpoints, units, quota and storage limits](docs/MARKET_MISSIONS.md).
+
 `GET /api/v1/replay/lesson` uses the two completed UTC daily candles for the same pool. With a server-side `COINGECKO_PRO_API_KEY`, the API requests `/onchain/networks/solana/pools/{pool}/ohlcv/day` with USD pricing and RAY as the base. It verifies the base and quote identities and all OHLCV fields against the archived exercise. A match returns `marketData.delivery: "coingecko-pro"` and a check time. Successful checks are cached for 24 hours. With no key, an upstream outage or revised data, the lesson serves the original candles and describes the reason in `marketData.verification`. This keeps previously accepted terms reproducible. [Pool endpoint](https://docs.coingecko.com/reference/pool-ohlcv-contract-address) · [Archived source and evidence URL](apps/api/src/modules/replay/ray-market.ts)
 
 The recorded closes are **$1.0613382999564187** and **$1.2370624567093125** per RAY. Run `pnpm replay:verify` to independently retrieve the public GeckoTerminal evidence and check both candles. Use `pnpm replay:verify --pro` to check the authenticated CoinGecko route. Render the attribution link returned in `source.attribution` wherever a frontend displays market data. [Data provided by CoinGecko](https://www.coingecko.com/en/api) · [Attribution guide](https://brand.coingecko.com/resources/attribution-guide)
@@ -88,6 +90,8 @@ The recorded closes are **$1.0613382999564187** and **$1.2370624567093125** per 
 The market browser serves eight instruments at `/api/v1/instruments`. BTC, ETH and native SOL use coin-wide USD references. JUP and RAY use exact Solana mint aggregates for current practice; historical pool data stays separate. Three xStocks remain browse-only pending unit and corporate-action verification. [Market validation record](docs/MARKET_DATA_VALIDATION.md)
 
 ## How Solana is used
+
+The $3 challenge also follows the registered [JUP/USDC pool](https://www.geckoterminal.com/solana/pools/Et6HnPjetV8AzmxNAfzKJ6ax5VM82ZB7phY465Ns5iZW). Both examples use indexed on-chain data, exact pool and token identities, and completed USD closes. They are independent portfolios. [Data provided by CoinGecko](https://www.coingecko.com/en/api) · [Source: GeckoTerminal](https://www.geckoterminal.com/)
 
 The exercise follows the RAY side of one indexed Raydium RAY/USDC pool on Solana. The change in that pool’s closing USD price increases the learner’s existing exposure and reduces their remaining buying room. Virtual cash stays in USD. Wallets and blockchain transactions are outside the paper exercise. [Pool and token data](https://www.geckoterminal.com/solana/pools/6UmmUiYoBjSrhakAobJw8BvkmJtDVxaeBtbt7rxWo1mg)
 

@@ -91,6 +91,8 @@ Do not create a frontend in the backend-start phase. Browser storage/IndexedDB i
 
 ## 4. Module responsibilities
 
+**7C implementation:** `learning/content.ts` publishes a metadata-only catalog and versioned course projections; account attempts and command receipts use the existing PostgreSQL JSON snapshots and unique `(account_id, question_id)` award boundary. `learning/market-missions.ts` calls Replay’s shared evaluation function for versioned teaching examples and issues short-lived daily tickets over `LabService` histories. No extra schema, trade capability or family authorization. See [learning API](LEARNING_API.md) and [market missions](MARKET_MISSIONS.md).
+
 | Module | Owns | Important boundary |
 | --- | --- | --- |
 | Identity and access | Email/password credentials, sessions, account recovery, actor context, authorization policies | An authenticated session does not replace current ownership/pairing checks |

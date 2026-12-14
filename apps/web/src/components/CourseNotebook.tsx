@@ -5,6 +5,7 @@ import { CommandError, courseLink, coursePath, ReadStatus, Sources, StartButton 
 import { useCourse, useLearningCommand, useLearningRead } from './CourseProvider';
 import { Icon } from './Icon';
 import { Button, Card, Chip } from './ui';
+import { useLearning } from './LearningProvider';
 
 export function useNotebook(enabled = true) {
   const { scope } = useCourse();
@@ -171,6 +172,19 @@ function NoteEditor({ book, itemId, contentVersion, title, onRemoved }: {
   );
 }
 
+export function SaveIdea({ card, book, version }: { card: LearningCard; book: Notebook; version: string }) {
+  const { scope } = useCourse();
+  const { addReflection, ready } = useLearning();
+  const [status, setStatus] = useState('');
+  if (scope) return book.data ? <NoteEditor itemId={card.id} title={card.title} book={book} contentVersion={version} /> : <ReadStatus {...book} />;
+  const saved = status === 'Saved in this browser.';
+  return <div>
+    {!saved && <Button variant="ghost" disabled={!ready} onClick={() => setStatus(addReflection(`${card.title}: ${card.note}`) || 'Saved in this browser.')}>Save this idea</Button>}
+    <p role="status" className="text-caption font-bold">{status || (ready ? 'Saves this idea in this browser only.' : 'Notebook unavailable until we can check your sign-in.')}</p>
+    {saved && <Link to="/your-space" className={courseLink}>Open notebook</Link>}
+  </div>;
+}
+
 export function Story({ card, book, version }: { card: LearningCard; book: Notebook; version: string }) {
   const { scope } = useCourse();
   const editor = (item: { id: string; title: string }) => scope && book.data && (
@@ -181,12 +195,16 @@ export function Story({ card, book, version }: { card: LearningCard; book: Noteb
       {card.historicalDate && <time className="num mb-2 block text-caption font-bold text-ink-muted" dateTime={card.historicalDate}>{card.historicalDate}</time>}
       <h2 className="text-title">{card.title}</h2>
       <p className="mt-2 text-body text-ink-soft">{card.story}</p>
+      {card.table && <table className="mt-4 w-full table-fixed text-left text-caption [overflow-wrap:anywhere]">
+        <caption className="sr-only">{card.title}</caption>
+        <thead><tr>{card.table.headings.map(h => <th key={h} scope="col" className="py-2 text-right first:text-left">{h}</th>)}</tr></thead>
+        <tbody>{card.table.rows.map(([title, a, b]) => <tr key={title} className="border-t-2 border-line"><th className="py-3" scope="row">{title}</th><td className="num text-right">{a}</td><td className="num text-right">{b}</td></tr>)}</tbody>
+      </table>}
       <Sources sources={card.sources} />
       <div className="mt-3 border-t-2 border-line pt-4">
         <h3 className="text-body font-extrabold">One thing to remember</h3>
         <p className="mt-1 text-body text-ink-soft">{card.note}</p>
-        {scope && !book.data && <div className="mt-3"><ReadStatus error={book.error} reload={book.reload} /></div>}
-        {editor(card)}
+        <SaveIdea card={card} book={book} version={version} />
       </div>
       {card.discoveries.map(item => (
         <details key={item.id} className="mt-3 border-t-2 border-line pt-2">
@@ -205,7 +223,7 @@ export function CourseNotebook() {
   const [removed, setRemoved] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   return (
-    <Card className="mt-6 min-w-0 p-6 [overflow-wrap:anywhere]">
+    <Card className="mb-6 min-w-0 p-6 [overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 ref={heading} tabIndex={-1} className="text-title">Your course notes</h2>
         {book.data && <Chip>{book.entries.size} saved</Chip>}
@@ -228,7 +246,7 @@ export function CourseNotebook() {
           ))}
         </ul>
       ) : <p className="mt-3 text-body text-ink-soft">Save a story or discovery to keep it here.</p>}
-      <Link className={`${courseLink} mt-4`} to={coursePath}>Open course <Icon name="arrow" size={14} /></Link>
+      <Link className={`${courseLink} mt-4`} to={coursePath}>Return to Learn <Icon name="arrow" size={14} /></Link>
     </Card>
   );
 }

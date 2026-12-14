@@ -4,26 +4,57 @@ import {
   learningActionResponseSchema, learningAttemptActionSchema, learningAttemptResponseSchema, learningCourseQuerySchema,
   learningCourseResponseSchema, learningHomeResponseSchema, learningNotebookActionResponseSchema, learningNotebookActionSchema,
   learningNotebookQuerySchema, learningNotebookResponseSchema, learningPreferencesResponseSchema, learningPreferencesSchema,
-  learningSampleCheckSchema, learningSampleResponseSchema, opaqueId, startLearningAttemptSchema
+  learningSampleCheckSchema, learningSampleResponseSchema, opaqueId, startLearningAttemptSchema,
+  learningCatalogSchema, guestCheckSchema, guestFeedbackSchema, replayAmount, comparisonLessonSchema, dailyObservationSchema
 } from '@fledge/contracts';
 import { z } from 'zod';
 import { ApiErrorResponse } from '../../platform/api-error-response';
 import { Actor, OwnerGuard, type VerifiedActor } from '../../platform/identity';
 import { openApiSchema, ZodPipe } from '../../platform/zod.pipe';
 import { BrowserMutationGuard } from '../auth/security';
-import { checkSample, getLearningCourse } from './content';
+import { catalog, checkSample, getLearningCourse, guestCheck } from './content';
+import { comparePools, MarketMissions } from './market-missions';
 import { LearningService } from './learning.service';
 
 const emptyQuery = new ZodPipe(z.strictObject({}));
 const idempotency = { name: 'Idempotency-Key', required: true, description: '8–128 characters: letters, digits, underscore, dot, colon or hyphen. Retry the same logical command with the same key and JSON.' };
 
-@ApiTags('Public crypto learning')
+@ApiTags('Public learning')
 @ApiErrorResponse(400, 'VALIDATION_ERROR for unsupported fields, or LEARNING_CHOICE_INVALID for an option outside the sample question.')
 @ApiErrorResponse(404, 'LEARNING_CONTENT_NOT_FOUND for an unknown content version or non-sample question.')
 @Controller('api/v1/learning')
 export class PublicLearningController {
+  constructor(private readonly market: MarketMissions) {}
+
+  @Get('catalog')
+  @ApiOkResponse({ schema: openApiSchema(learningCatalogSchema) })
+  catalog(@Query(emptyQuery) _query: unknown) { return catalog; }
+
+  // Public, stateless, closed answer vocabulary. No cookies, notebook text or account writes.
+  @Get('practice')
+  @ApiOkResponse({ schema: openApiSchema(guestFeedbackSchema) })
+  practice(@Query(new ZodPipe(guestCheckSchema)) input: z.infer<typeof guestCheckSchema>) {
+    return guestFeedbackSchema.parse(guestCheck(input.contentVersion, input.activityId, input.questionId, input.choiceId));
+  }
+
+  @Get('market/two-pools-v1')
+  @ApiOkResponse({ schema: openApiSchema(comparisonLessonSchema) })
+  comparison(@Query(new ZodPipe(z.strictObject({ amountUsd: replayAmount.optional() }))) query: { amountUsd?: string }) {
+    return comparePools(query.amountUsd);
+  }
+
+  @Get('market/daily')
+  @ApiOkResponse({ schema: openApiSchema(dailyObservationSchema) })
+  daily(@Query(emptyQuery) _query: unknown) { return this.market.open(); }
+
+  @Get('market/daily/check')
+  @ApiOkResponse({ schema: openApiSchema(guestFeedbackSchema) })
+  dailyCheck(@Query(new ZodPipe(z.strictObject({ ticket: z.uuid(), choice: z.uuid() }))) query: { ticket: string; choice: string }) {
+    return guestFeedbackSchema.parse(this.market.grade(query.ticket, query.choice));
+  }
+
   @Get('course')
-  @ApiOperation({ summary: 'Six missions, twelve source-linked cards and two challenges; no answer keys or learner data' })
+  @ApiOperation({ summary: 'One version of a published course; no answer keys or learner data' })
   @ApiOkResponse({ schema: openApiSchema(learningCourseResponseSchema) })
   course(@Query(new ZodPipe(learningCourseQuerySchema)) query: z.infer<typeof learningCourseQuerySchema>) {
     return getLearningCourse(query.contentVersion);

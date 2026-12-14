@@ -1,10 +1,16 @@
 # Fledge daily learning plan
 
-December 11, 2026 · Curriculum and build proposal for the Consumer Apps hackathon
+December 14, 2026 · 7C review checkpoint
 
-**Build one course called *Crypto, from the beginning*.** Give teens six short missions with twelve history cards, a notebook for things worth keeping, and ten learning points for each question they answer correctly. End with a challenge where a real Solana price changes a paper decision. A teen can enjoy the stories, earn points, and finish the course without buying anything or involving a parent.
+**Implemented:** Learn recommends an unfinished activity from one published catalog. Start with virtual cash and holdings, try a numerical check, then compare the two separate historical portfolios. Other courses and optional challenges are browsable. [Published content and proposed sequence](LEARNING_CURRICULUM.md) · [Market missions](MARKET_MISSIONS.md).
 
-On the teen home screen, show **Today’s story**, **Continue learning**, **My notes**, and **Your wins**. Use a question as the invitation to play. “Why is there a newspaper headline hidden in Bitcoin?” gives someone a reason to open the first mission. The screenshot’s streak and progress belong here. A personal goal can be optional profile context. Build the Satoshi story, the BTC/USDT market, and the Solana challenge first. The same story screen can carry the rest of the history.
+**Returning learners:** the account restores an unfinished attempt, mission completion by course, overall XP, private discoveries and due reviews. Server time in the saved zone schedules a fresh example next day, then another three days after review. The quick bank is finite and optional. Missed days cost no XP. Guests get immediate feedback and may save ideas locally. No browser scores, prediction credit, or silent imports. The unscored daily comparison depends on common completed UTC observations, not the learner’s clock.
+
+**Next:** beginner review of the pilot before 7D or expansion. Prioritize explaining results unaided over completing more questions. [Authoring](LEARNING_AUTHORING.md) · [API](LEARNING_API.md) · [Evidence](LEARNING_SOURCES.md).
+
+---
+
+**Historical research, December 11.** The stories, dated records and teaching guides below informed the crypto course. Examples and original answer wording are research notes, not current payloads or overall course limits.
 
 ## Try a minute of the course
 
@@ -23,7 +29,7 @@ On the teen home screen, show **Today’s story**, **Continue learning**, **My n
 
 The learner can save the explanation in their own words, follow the source, or open the next story about the person who recalled receiving ten BTC from Satoshi.
 
-## Six missions and twelve cards
+## Historical crypto story bank
 
 Each row contains a short learner note, one historical detail worth remembering, and an original scored question with its answer. The answer column is for the team producing the lesson. In the app, reveal it after the learner tries. Each two-card mission should take roughly three minutes. Learners can continue, browse a different story, or return tomorrow.
 
@@ -69,12 +75,12 @@ BTC/USDT led this three-market comparison by traded value. An individual can tra
 
 Show the two dates, the pool, and **Data provided by CoinGecko** on screen. CoinGecko reports these candles in USD per RAY even though the on-chain pool pairs RAY with USDC. Fledge keeps the exercise balance in virtual USD. The closer a learner looks, the more the labels should make sense. The backend already supports this paper exercise. There are no wallets, swaps, Devnet trades, or real funds involved. [Dated observations](../apps/api/src/modules/replay/ray-market.ts) · [Existing replay and limits](REPLAY_API.md) · [CoinGecko pool candle documentation](https://docs.coingecko.com/reference/pool-ohlcv-contract-address)
 
-## What gets someone to come back
+## Original design hypotheses (superseded by the pilot above)
 
 | Feature | Decision for the first release |
 | --- | --- |
-| Story and curiosity | Each mission has two cards, an original source a teen can inspect, and questions they can answer from the stories. Let them order events, match a clue to a source, choose an answer and see why, or change a number. Offer tap and keyboard controls for every drag action. |
-| Quiz points | Label each scored prompt **10 XP**. A correct answer earns those points once, including after feedback and a retry. A wrong answer gets a specific explanation, with no points lost. The twelve core card questions have **120 XP** available. A distinct review question can earn its own 10 XP. Reopening a card or repeating its question adds zero. Record first-try accuracy separately. |
+| Story and curiosity | Let learners check a claim or change a number after a worked example. Keep a keyboard path. |
+| Quiz points | Award credit once per stable question. Explain retries without penalties and measure first-try accuracy separately. |
 | Notes and discoveries | Every card has a short authored study note, the source, and **Save to my notebook**. Let the teen add one private sentence about what surprised them. From the notebook, **Quiz me on this** revisits that concept. Reading a fact and keeping a private note are useful even if the teen skips its quiz. |
 | Wins and choice | Completing a mission opens its illustrated timeline entry. Earn **Market detective** by independently identifying both the quote unit and the right volume comparison. Let the teen choose the next topic, browse the timeline, or take the paper challenge. The notebook, quiz points, and simulated dollars have separate labels. |
 | Daily play | A completed mission, due review, or quick challenge earns one learning day. Multiple completions on one local day earn one streak day. Offer recall the next local day and again three local days after that review. On days with nothing due, offer a fresh quick challenge on a completed topic. A missed day restarts the current streak and preserves best streak, XP, notes, and completed stories. A trade, profitable portfolio, or parent approval earns zero XP. |
@@ -88,15 +94,6 @@ Show the two dates, the pool, and **Data provided by CoinGecko** on screen. Coin
 
 Low-stakes quizzes with feedback improved later recall in an eighth-grade science study. Duolingo reported that making a streak easier to extend improved day-14 return by 3.3% relative in its own experiment. For Fledge, measure both **voluntary return** and **correct answers to unfamiliar questions before a hint**. A fresh pair or a different set of payment slips tests whether a learner can use yesterday’s idea. [Classroom quiz study](https://doi.org/10.1037/a0021782) · [Duolingo’s experiment](https://blog.duolingo.com/improving-the-streak/)
 
-## Build order and handoff
+## Review handoff
 
-| Date | Frontend and learning content | Backend and acceptance |
-| --- | --- | --- |
-| **Dec 11–12** | Build one reusable story screen with a note, a source reveal, a choice, answer-specific feedback, and a notebook button. Load the twelve cards. Make the Satoshi timeline, BTC/USDT question, and Solana lab directly reachable from the demo URL. | Publish versioned cards and the public sample format. The RAY lab can use the existing `GET /api/v1/replay/lesson` and `GET /api/v1/replay/preview` now. The new course and XP are proposed work. [Replay API](REPLAY_API.md) |
-| **Dec 13** | Wire notebook, earned XP, timeline progress, daily review, and signed-in resume. Give a wrong answer, read the feedback, correct it, and see the same ten points another learner could earn on a first try. | For signed-in learning, store private per-card notes, attempts, and a unique award per learner and question. Complete the answer, XP award, and daily credit atomically. Retrying a request or answering in two tabs yields one award. Test a due review and a quick challenge across the learner’s local midnight. |
-| **Dec 14** | Host the working app. Let a teammate open it on a phone and answer a new question unassisted. Capture the actual screens and record the public video. | Verify public sample access, archived-price fallback with attribution, saved progress after sign-in, and privacy across accounts. The family replay keeps its existing receipt and permissions. |
-| **Dec 15** | Submit the hosted app, public repository, and a publicly viewable video of up to three minutes. Show a source clue, one answered question and its XP, then the editable CoinGecko paper decision. | Verify README setup, CoinGecko and Solana usage, example environment, and 2–4 screenshots or GIFs. Deadline **23:59 UTC December 15**, **00:59 December 16 in Lagos**. [Official Consumer Apps brief](https://superteam.fun/earn/listing/long-tail-consumer-apps-with-coingecko-data/) |
-
-For the API, propose a public `GET /api/v1/learning/course` and a sample check that returns feedback and the next playable step. Account routes need a home read, start-or-resume, an idempotent answer/hint action, and save/remove notebook entries. Give the frontend stable card and question IDs, prompt and choices, source links, saved state, XP awarded, total XP, and next review. Pin content per attempt. Use server time in the learner’s saved IANA time zone for the streak, with UTC as fallback. Never trust a client-sent score. A guest can try the sample without creating an account, and persistent XP belongs to the signed-in learner.
-
-**If time tightens**, ship the Satoshi, BTC/USDT, and Solana missions first with the source reveals, working points, notebook, and real paper lab. Publish additional cards through the same renderer. A new wallet integration, parent interviews, and a general-purpose trading engine are outside this delivery path.
+Run the [beginner tasks](LEARNING_CURRICULUM.md) with consenting adult novices before expanding the course. The [official brief](https://superteam.fun/earn/listing/long-tail-consumer-apps-with-coingecko-data/) separates runnable product evidence from a submission video. This local checkpoint is not deployment or submission.

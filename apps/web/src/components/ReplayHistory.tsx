@@ -4,6 +4,7 @@ import type { ReplayHistory, ReplayObservation } from '../lib/replay';
 import { PriceChart } from './PriceChart';
 import { labelClass, summaryClass } from './ReplayControls';
 import { courseLink } from './CourseControls';
+import { Button } from './ui';
 
 export function Credit({ attribution }: { attribution: { url: string; label: string } }) {
   return <a className={courseLink} href={attribution.url} target="_blank" rel="noopener noreferrer">{attribution.label}</a>;
@@ -48,7 +49,15 @@ export function DateChoices({ history, first, second, change }: {
 }) {
   const { observations, instrument: { symbol, source } } = history;
   const selected = useMemo(() => observations.filter(o => o.date >= first.date && o.date <= second.date), [observations, first, second]);
+  const index = observations.findIndex(o => o.id === second.id);
+  const next = observations[index + 1];
+  const previous = observations[index - 1];
   return <>
+    <div className="mt-4 flex flex-wrap items-center gap-2">
+      <Button variant="secondary" disabled={!previous || previous.date <= first.date} onClick={() => previous && change(first.id, previous.id)}>Previous replay date</Button>
+      <Button disabled={!next} onClick={() => next && change(first.id, next.id)}>Next replay date</Button>
+    </div>
+    <p role="status" className="mt-3 text-caption font-bold">{second.date} · Observation {index + 1} of {observations.length}. {previous && Date.parse(second.at) - Date.parse(previous.at) > 86400000 && 'There is a gap before this date. We don’t know the missing prices.'}</p>
     <div className="mt-4 grid gap-3 sm:grid-cols-2">
       {[first, second].map((point, i) => <div key={i} className="min-w-0">
         <label className={labelClass}>{i === 0 ? 'Opening date' : 'Compare with'}

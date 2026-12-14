@@ -1,18 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { lessons } from '../src/lib/lessons.ts';
-import { lessonSummaries } from '../src/lib/content.ts';
+import { lessonIds } from '../src/lib/content.ts';
 import { parseLearning } from '../src/lib/model.ts';
-import { earnedXp } from '../src/lib/progress.ts';
 
 describe('schema v2 migration', () => {
-  it('keeps light summaries in sync with full lesson bodies', () => {
-    assert.deepEqual(lessonSummaries.map(s => s.id), lessons.map(l => l.id));
-    for (const summary of lessonSummaries) {
-      const full = lessons.find(l => l.id === summary.id);
-      assert.equal(summary.title, full?.title);
-      assert.equal(summary.minutes, full?.minutes);
-    }
+  it('can still read private reflections alongside all retired lesson IDs', () => {
+    const completedLessonIds = ['practice-money','portfolio-mix','price-and-risk','average-cost','gains-and-losses'];
+    const reflections = [{ id: 'old', text: 'private', createdAt: '2026-12-01T00:00:00Z' }];
+    assert.deepEqual(parseLearning(JSON.stringify({ version: 2, completedLessonIds, reflections })).reflections, reflections);
   });
   it('migrates v1 state tolerantly, preserving lessons and reflections', () => {
     const v1 = JSON.stringify({
@@ -41,16 +36,11 @@ describe('schema v2 migration', () => {
   });
 
   it('enforces caps: lessons, 20 reflections, 1000 chars', () => {
-    const tooManyLessons = Array.from({ length: lessons.length + 1 }, (_, i) => `x${i}`);
+    const tooManyLessons = Array.from({ length: lessonIds.length + 1 }, (_, i) => `x${i}`);
     assert.throws(() => parseLearning(JSON.stringify({ version: 2, completedLessonIds: tooManyLessons, reflections: [] })));
     const reflection = { id: 'r', text: 'x'.repeat(1000), createdAt: '2026-12-01T00:00:00.000Z' };
     assert.equal(parseLearning(JSON.stringify({ version: 2, completedLessonIds: [], reflections: [reflection] })).reflections[0]?.text.length, 1000);
     assert.throws(() => parseLearning(JSON.stringify({ version: 2, completedLessonIds: [], reflections: [{ ...reflection, text: 'x'.repeat(1001) }] })));
   });
 
-  it('credits prediction finishes with a cap, never trades or correctness', () => {
-    const base = parseLearning(null);
-    assert.equal(earnedXp({ ...base, predictionsMade: 99 }), 25);
-    assert.equal(earnedXp({ ...base, predictionsMade: 1 }), 5);
-  });
 });

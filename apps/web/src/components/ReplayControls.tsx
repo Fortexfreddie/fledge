@@ -50,7 +50,8 @@ export function Comparison({ initial, before, symbol, first, second, children }:
 }) {
   return <div className="mt-5 border-t-2 border-line pt-5">
     <h2 className="text-title">What changed?</h2>
-    <p className="mt-2 text-caption font-bold text-ink-soft">You held <span className="num break-all">{initial.units} {symbol}</span> on both dates. You can hold part of a unit.</p>
+    <p className="mt-2 text-caption font-bold text-ink-soft">You held the same amount of {symbol} on both dates. Only the price could change.</p>
+    <details><summary className={summaryClass}>Exact fractional quantity</summary><p className="num break-all">{initial.units} {symbol}</p></details>
     <table className="mt-3 w-full table-fixed text-left text-caption [overflow-wrap:anywhere] max-[360px]:text-[12px]">
       <caption className="sr-only">Practice portfolio in virtual USD and share invested in {symbol}</caption>
       <thead><tr><th className="py-2 max-sm:w-[24%]">Virtual USD</th><th className="text-right">{first}</th><th className="text-right">{second}</th></tr></thead>
@@ -110,7 +111,7 @@ export function Decision({ symbol, limit, amount, setAmount, preview, status, re
       </> : status}
     </div>
     <div className="mt-4 grid gap-3">
-      {!kept && preview && preview.maxAllowedBuyUsd !== '0.00' && (invalid || fixed(amount, 2) !== preview.maxAllowedBuyUsd) && <Button variant="secondary" onClick={() => setAmount(preview.maxAllowedBuyUsd)}>Try {displayValue(preview.maxAllowedBuyUsd)}</Button>}
+      {!kept && preview && preview.maxAllowedBuyUsd !== '0.00' && (invalid || fixed(amount, 2) !== preview.maxAllowedBuyUsd) && <Button variant="secondary" onClick={event => { event.currentTarget.closest('section')?.querySelector('input')?.focus(); setAmount(preview.maxAllowedBuyUsd); }}>Try {displayValue(preview.maxAllowedBuyUsd)}</Button>}
       {preview && <Button variant="secondary" onClick={() => setKept(!kept)}>{kept ? 'Try another amount' : 'Keep cash'}</Button>}
       <Button variant="ghost" size="sm" onClick={reset}>Start again</Button>
     </div>

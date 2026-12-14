@@ -242,6 +242,8 @@ Example: with $100 total value and no fees, a $20 purchase is a 20% position eve
 
 ### 6.10 Learning content and privacy
 
+**7C implementation note:** the [pilot](LEARNING_CURRICULUM.md) permits guest checks and optional local idea saves. Account attempts, notes, XP and reviews are private and server-backed. Daily comparison is unscored. No learning prerequisite, purchase, prediction, return or approval is needed to earn question credit. The broader agreed pairing, migration and recap requirements remain distinct from pilot delivery.
+
 | ID | Requirement |
 | --- | --- |
 | LRN-01 | Give short, beginner-readable explanations of practice cash, fractional units, allocation/concentration, average cost, realized/unrealized results, and tokenized exposure. Explain simulation limitations without presenting financial advice or guaranteed outcomes. |

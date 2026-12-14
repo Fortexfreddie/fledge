@@ -78,8 +78,8 @@ describe('signed-in learning, privacy and restore over real loopback HTTP', () =
       attempt = result.attempt;
       return result;
     };
-    expect(await act('bitcoin')).toMatchObject({ correct: false, xpAwarded: 0 });
-    expect(await act('bmoney')).toMatchObject({ correct: true, xpAwarded: 10 });
+    expect(await act('option-1')).toMatchObject({ correct: false, xpAwarded: 0 });
+    expect(await act('option-2')).toMatchObject({ correct: true, xpAwarded: 10 });
     const note = 'Private discovery about signatures and spending.';
     expect(await body(await teen.send('/api/v1/learning/notebook/actions', { ...base, type: 'save', contentVersion, itemId: 'paper-arrives', note, expectedVersion: 0 }, { key: randomUUID() }))).toMatchObject({ xpAwarded: 0, entry: { note } });
     expect((await teen.send('/api/v1/auth/sign-out', {})).status).toBe(204);
@@ -89,7 +89,7 @@ describe('signed-in learning, privacy and restore over real loopback HTTP', () =
     const home = learningHomeResponseSchema.parse(await body(await teen.send('/api/v1/learning/home')));
     expect(home).toMatchObject({ totalXp: 10, notebookCount: 1, continueAttempt: { attemptId: attempt.attemptId, nextQuestionId: 'double-spend-a' } });
     expect(learningNotebookResponseSchema.parse(await body(await teen.send('/api/v1/learning/notebook'))).entries[0]?.note).toBe(note);
-    expect(await act('once')).toMatchObject({ xpAwarded: 10, dailyCreditAwarded: true, attempt: { totalXp: 20 } });
+    expect(await act('option-2')).toMatchObject({ xpAwarded: 10, dailyCreditAwarded: true, attempt: { totalXp: 20 } });
     expect(await body(await teen.send('/api/v1/auth/me'))).toMatchObject({ activeRoundId: null });
   });
 
@@ -130,7 +130,7 @@ describe('signed-in learning, privacy and restore over real loopback HTTP', () =
   test('learning and the full parent POV coexist: consent, approval, learner-only confirmation, restore and unlink', async () => {
     const [teen, parent] = await Promise.all([person(), person('parent')]);
     let attempt = learningAttemptResponseSchema.parse(await body(await teen.send('/api/v1/learning/attempts', { ...base, kind: 'mission', missionId: 'satoshi' }, { key: randomUUID() })));
-    for (const choiceId of ['bmoney', 'once']) {
+    for (const choiceId of ['option-2', 'option-2']) {
       attempt = learningActionResponseSchema.parse(await body(await teen.send(`/api/v1/learning/attempts/${attempt.attemptId}/actions`, { ...base, type: 'answer', expectedVersion: attempt.version, questionId: attempt.nextQuestionId, choiceId }, { key: randomUUID() }))).attempt;
     }
     const secret = 'This course discovery is private even after linking.';

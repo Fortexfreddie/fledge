@@ -3,8 +3,9 @@ import {
   learningHomeResponseSchema, learningNotebookActionResponseSchema, learningNotebookActionSchema, learningNotebookResponseSchema,
   learningPreferencesResponseSchema, learningPreferencesSchema, learningSampleCheckSchema, learningSampleResponseSchema,
   startLearningAttemptSchema, type LearningAttemptAction, type LearningAttemptView, type LearningHome, type LearningNotebookAction,
-  type LearningNotebookEntry, type StartLearningAttempt
+  type LearningNotebookEntry, type StartLearningAttempt, learningCatalogSchema, guestFeedbackSchema
 } from '../../../../packages/contracts/src/learning.ts';
+import { comparisonLessonSchema, dailyObservationSchema } from '../../../../packages/contracts/src/market.ts';
 import { ApiError, isOpaqueId, requestJson, type AccountScope } from './api.ts';
 
 export type {
@@ -14,6 +15,39 @@ export type {
 
 const root = '/api/v1/learning';
 const publicRead = { status: 200, public: true };
+// A small public index is shared by Workspace, Learn and activity breadcrumbs.
+// No account responses or answers are cached here.
+let index: { until: number; data: ReturnType<typeof learningCatalogSchema.parse> } | undefined;
+let loading: Promise<ReturnType<typeof learningCatalogSchema.parse>> | undefined;
+export async function getCatalog(signal: AbortSignal) {
+  signal.throwIfAborted();
+  if (index && index.until > Date.now()) return index.data;
+  // Do not let one unmount cancel another reader's shared public index.
+  loading ??= requestJson(`${root}/catalog`, raw => learningCatalogSchema.parse(raw), publicRead).then(data => {
+    index = { data, until: Date.now() + 60000 };
+    return data;
+  }).finally(() => { loading = undefined; });
+  const data = await loading;
+  signal.throwIfAborted();
+  return data;
+}
+export type Catalog = Awaited<ReturnType<typeof getCatalog>>;
+export function guestPractice(contentVersion: string, activityId: string, questionId: string, choiceId?: string) {
+  const query = new URLSearchParams({ contentVersion, activityId, questionId, ...(choiceId ? { choiceId } : {}) });
+  return (signal: AbortSignal) => requestJson(`${root}/practice?${query}`, raw => guestFeedbackSchema.parse(raw), { ...publicRead, signal });
+}
+export function poolExamples(signal: AbortSignal, amountUsd?: string) {
+  return requestJson(`${root}/market/two-pools-v1${amountUsd ? `?amountUsd=${encodeURIComponent(amountUsd)}` : ''}`, raw => {
+    const result = comparisonLessonSchema.parse(raw);
+    check(result.amountUsd === amountUsd && result.examples.every(e => e.instrument.source.kind === 'pool-close'
+      && e.opening.completed && e.comparison.completed && !!e.decision === !!amountUsd));
+    return result;
+  }, { ...publicRead, signal });
+}
+export const getDaily = (signal: AbortSignal) => requestJson(`${root}/market/daily`, raw => dailyObservationSchema.parse(raw), { ...publicRead, signal });
+export function gradeDaily(ticket: string, choice: string, signal: AbortSignal) {
+  return requestJson(`${root}/market/daily/check?${new URLSearchParams({ ticket, choice })}`, raw => guestFeedbackSchema.parse(raw), { ...publicRead, signal });
+}
 const privateRead = (scope: AccountScope, signal: AbortSignal) => ({ status: 200, scope, signal });
 
 function check(valid: boolean) {
@@ -31,7 +65,7 @@ export function getCourse(signal: AbortSignal, contentVersion?: string) {
     const cards = course.missions.flatMap(m => m.cards);
     const questions = [...cards.map(c => c.question), ...course.challenges.flatMap(c => c.questions)];
     check(!contentVersion || course.contentVersion === contentVersion);
-    check(cards.length === 12 && cards.some(c => c.id === course.sampleCardId));
+    check(cards.some(c => c.id === course.sampleCardId) && cards.reduce((sum, c) => sum + c.question.xp, 0) === course.coreXpAvailable);
     unique(course.missions.map(m => m.id));
     unique(course.challenges.map(c => c.id));
     unique(cards.flatMap(c => [c.id, ...c.discoveries.map(d => d.id)]));
@@ -72,7 +106,7 @@ function parseAttempt(raw: unknown) {
   questions.forEach((q, index) => {
     const item = progress[index]!;
     unique(q.choices.map(option => option.id));
-    check(item.questionId === q.id && (!item.lastChoiceId || q.choices.some(o => o.id === item.lastChoiceId)));
+    check(item.questionId === q.id && (!item.lastChoiceId || (q.kind === 'usd' ? /^\d+(\.\d{1,2})?$/.test(item.lastChoiceId) : q.choices.some(o => o.id === item.lastChoiceId))));
     check(!withStories || cards[index]?.question.id === q.id);
   });
   check((progress.find(item => !item.completedAt)?.questionId ?? null) === nextQuestionId);

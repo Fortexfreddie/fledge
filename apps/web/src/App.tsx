@@ -11,7 +11,6 @@ import { PipProvider, usePip } from './components/PipProvider';
 import { LogoGlyph } from './components/Pip';
 import { Chip, Skeleton, cx } from './components/ui';
 import { Home } from './pages/Home';
-import { earnedXp } from './lib/progress';
 import { learningStorageKey } from './lib/model';
 import { takeResetToken } from './lib/auth';
 
@@ -19,7 +18,7 @@ const Explore = lazy(() => import('./pages/Explore').then(m => ({ default: m.Exp
 const AssetDetail = lazy(() => import('./pages/AssetDetail').then(m => ({ default: m.AssetDetail })));
 const Portfolio = lazy(() => import('./pages/Portfolio').then(m => ({ default: m.Portfolio })));
 const Learn = lazy(() => import('./pages/Learn').then(m => ({ default: m.Learn })));
-const LessonDetail = lazy(() => import('./pages/Learn').then(m => ({ default: m.LessonDetail })));
+const Daily = lazy(() => import('./components/MarketLesson').then(m => ({ default: m.Daily })));
 const YourSpace = lazy(() => import('./pages/YourSpace').then(m => ({ default: m.YourSpace })));
 const NotFound = lazy(() => import('./pages/YourSpace').then(m => ({ default: m.NotFound })));
 const Account = lazy(() => import('./pages/Account').then(m => ({ default: m.Account })));
@@ -60,12 +59,11 @@ function Layout({ accountPage = false }: { accountPage?: boolean }) {
   const { state, storageIssue, ready } = useLearning();
   const pip = usePip();
   const { home, scope } = useCourse();
-  const xp = scope ? home?.totalXp ?? '—' : ready ? earnedXp(state) : '—';
 
   useEffect(() => {
-    if (accountPage || pathname.startsWith('/learn/crypto') || pathname.startsWith('/replay') || !ready || greetedRef.current) return;
+    if (accountPage || pathname.startsWith('/learn') || pathname.startsWith('/replay') || !ready || greetedRef.current) return;
     greetedRef.current = true;
-    if (state.reflections.length === 0 && state.completedLessonIds.length === 0) {
+    if (state.reflections.length === 0) {
       pip.emit('first-visit');
     }
     // Runs once on mount; greeting preference is persisted by PipProvider.
@@ -95,10 +93,10 @@ function Layout({ accountPage = false }: { accountPage?: boolean }) {
         <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-2 gap-y-2 px-4 py-3 sm:gap-x-5 sm:px-8">
           <BrandMark />
           <div className="order-2 ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1 min-[360px]:gap-2 xl:order-3">
-            <Chip tone="reward">
+            {scope && <Chip tone="reward">
               <Icon name="bolt" size={16} className="text-reward-text" />
-              <span className="num" title={scope ? 'Account XP' : 'Browser XP'}>{xp} XP<span className="sr-only"> {scope ? 'in your account' : ready ? 'in this browser' : 'unavailable'}</span></span>
-            </Chip>
+              <span className="num" title="Points for knowledge checks">{home?.totalXp ?? '—'} XP<span className="sr-only"> in your account</span></span>
+            </Chip>}
             <Link
               to="/your-space"
               className="btn btn-secondary btn-sm"
@@ -210,7 +208,7 @@ export function App({ resetLink }: { resetLink: { token: string | null } }) {
     <LearningProvider key={storageKey} storageKey={storageKey} ready={ready}>
       <FamilyProvider>
       <CourseProvider>
-      <PipProvider>
+      <PipProvider reading={pathname.startsWith('/learn') || pathname.startsWith('/replay')}>
       <PracticeProvider>
         <Routes>
           <Route element={<Layout />}>
@@ -221,11 +219,13 @@ export function App({ resetLink }: { resetLink: { token: string | null } }) {
             <Route path="replay/guided/raydium" element={<Replay guided />} />
             <Route path="portfolio" element={<Portfolio />} />
             <Route path="learn" element={<Learn />} />
-            <Route path="learn/crypto" element={<Course />} />
+            <Route path="learn/crypto" element={<Learn crypto />} />
             <Route path="learn/crypto/sample" element={<Course sample />} />
             <Route path="learn/crypto/missions/:missionId" element={<Course />} />
             <Route path="learn/crypto/attempts/:attemptId" element={<Activity />} />
-            <Route path="learn/:lessonId" element={<LessonDetail />} />
+            <Route path="learn/attempts/:attemptId" element={<Activity />} />
+            <Route path="learn/daily" element={<Daily />} />
+            <Route path="learn/:missionId" element={<Course />} />
             <Route path="your-space" element={<YourSpace />} />
             <Route path="*" element={<NotFound />} />
           </Route>

@@ -154,6 +154,20 @@ export const replayResultSchema = z.strictObject({
 });
 export type ReplayResult = z.infer<typeof replayResultSchema>;
 
+const evidence = z.strictObject({ instrument: supported, retrievedAt: instant, opening: replayObservationSchema, comparison: replayObservationSchema });
+const example = evidence.extend({ before: portfolio, initial: portfolio,
+  decision: z.strictObject({ maxAllowedBuyUsd: cents, purchase: decision }).nullable() });
+export const comparisonLessonSchema = z.strictObject({
+  version: z.literal('two-pools-v1'), startingCashUsd: replayAmount, openingBuyUsd: replayAmount,
+  limitPercent: replayLimit, proposedUsd: replayAmount, amountUsd: replayAmount.optional(),
+  policy: z.string(), examples: z.tuple([example, example]), attribution: credit
+});
+export type ComparisonLesson = z.infer<typeof comparisonLessonSchema>;
+export const dailyObservationSchema = z.strictObject({ date, ticket: z.uuid(), attribution: credit,
+  examples: z.array(evidence).length(2), prompt: z.string(), choices: z.array(z.strictObject({ id: z.string(), text: z.string() })).length(3)
+});
+export type DailyObservation = z.infer<typeof dailyObservationSchema>;
+
 // Public, read-only projection of the original archived lesson. It has no
 // presenter/session fields, and is independent of the rolling Lab windows.
 const recorded = z.object({

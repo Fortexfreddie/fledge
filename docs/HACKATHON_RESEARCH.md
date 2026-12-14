@@ -1,4 +1,6 @@
-# Fledge — hackathon research and verdict
+# Fledge - hackathon research and verdict
+
+**December 14, 2026 pilot update.** The [Consumer Apps brief](https://superteam.fun/earn/listing/long-tail-consumer-apps-with-coingecko-data/) explicitly asks whether a crypto newcomer can use the product unaided. Solana on-chain data qualifies. [The $3 challenge](MARKET_MISSIONS.md) uses two distinct historical pools to change the result, then tests transfer without a trade. The earlier scope proposals below are historical. Browser checks do not establish beginner comprehension or repeat use.
 
 December 11, 2026 · CoinGecko Long Tail, Consumer Apps
 

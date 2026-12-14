@@ -402,11 +402,11 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
           <div
             aria-live="polite"
             className={cx(
-              'fixed right-4 z-40 w-[calc(100vw-2rem)] max-w-sm transition-opacity bottom-[calc(6rem_+_env(safe-area-inset-bottom))] min-[640px]:bottom-[calc(6.5rem_+_env(safe-area-inset-bottom))]',
-              message || tourStep !== null || menuOpen ? 'pointer-events-auto visible opacity-100' : 'invisible pointer-events-none opacity-0'
+              'fixed right-4 z-40 w-[calc(100vw-2rem)] max-w-sm transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] origin-bottom-right bottom-[calc(6rem_+_env(safe-area-inset-bottom))] min-[640px]:bottom-[calc(6.5rem_+_env(safe-area-inset-bottom))]',
+              message || tourStep !== null || menuOpen ? 'pointer-events-auto visible scale-100 opacity-100' : 'invisible pointer-events-none scale-95 opacity-0'
             )}
           >
-              <div className="card h-64 overflow-y-auto p-4" role="status">
+              <div className="card max-h-80 overflow-y-auto p-4" role="status">
                 {menuOpen && !message && tourStep === null ? (
                   <>
                     <p className="text-body font-extrabold text-ink">Hi, I’m Pip.</p>

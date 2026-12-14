@@ -340,7 +340,7 @@ export function DailyLearning() {
   };
 
   return (
-    <section aria-labelledby="daily-learning-heading">
+    <section aria-labelledby="daily-learning-heading" className="mt-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Eyebrow>Daily learning · {home.timeZone}</Eyebrow>
@@ -394,9 +394,15 @@ export function DailyLearning() {
       )}
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Card className="p-6">
+        <Card className="flex h-full flex-col p-6">
           <h3 className="text-title">Start where you are</h3>
-          <div className="mt-3 flex flex-col gap-2">
+          <div className="flex flex-1 flex-col justify-center py-4">
+            {home.todayStory && <p className="text-body text-ink-soft">{home.todayStory.invitation}</p>}
+            {!home.todayStory && !home.continueAttempt && !home.dueReviews.length && !home.quickChallengeAvailable && (
+              <p className="text-caption font-bold text-ink-soft">You are all caught up here. Browse a story card below, or revisit a mission.</p>
+            )}
+          </div>
+          <div className="mt-auto flex flex-col gap-2">
             {home.todayStory && (
               <Button
                 type="button"
@@ -432,14 +438,10 @@ export function DailyLearning() {
                 Today’s quick challenge
               </Button>
             )}
-            {!home.todayStory && !home.continueAttempt && !home.dueReviews.length && !home.quickChallengeAvailable && (
-              <p className="text-caption font-bold text-ink-soft">You are all caught up here. Browse a story card below, or revisit a mission.</p>
-            )}
           </div>
-          {home.todayStory && <p className="mt-3 text-caption text-ink-soft">{home.todayStory.invitation}</p>}
         </Card>
 
-        <Card className="p-6">
+        <Card className="h-full p-6">
           <h3 className="text-title">Your timeline</h3>
           <ol className="mt-3 space-y-2">
             {home.timeline.map((item, index) => (

@@ -3,6 +3,7 @@ import { fetchMe, signIn as apiSignIn, signOut as apiSignOut, signUp as apiSignU
 
 interface AuthContextValue {
   account: AccountState | null;
+  email: string | null;
   status: 'loading' | 'signedout' | 'signedin';
   signIn: (email: string, password: string) => Promise<AccountState>;
   signUp: (email: string, password: string, role: 'teen' | 'parent') => Promise<AccountState>;
@@ -17,6 +18,7 @@ export function useAuth(): AuthContextValue {
   if (!ctx) {
     return {
       account: null,
+      email: null,
       status: 'signedout',
       signIn: async () => { throw new Error('AuthProvider missing'); },
       signUp: async () => { throw new Error('AuthProvider missing'); },
@@ -29,6 +31,7 @@ export function useAuth(): AuthContextValue {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<AccountState | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
   const [status, setStatus] = useState<AuthContextValue['status']>('loading');
 
   const refresh = useCallback(async () => {
@@ -41,16 +44,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    const state = await apiSignIn(email, password);
+  const signIn = useCallback(async (signInEmail: string, password: string) => {
+    const state = await apiSignIn(signInEmail, password);
     setAccount(state);
+    setEmail(signInEmail.trim());
     setStatus('signedin');
     return state;
   }, []);
 
-  const signUp = useCallback(async (email: string, password: string, role: 'teen' | 'parent') => {
-    const state = await apiSignUp(email, password, role);
+  const signUp = useCallback(async (signUpEmail: string, password: string, role: 'teen' | 'parent') => {
+    const state = await apiSignUp(signUpEmail, password, role);
     setAccount(state);
+    setEmail(signUpEmail.trim());
     setStatus('signedin');
     return state;
   }, []);
@@ -60,9 +65,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await apiSignOut();
     } finally {
       setAccount(null);
+      setEmail(null);
       setStatus('signedout');
     }
   }, []);
 
-  return <AuthContext.Provider value={{ account, status, signIn, signUp, signOut, refresh }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ account, email, status, signIn, signUp, signOut, refresh }}>{children}</AuthContext.Provider>;
 }

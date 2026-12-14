@@ -306,7 +306,7 @@ export function PipProvider({ children }: { children: ReactNode }) {
       resolve: () => document.querySelector('[aria-label^="Price chart"]')?.closest('section') as HTMLElement | null
     },
     {
-      text: 'This is the practice portfolio — example money, clearly labelled.',
+      text: 'This is your practice portfolio. A round starts with virtual dollars you choose.',
       resolve: () => document.getElementById('tour-portfolio')
     },
     {
@@ -314,7 +314,7 @@ export function PipProvider({ children }: { children: ReactNode }) {
       resolve: () => document.getElementById('tour-notebook')
     },
     {
-      text: 'Practice trading lives here. While it is switched off, the card explains exactly why.',
+      text: 'You can review a practice trade here. You always choose whether to confirm it.',
       resolve: () => document.getElementById('tour-trade')
     }
   ];

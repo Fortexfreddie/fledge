@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, gt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, lt, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import {
-  archiveRoundSchema, createRoundSchema, historyQuerySchema, idempotencyKeySchema, observeRoundSchema,
+  archiveRoundSchema, createRoundSchema, financialHistoryQuerySchema, historyQuerySchema, idempotencyKeySchema, observeRoundSchema,
   pauseRoundSchema, resetRoundSchema, resumeRoundSchema, reviseRulesSchema, roundListQuerySchema,
   type InstrumentId, type SnapshotSet
 } from '@fledge/contracts';
-import { noRules, shouldLatchPause, validateAmount, validateRules, valuePortfolio, type ExecutionPolicy, type Portfolio } from '@fledge/simulation-core';
+import { averageCost, heldInstruments, noRules, shouldLatchPause, validateAmount, validateRules, valuePortfolio, type ExecutionPolicy, type Portfolio } from '@fledge/simulation-core';
 import { Database, type Transaction } from '../../platform/database';
 import { ApiError } from '../../platform/errors';
 import { canonical, commandDigest } from '../../platform/command-digest';
@@ -83,7 +83,7 @@ export class RoundsService {
   }
   private async fetchFor(round: Round): Promise<SnapshotSet> {
     const held = await this.database.requireDb().select().from(positions).where(eq(positions.roundId, round.id));
-    const ids: InstrumentId[] = held.filter((position) => position.units !== '0').map((position) => position.instrumentId);
+    const ids: InstrumentId[] = heldInstruments(held);
     try { return await this.runtime.fetchSnapshots(ids); }
     catch (error) {
       if (error instanceof ApiError && error.status === 503 && error.code !== 'LIVE_TRADING_DISABLED') return {};
@@ -140,8 +140,9 @@ export class RoundsService {
   }
   async observationHistory(actorId: string, roundId: string, rawQuery: unknown) {
     await this.owned(actorId, roundId);
-    const query = historyQuerySchema.parse(rawQuery);
-    const rows = await this.database.requireDb().select().from(observations).where(and(eq(observations.roundId, roundId), query.cursor ? gt(observations.sequence, BigInt(query.cursor)) : undefined)).orderBy(asc(observations.sequence)).limit(query.limit + 1);
+    const query = financialHistoryQuerySchema.parse(rawQuery), newest = query.order === 'newest';
+    const cursor = query.cursor ? (newest ? lt : gt)(observations.sequence, BigInt(query.cursor)) : undefined;
+    const rows = await this.database.requireDb().select().from(observations).where(and(eq(observations.roundId, roundId), cursor)).orderBy((newest ? desc : asc)(observations.sequence)).limit(query.limit + 1);
     const page = rows.slice(0, query.limit);
     return { contractVersion: '1', observations: page.map(financialObservation), nextCursor: rows.length > query.limit ? page.at(-1)?.sequence.toString() ?? null : null };
   }
@@ -166,8 +167,9 @@ export class RoundsService {
     const input = observeRoundSchema.parse(rawInput), operation = 'round:observe:v1';
     const previous = await this.earlyReplay(actorId, roundId, operation, input, key);
     if (previous) return previous;
-    const initial = await this.initialActive(actorId, roundId), policy = this.policy(initial), data = await this.fetchFor(initial);
+    const initial = await this.initialActive(actorId, roundId), policy = this.policy(initial), fetched = await this.fetchFor(initial);
     return this.mutate(actorId, roundId, operation, input, key, async (tx, round) => {
+      const data = await this.runtime.recheck(fetched, tx);
       const portfolio = await this.portfolio(tx, round), now = this.clock.now();
       const valuation = valuePortfolio(portfolio, data, now.getTime(), policy);
       let updated = round;
@@ -177,15 +179,18 @@ export class RoundsService {
         updated = latched;
         await bumpLearner(tx, actorId);
       }
-      return { round: financialRound(updated), observation: await this.saveObservation(tx, updated, portfolio, data, policy, now) };
+      return { round: financialRound(updated), observation: await this.saveObservation(tx, updated, portfolio, data, policy, now),
+        positions: portfolio.positions.map(p => ({ instrumentId: p.instrumentId, units: p.units, remainingBasisUsd: p.remainingBasisUsd, realizedPnlUsd: p.realizedPnlUsd,
+          unitBasisVersion: p.unitBasisVersion, averageCostUsd: averageCost(p, policy.numeric) })) };
     });
   }
   async reviseRules(actorId: string, roundId: string, rawInput: unknown, key: string) {
     const input = reviseRulesSchema.parse(rawInput), operation = 'round:rules:v1';
     const previous = await this.earlyReplay(actorId, roundId, operation, input, key);
     if (previous) return previous;
-    const initial = await this.initialActive(actorId, roundId), policy = this.policy(initial), rules = validateRules(input.rules, policy.numeric), data = await this.fetchFor(initial);
+    const initial = await this.initialActive(actorId, roundId), policy = this.policy(initial), rules = validateRules(input.rules, policy.numeric), fetched = await this.fetchFor(initial);
     return this.mutate(actorId, roundId, operation, input, key, async (tx, round) => {
+      const data = await this.runtime.recheck(fetched, tx);
       const portfolio = await this.portfolio(tx, round), now = this.clock.now();
       const paused = shouldLatchPause(portfolio, valuePortfolio(portfolio, data, now.getTime(), policy), rules, policy.numeric);
       const [updated] = await tx.update(rounds).set({ rules, ruleVersion: round.ruleVersion + 1, stateVersion: round.stateVersion + 1, paused, pauseReason: paused ? round.pauseReason ?? 'loss' : null }).where(eq(rounds.id, roundId)).returning();
@@ -198,8 +203,9 @@ export class RoundsService {
     const input = resumeRoundSchema.parse(rawInput), operation = 'round:resume:v1';
     const previous = await this.earlyReplay(actorId, roundId, operation, input, key);
     if (previous) return previous;
-    const initial = await this.initialActive(actorId, roundId), policy = this.policy(initial), rules = validateRules(input.rules, policy.numeric), data = await this.fetchFor(initial);
+    const initial = await this.initialActive(actorId, roundId), policy = this.policy(initial), rules = validateRules(input.rules, policy.numeric), fetched = await this.fetchFor(initial);
     return this.mutate(actorId, roundId, operation, input, key, async (tx, round) => {
+      const data = await this.runtime.recheck(fetched, tx);
       if (!round.paused) throw new ApiError(409, 'NOT_PAUSED', 'This round is not paused.');
       const portfolio = await this.portfolio(tx, round), now = this.clock.now();
       const valuation = valuePortfolio(portfolio, data, now.getTime(), policy);

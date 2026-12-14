@@ -95,6 +95,14 @@ export class CoinReferenceAdapter extends Adapter {
 }
 
 export class SolanaTokenAdapter extends Adapter {
+  // Explicit aggregate USD reference by exact Solana mint. This is not the
+  // routed GeckoTerminal price, the chart's pool or a fallback for either.
+  async aggregate(instrument: CandidateInstrument) {
+    if (instrument.classification !== 'solana-protocol-token' || !instrument.mint || instrument.network !== 'solana') throw invalid();
+    const raw = object(await this.client.get(`/simple/token_price/solana?contract_addresses=${instrument.mint}&vs_currencies=usd&include_last_updated_at=true&precision=full`));
+    const data = object(raw[instrument.mint]);
+    return this.snapshot(instrument, price(data.usd), 'coingecko:solana-mint-aggregate', timestamp(data.last_updated_at), null);
+  }
   async price(instrument: CandidateInstrument) {
     if (instrument.sourcePattern !== 'solana-token' || !instrument.mint || instrument.network !== 'solana') throw invalid();
     const data = object(await this.client.get(`/onchain/simple/networks/solana/token_price/${instrument.mint}?include_last_trade_timestamp=true`));

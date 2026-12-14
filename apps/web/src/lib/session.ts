@@ -41,6 +41,7 @@ export function createSessionStore() {
     owner = new AbortController();
     const { signal } = owner;
     const scope = {
+      accountId: account.accountId,
       signal,
       expire() {
         if (signal.aborted) return;

@@ -11,6 +11,28 @@ async function main() {
   const config = parseConfig(process.env), live = process.argv.includes('--live') && Boolean(config.COINGECKO_PRO_API_KEY);
   const client = new ProviderClient({ key: config.COINGECKO_PRO_API_KEY });
   const coin = new CoinReferenceAdapter(client), token = new SolanaTokenAdapter(client);
+  // Bounded opt-in checks for the proposed paper USD feeds. The routed mint
+  // source is still used by the default, historical coverage report below.
+  if (live && process.argv.includes('--references')) {
+    const quotesOnly = process.argv.includes('--quotes-only');
+    for (const candidate of candidates) {
+      try {
+        if (!quotesOnly) await checkIdentity(client, candidate);
+        if (candidate.classification === 'tokenized-equity-exposure') {
+          if (!quotesOnly) console.log(candidate.symbol, 'identity matched; corporate actions unresolved');
+          continue;
+        }
+        const snapshot = await (candidate.mint ? token.aggregate(candidate) : coin.price(candidate));
+        console.log(candidate.symbol, quotesOnly ? 'sample' : 'identity matched', snapshot.sourceId, snapshot.decimalPrice, snapshot.providerUpdatedAt, snapshot.retrievedAt);
+        if (!snapshot.providerUpdatedAt) process.exitCode = 1;
+      } catch (error) {
+        console.log(candidate.symbol, error instanceof ApiError ? error.code : 'PROBE_FAILED');
+        process.exitCode = 1;
+        if (error instanceof ApiError && error.code === 'UPSTREAM_RATE_LIMITED') break;
+      }
+    }
+    return;
+  }
   const report = [];
   let failed = false;
   for (const candidate of candidates) {

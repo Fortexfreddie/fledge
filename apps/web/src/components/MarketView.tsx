@@ -66,8 +66,8 @@ export function MarketView({
   const points = range === 'available' ? allPoints : pointsInRange(allPoints, range);
   const snapshot = price.data?.snapshot;
   const priceText = formatMarketUsd(snapshot?.decimalPrice);
-  const change = seriesChange(points);
-  const jump = largestStep(points);
+  const change = instrument.replayEnabled ? seriesChange(points) : null;
+  const jump = instrument.replayEnabled ? largestStep(points) : null;
   const jumpIndex = jump ? points.findIndex(point => point.at === jump.at) : -1;
   const jumpLeft = jumpIndex < 0 ? 50 : Math.min(82, Math.max(18, (jumpIndex / Math.max(1, points.length - 1)) * 100));
   const attribution = history.data?.attribution ?? price.data?.attribution;
@@ -209,7 +209,8 @@ export function MarketView({
 
       {history.status === 'ready' && <StatTiles points={allPoints} />}
 
-      {history.status === 'ready' && (
+      {!instrument.replayEnabled && <p className="mt-4 text-caption text-ink-soft">Raw token prices only. Splits and other unit changes haven’t been verified for practice returns.</p>}
+      {history.status === 'ready' && instrument.replayEnabled && (
         <div ref={nearRef}>
         {near ? (
           <Suspense fallback={<div className="mt-5 min-h-[322px] max-[400px]:min-h-[349px] sm:min-h-[222px]" aria-hidden="true"><Skeleton className="h-full min-h-[322px] max-[400px]:min-h-[349px] sm:min-h-[222px]" /></div>}>
@@ -290,7 +291,7 @@ export function MarketView({
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-caption text-ink-muted">
         <span className="inline-flex items-center gap-1">
           <Icon name="lock" size={14} />
-          Reference data · trading unavailable
+          {price.data?.tradeEnabled ? 'Reference price · virtual USD only' : 'Reference data · practice unavailable'}
         </span>
         <button
           type="button"

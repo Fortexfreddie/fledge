@@ -1,265 +1,166 @@
-/**
- * Practice-trading client. Shapes mirror `packages/contracts` (Phase 0);
- * the web app does not import the workspace package at runtime (see
- * audit/API_CAPABILITY.md §0.5). All amounts are decimal strings exactly
- * as the server returns them.
- */
-import { ApiError as TradeApiError, isOpaqueId, isRecord, requestJson, type AccountScope } from './api.ts';
+import {
+  financialReceiptSchema, observationHistorySchema, practiceHistorySchema, practiceListSchema,
+  practicePreviewSchema, practiceReadSchema, practiceRoundSchema, tradeCommandSchema,
+  type FinancialReceipt, type PracticePreview, type PracticeRead, type PracticeRound, type Rules, type TradeCommand
+} from '@fledge/contracts';
+import { matchesPracticeSource, practiceNumeric, practicePolicy, SimulationError, snapshotEligibility, validateAmount } from '@fledge/simulation-core';
+import { ApiError, isOpaqueId, isRecord, requestJson, type AccountScope } from './api.ts';
 
-export { TradeApiError };
-
-export interface TradePreview {
-  previewId: string;
-  roundId?: string;
-  instrumentId: string;
-  action: 'buy' | 'sell';
-  amountUsd: string;
-  units?: string;
-  acceptedPrice?: string;
-  [key: string]: unknown;
+export { ApiError as TradeApiError };
+export type RoundChange = { action: 'create' | 'reset'; startingCash: string } | { action: 'pause' | 'archive' } | { action: 'rules' | 'resume'; rules: Rules };
+export type RoundList = { activeRoundId: string | null; rounds: PracticeRound[]; nextCursor: string | null };
+export type Confirmation = { previewId: string; roundId: string; key: string };
+export type Review = { preview: PracticePreview; command: TradeCommand };
+export function definiteRejection(error: unknown) {
+  return error instanceof ApiError && !error.uncertain && [400, 404, 409].includes(error.status) &&
+    !['RETRY_REQUIRED', 'UNKNOWN', 'INVALID_RESPONSE'].includes(error.code);
+}
+export interface PracticeClient {
+  list(cursor?: string): Promise<RoundList>;
+  detail(id: string): Promise<PracticeRead>;
+  observe(round: PracticeRound): Promise<PracticeRead>;
+  change(round: PracticeRound | null, input: RoundChange, key: string): Promise<void>;
+  preview(data: PracticeRead, command: TradeCommand): Promise<Review>;
+  confirm(pair: Confirmation, review?: Review): Promise<FinancialReceipt>;
+  history(id: string, cursor?: string): Promise<ReturnType<typeof practiceHistorySchema.parse>>;
+  observations(id: string, cursor?: string): Promise<ReturnType<typeof observationHistorySchema.parse>>;
+  receipt(id: string, roundId: string): Promise<FinancialReceipt>;
 }
 
-export interface FinancialReceipt {
-  contractVersion: '1';
-  receiptId: string;
-  previewId: string;
-  roundId: string;
-  instrumentId: string;
-  action: 'buy' | 'sell';
-  amountUsd: string;
-  units: string;
-  acceptedPrice: string;
-  roundingResidualUsd: string;
-  resultingCash: string;
-  filledAt: string;
-  simulated: true;
-  [key: string]: unknown;
+export function parsePreview(raw: unknown, roundId: string, command: TradeCommand) {
+  const p = practicePreviewSchema.parse(raw);
+  if (p.roundId !== roundId || p.instrumentId !== command.instrumentId || p.action !== command.action || p.closePosition !== command.closePosition ||
+    p.position.instrumentId !== p.instrumentId || p.position.unitBasisVersion !== p.snapshot.unitBasisVersion || p.snapshot.instrumentId !== p.instrumentId ||
+    p.snapshot.decimalPrice !== p.acceptedPrice || p.policyVersion !== practiceNumeric.version || !matchesPracticeSource(p.snapshot) ||
+    snapshotEligibility(p.snapshot, Date.parse(p.expiresAt) - 1, practicePolicy) ||
+    (command.amountUsd && validateAmount(command.amountUsd, practiceNumeric) !== p.amountUsd)) throw new Error('Preview mismatch');
+  return p;
 }
 
-export interface ServerPosition {
-  instrumentId: string;
-  units: string;
-  remainingBasisUsd: string;
-  averageCostUsd?: string | null;
-  realizedPnlUsd: string;
+function checkReceipt(raw: unknown, roundId: string) {
+  const r = financialReceiptSchema.parse(raw);
+  if (r.roundId !== roundId || r.snapshot.instrumentId !== r.instrumentId || r.snapshot.decimalPrice !== r.acceptedPrice) throw new Error('Receipt mismatch');
+  return r;
 }
 
-export interface ServerPortfolio {
-  contractVersion: '1';
-  roundId: string;
-  startingCash: string;
-  cash: string;
-  status: string;
-  paused: boolean;
-  positions: ServerPosition[];
-  valuation?: { status: string; totalValue: string | null; roundPnlUsd: string | null; returnPercent: string | null };
+export function pendingConfirmation(raw: string | null): Confirmation | null {
+  if (raw === null) return null;
+  const value: unknown = JSON.parse(raw);
+  if (!isRecord(value) || !isOpaqueId(value.previewId) || !isOpaqueId(value.roundId) || !isOpaqueId(value.key)) throw new Error('Invalid saved confirmation');
+  return { previewId: value.previewId, roundId: value.roundId, key: value.key };
 }
 
-export type BuyReason = 'learn' | 'understand-business' | 'diversify' | 'other';
-
-export interface TradeCommandInput {
-  instrumentId: string;
-  action: 'buy' | 'sell';
-  amountUsd: string;
-  closePosition?: boolean;
-  reason?: BuyReason;
+function result(value: unknown) {
+  if (!isRecord(value) || value.contractVersion !== '1' || !isRecord(value.result)) throw new Error('Invalid command result');
+  return value.result;
+}
+const root = '/api/v1/rounds';
+const page = (cursor?: string) => `?limit=10&order=newest${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+export function accountPractice(scope: AccountScope): PracticeClient {
+  return {
+    list: cursor => requestJson(`${root}?limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`, practiceListSchema.parse, { scope }),
+    detail: id => requestJson(`${root}/${id}`, raw => {
+      const data = practiceReadSchema.parse(raw);
+      if (data.round.roundId !== id) throw new Error();
+      return data;
+    }, { scope }),
+    observe: round => requestJson(`${root}/${round.roundId}/observe`, raw => {
+      const data = practiceReadSchema.parse(result(raw)), obs = data.observation;
+      if (!obs || data.round.roundId !== round.roundId || obs.roundId !== round.roundId || obs.roundVersion !== data.round.stateVersion ||
+          obs.valuation.cash !== data.round.cash || obs.policyVersion !== data.round.policyVersion) throw new Error();
+      return data;
+    }, { method: 'POST', scope, idempotencyKey: crypto.randomUUID(), body: { contractVersion: '1', expectedStateVersion: round.stateVersion } }),
+    async change(round, input, key) {
+      const { action, ...fields } = input;
+      const path = action === 'create' ? root : `${root}/${round!.roundId}/${action}`;
+      const body = { contractVersion: '1', ...fields, ...(round && { expectedStateVersion: round.stateVersion }),
+        ...(action !== 'create' && action !== 'rules' && { confirmed: true }) };
+      await requestJson(path, raw => practiceRoundSchema.parse(result(raw).round), {
+        method: action === 'rules' ? 'PATCH' : 'POST', scope, idempotencyKey: key, body
+      });
+    },
+    async preview({ round }, raw) {
+      const command = tradeCommandSchema.parse(raw);
+      const preview = await requestJson(`${root}/${round.roundId}/trade-previews`, value => parsePreview(value, round.roundId, command), {
+        method: 'POST', scope, body: command
+      });
+      return { preview, command };
+    },
+    confirm: (pair, review) => requestJson(`/api/v1/trade-previews/${pair.previewId}/confirm`, raw => {
+      const receipt = checkReceipt(raw, pair.roundId);
+      if (receipt.previewId !== pair.previewId || (review && (review.preview.snapshot.snapshotId !== receipt.snapshot.snapshotId ||
+        (['amountUsd', 'units', 'acceptedPrice', 'instrumentId', 'action', 'resultingCash', 'realizedPnlUsd', 'basisRemovedUsd', 'roundingResidualUsd'] as const)
+          .some(key => review.preview[key] !== receipt[key])))) throw new Error('Receipt mismatch');
+      return receipt;
+    }, { method: 'POST', scope, idempotencyKey: pair.key, body: { contractVersion: '1' } }),
+    history: (id, cursor) => requestJson(`${root}/${id}/history${page(cursor)}`, raw => {
+      const data = practiceHistorySchema.parse(raw);
+      data.receipts.forEach(r => checkReceipt(r, id));
+      return data;
+    }, { scope }),
+    observations: (id, cursor) => requestJson(`${root}/${id}/observations${page(cursor)}`, raw => {
+      const data = observationHistorySchema.parse(raw);
+      if (data.observations.some(o => o.roundId !== id)) throw new Error();
+      return data;
+    }, { scope }),
+    receipt: (id, roundId) => requestJson(`/api/v1/receipts/${id}`, raw => {
+      const receipt = checkReceipt(raw, roundId);
+      if (receipt.receiptId !== id) throw new Error();
+      return receipt;
+    }, { scope })
+  };
 }
 
-/** Plain-language translations for the server's disabled-reason codes. */
-export const disabledReasonText: Record<string, string> = {
-  'OPEN-01_SOURCE_COVERAGE':
-    'We do not have reliable enough price coverage for this asset yet.',
-  'OPEN-02_UNIT_VALIDATION':
-    'We have not finished checking exactly what one unit of this asset means.',
-  'OPEN-03_FRESHNESS_POLICY':
-    'We have not agreed how fresh a price must be before it can be used.',
-  'OPEN-05_NUMERIC_POLICY':
-    'We have not finished agreeing the exact rounding rules for practice trades.'
+const messages: Record<string, string> = {
+  NETWORK: 'The practice service couldn’t be reached. Check your connection and refresh your portfolio.',
+  TIMEOUT: 'The practice service took too long to respond. Check your portfolio before retrying.',
+  DATABASE_UNAVAILABLE: 'Practice storage is unavailable. Refresh your portfolio when the service recovers.',
+  NUMERIC_POLICY_UNAVAILABLE: 'This round uses a previous accounting policy. Its history remains available.',
+  NOT_FOUND: 'This practice record wasn’t found for the signed-in account. Refresh your portfolio or sign in again.',
+  INVALID_RESPONSE: 'The practice service returned an unexpected result. Refresh to check your saved round.',
+  'OPEN-02_UNIT_VALIDATION': 'Token splits, dividends and unit changes aren’t verified. You can still explore the chart.',
+  RETRY_REQUIRED: 'Your round is busy. Retry the original request in a moment.',
+  'OPEN-01_SOURCE_COVERAGE': 'We do not have reliable enough price coverage for this asset yet.',
+  SOURCE_NOT_VALIDATED: 'This source isn’t eligible for practice right now.',
+  PRICE_UNAVAILABLE: 'A fresh reference price is unavailable. Try again later.',
+  PRICE_STALE: 'That price is too old to use. Check for a fresh price.',
+  PROVIDER_NOT_CONFIGURED: 'Market data is taking a breather.',
+  LIVE_TRADING_DISABLED: 'Practice is not switched on yet for this service.',
+  INSUFFICIENT_CASH: 'Not enough practice cash. Try a smaller amount.',
+  INSUFFICIENT_UNITS: 'You don’t hold enough units. Try a smaller amount or sell all.',
+  INVALID_AMOUNT: 'Enter $0.01 to $1,000,000 with at most two decimal places. A position can hold up to 10 billion units.',
+  INVALID_RULE: 'Use a positive amount or a percentage up to 100, with at most two decimal places.',
+  VALIDATION_ERROR: 'Check the amounts and choices, then try again.',
+  RULE_BLOCKED: 'This buy exceeds your practice rules. Check the allowed assets, buy amount and allocation limit.',
+  LOSS_PAUSED: 'New buys are paused. Review your rules in Portfolio. Eligible sales are still available.',
+  LOSS_THRESHOLD_STILL_BREACHED: 'Your loss still meets this limit. Review the threshold or keep buys paused.',
+  VALUATION_INCOMPLETE: 'Some prices are missing. A complete valuation is needed for this action.',
+  ROUND_ARCHIVED: 'This round is archived. Open Portfolio to see your current round.',
+  ACTIVE_ROUND_EXISTS: 'An active round already exists. Refresh to see it.',
+  ROUND_CHANGED: 'Your round changed. Review the latest values before trying again.',
+  PREVIEW_EXPIRED: 'This preview expired. Review a new price before confirming.',
+  PREVIEW_INVALIDATED: 'The round or rules changed. Review the updated trade before confirming.',
+  PREVIEW_ALREADY_USED: 'This preview already has a receipt. Check your history.',
+  REFRESH_REQUIRED: 'Your portfolio changed. Review a new preview.',
+  IDEMPOTENCY_CONFLICT: 'That command was already used. Check your history.',
+  AUTH_REQUIRED: 'Your sign-in has run out. Sign in again to see your portfolio.',
+  RATE_LIMITED: 'Too many tries. Wait a moment before trying again.',
+  STORAGE: 'Browser storage is unavailable or full. Check your settings before continuing.'
 };
-
-export function describeDisabledReasons(reasons: string[]): string[] {
-  if (!reasons.length) {
-    return ['Practice trading is not available for this asset yet.'];
+export function describeDisabledReasons(codes: string[]) {
+  return (codes.length ? codes : ['']).map(code => messages[code] ?? 'Practice trading is not available for this asset yet.');
+}
+export function mapTradeError(error: unknown) {
+  const code = error instanceof ApiError || error instanceof SimulationError ? error.code : '';
+  if (code === 'CSRF_REJECTED' || code === 'ORIGIN_NOT_ALLOWED') {
+    return typeof location !== 'undefined' && location.hostname === '127.0.0.1' && location.port === '5173'
+      ? 'This address isn’t approved for account changes. Open http://localhost:5173/portfolio and sign in there. Guest rounds stay in the original browser address.'
+      : 'This address isn’t approved for account changes. Open Fledge at its usual address and sign in again.';
   }
-  return reasons.map(
-    code => disabledReasonText[code] ?? 'Practice trading is not available for this asset yet.'
-  );
-}
-
-/** Calm, blame-free mapping from API failures to learner-facing copy. */
-export function mapTradeError(error: unknown): { title: string; message: string } {
-  if (error instanceof TradeApiError) {
-    if (error.uncertain) {
-      return { title: 'We couldn’t confirm the result.', message: 'Check your practice account before starting another trade.' };
-    }
-    if (error.code === 'NETWORK' || error.code === 'TIMEOUT') {
-      return { title: 'We could not reach the practice service.', message: 'Check your connection, then try again.' };
-    }
-    switch (error.code) {
-      case 'LIVE_TRADING_DISABLED':
-        return {
-          title: 'Practice trading is not switched on yet.',
-          message: 'The practice market is still being checked. You can keep exploring prices and lessons meanwhile.'
-        };
-      case 'RATE_LIMITED':
-      case 'UPSTREAM_RATE_LIMITED':
-        return {
-          title: 'Too many tries at once.',
-          message: 'Wait a moment, then try again. Nothing has been changed.'
-        };
-      case 'AUTH_REQUIRED':
-      case 'SESSION_EXPIRED':
-      case 'UNAUTHORIZED':
-        return {
-          title: 'Your sign-in has run out.',
-          message: 'Sign in again, then come back to this asset. Nothing has been changed.'
-        };
-      case 'INSUFFICIENT_CASH':
-      case 'INSUFFICIENT_FUNDS':
-        return {
-          title: 'Not enough practice cash for that amount.',
-          message: 'Try a smaller amount. Your practice cash has not changed.'
-        };
-      case 'INSUFFICIENT_UNITS':
-      case 'INSUFFICIENT_POSITION':
-        return {
-          title: 'That is more than this practice portfolio holds.',
-          message: 'Try a smaller amount, or choose “sell everything” if you meant to close the position.'
-        };
-      case 'PRICE_STALE':
-      case 'STALE_PRICE':
-        return {
-          title: 'That price is too old to use.',
-          message: 'Prices here are checked for freshness before any practice trade. Try again in a moment.'
-        };
-      case 'PROVIDER_NOT_CONFIGURED':
-      case 'PROVIDER_UNAVAILABLE':
-      case 'MARKET_UNAVAILABLE':
-        return {
-          title: 'Market data is taking a breather.',
-          message: 'We could not reach the price service. Your practice portfolio is safe.'
-        };
-      case 'IDEMPOTENCY_CONFLICT':
-        return {
-          title: 'That confirmation was already used.',
-          message: 'Start again from the amount step. Nothing extra has been traded.'
-        };
-      case 'REFRESH_REQUIRED':
-        return {
-          title: 'Things changed while you were reviewing.',
-          message: 'Please review the latest numbers, then confirm again.'
-        };
-      default:
-        return {
-          title: 'That did not go through.',
-          message: 'Nothing has been changed. You can try again, or come back later.'
-        };
-    }
+  if (messages[code]) return messages[code];
+  if (error instanceof ApiError) {
+    const reference = error.requestId && isOpaqueId(error.requestId) ? ` Reference: ${error.requestId}` : '';
+    return (error.uncertain ? 'We couldn’t confirm the result. Check your portfolio before trying again.' : `The practice service declined this request (${error.status}). Refresh your portfolio.`) + reference;
   }
-  if (error instanceof TypeError) {
-    return {
-      title: 'We could not reach the practice service.',
-      message: 'Check your connection, then try again. Nothing has been changed.'
-    };
-  }
-  return {
-    title: 'That did not go through.',
-    message: 'Nothing has been changed. You can try again, or come back later.'
-  };
-}
-
-export function newIdempotencyKey(): string {
-  return `web-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
-}
-
-function isDecimal(value: unknown, signed = false): value is string {
-  return typeof value === 'string' && (signed || !value.startsWith('-')) && /^-?(0|[1-9]\d{0,29})(\.\d{1,64})?$/.test(value);
-}
-
-export function createRound(startingCash: string, idempotencyKey: string, scope: AccountScope) {
-  return requestJson('/api/v1/rounds', value => {
-    if (!isRecord(value) || value.contractVersion !== '1' || !isRecord(value.result) || !isRecord(value.result.round) ||
-        !isOpaqueId(value.result.round.roundId) || !isDecimal(value.result.round.cash)) throw new Error();
-    return { roundId: value.result.round.roundId, cash: value.result.round.cash };
-  }, { method: 'POST', idempotencyKey, body: { contractVersion: '1', startingCash }, scope });
-}
-
-function parseTrade(value: unknown): TradePreview {
-  if (!isRecord(value) || value.contractVersion !== '1' || value.simulated !== true ||
-      !isOpaqueId(value.previewId) || typeof value.instrumentId !== 'string' || !isOpaqueId(value.roundId) ||
-      (value.action !== 'buy' && value.action !== 'sell') || !isDecimal(value.amountUsd) ||
-      !isDecimal(value.units) || !isDecimal(value.acceptedPrice)) throw new Error();
-  return { previewId: value.previewId, instrumentId: value.instrumentId, roundId: value.roundId, action: value.action,
-    amountUsd: value.amountUsd, units: value.units, acceptedPrice: value.acceptedPrice };
-}
-
-export async function createTradePreview(roundId: string, input: TradeCommandInput, scope: AccountScope): Promise<TradePreview> {
-  const body: Record<string, unknown> = {
-    contractVersion: '1',
-    instrumentId: input.instrumentId,
-    action: input.action,
-    amountUsd: input.amountUsd,
-    closePosition: input.closePosition ?? false
-  };
-  if (input.action === 'buy') body.privateContent = { reason: input.reason ?? 'learn' };
-  return requestJson(`/api/v1/rounds/${encodeURIComponent(roundId)}/trade-previews`, value => {
-    const preview = parseTrade(value);
-    if (preview.roundId !== roundId || preview.instrumentId !== input.instrumentId || preview.action !== input.action) throw new Error();
-    return preview;
-  }, { method: 'POST', body, scope });
-}
-
-export async function confirmTrade(previewId: string, idempotencyKey: string, scope: AccountScope): Promise<FinancialReceipt> {
-  return requestJson<FinancialReceipt>(`/api/v1/trade-previews/${encodeURIComponent(previewId)}/confirm`, value => {
-    const trade = parseTrade(value);
-    if (!isRecord(value) || trade.previewId !== previewId || !isOpaqueId(value.receiptId) || !trade.roundId ||
-        !trade.units || !trade.acceptedPrice || !isDecimal(value.resultingCash) || !isDecimal(value.roundingResidualUsd, true) ||
-        typeof value.filledAt !== 'string' || !Number.isFinite(Date.parse(value.filledAt))) throw new Error();
-    return { ...trade, contractVersion: '1', simulated: true, roundId: trade.roundId, units: trade.units, acceptedPrice: trade.acceptedPrice,
-      receiptId: value.receiptId, resultingCash: value.resultingCash, roundingResidualUsd: value.roundingResidualUsd, filledAt: value.filledAt };
-  }, { method: 'POST', idempotencyKey, body: { contractVersion: '1' }, scope });
-}
-
-function parsePosition(value: unknown): ServerPosition {
-  if (!isRecord(value) || typeof value.instrumentId !== 'string' || !value.instrumentId || !isDecimal(value.units) ||
-      !isDecimal(value.remainingBasisUsd) || !isDecimal(value.realizedPnlUsd, true) ||
-      (value.averageCostUsd != null && !isDecimal(value.averageCostUsd))) throw new Error();
-  return {
-    instrumentId: value.instrumentId, units: value.units, remainingBasisUsd: value.remainingBasisUsd,
-    realizedPnlUsd: value.realizedPnlUsd, ...(value.averageCostUsd !== undefined && { averageCostUsd: value.averageCostUsd })
-  };
-}
-
-function parseValuation(value: unknown): NonNullable<ServerPortfolio['valuation']> {
-  if (!isRecord(value)) throw new Error();
-  const { status, totalValue, roundPnlUsd, returnPercent } = value;
-  if (status === 'complete' && isDecimal(totalValue) && isDecimal(roundPnlUsd, true) && isDecimal(returnPercent, true)) {
-    return { status, totalValue, roundPnlUsd, returnPercent };
-  }
-  if ((status === 'incomplete' || status === 'archived') && totalValue === null && roundPnlUsd === null && returnPercent === null) {
-    return { status, totalValue, roundPnlUsd, returnPercent };
-  }
-  throw new Error();
-}
-
-export function fetchServerPortfolio(roundId: string, scope: AccountScope): Promise<ServerPortfolio> {
-  return requestJson<ServerPortfolio>(`/api/v1/rounds/${encodeURIComponent(roundId)}/portfolio`, value => {
-    if (!isRecord(value) || value.contractVersion !== '1' || value.roundId !== roundId || value.simulated !== true ||
-        !isDecimal(value.startingCash) || !isDecimal(value.cash) || typeof value.paused !== 'boolean' ||
-        (value.status !== 'active' && value.status !== 'archived') || !Array.isArray(value.positions)) throw new Error();
-    const valuation = parseValuation(value.valuation);
-    if ((value.status === 'archived') !== (valuation.status === 'archived')) throw new Error();
-    return {
-      contractVersion: '1', roundId, cash: value.cash, startingCash: value.startingCash, status: value.status,
-      paused: value.paused, positions: value.positions.map(parsePosition), valuation
-    };
-  }, { scope });
-}
-
-/** Review-step sentence built from the *preview* the server returned. */
-export function reviewSentence(input: TradeCommandInput, assetName: string, priceEstimate: string | null, unitsEstimate: string | null, symbol: string): string {
-  const verb = input.action === 'buy' ? 'practice-buy' : 'practice-sell';
-  const pricePart = priceEstimate ? ` at about ${priceEstimate}` : '';
-  const unitsPart = unitsEstimate ? `. You'd get about ${unitsEstimate} ${symbol}` : '';
-  return `You're about to ${verb} $${input.amountUsd} of ${assetName}${pricePart}${unitsPart}. Practice money only.`;
+  return 'We could not reach your practice data. Please refresh and try again.';
 }

@@ -27,6 +27,10 @@ export class OwnerGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<ActorRequest>();
     const actor = await this.verifier.verify(request);
     if (!actor) throw new ApiError(401, 'AUTH_REQUIRED', 'A valid signed-in session is required.');
+    // A tab can still hold a previous view after a cookie change. This header
+    // can only reject a mismatch; it never grants authority.
+    const expected = request.headers['x-practice-account'];
+    if (expected !== undefined && expected !== actor.accountId) throw new ApiError(401, 'AUTH_REQUIRED', 'The selected practice account changed.');
     this.browser.assert(request);
     this.limiter.accept(actor.accountId);
     request.verifiedActor = actor;

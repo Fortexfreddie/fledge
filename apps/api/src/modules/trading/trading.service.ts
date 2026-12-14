@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, gt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, lt, sql } from 'drizzle-orm';
 import { createHash, randomUUID } from 'node:crypto';
 import {
-  createRoundSchema, financialReceiptSchema, historyQuerySchema, idempotencyKeySchema,
-  tradeCommandSchema, type FinancialReceipt, type InstrumentId, type ReferenceSnapshot, type Rules, type TradeCommand
+  createRoundSchema, financialReceiptSchema, financialHistoryQuerySchema, idempotencyKeySchema,
+  tradeCommandSchema, type FinancialReceipt, type ReferenceSnapshot, type Rules, type TradeCommand
 } from '@fledge/contracts';
-import { averageCost, calculateTrade, noRules, requireSnapshot, shouldLatchPause, validateAmount, validateRules, valuePortfolio, type Portfolio } from '@fledge/simulation-core';
+import { averageCost, calculateTrade, heldInstruments, noRules, previewDeadline, requireSnapshot, shouldLatchPause, validateAmount, validateRules, valuePortfolio, type Portfolio } from '@fledge/simulation-core';
 import { Database, type Transaction } from '../../platform/database';
 import { ApiError } from '../../platform/errors';
 import { cashJournal, fills, idempotency, learnerStates, learningContent, positions, previewLearning, previews, rounds, snapshots, ruleRevisions } from '../../platform/schema';
@@ -42,9 +42,6 @@ export class TradingService {
   private async held(roundId: string) {
     return this.database.requireDb().select().from(positions).where(eq(positions.roundId, roundId)).orderBy(asc(positions.instrumentId));
   }
-  private ids(held: Portfolio['positions'], extra?: InstrumentId) {
-    return [...new Set([...held.filter((p) => p.units !== '0').map((p) => p.instrumentId), ...(extra ? [extra] : [])])];
-  }
   private active(round: Round, selectedRoundId: string | null) {
     if (round.status !== 'active') throw new ApiError(409, 'ROUND_ARCHIVED', 'Archived rounds are read-only.');
     if (selectedRoundId !== round.id) throw new ApiError(409, 'PREVIEW_INVALIDATED', 'The selected round changed.');
@@ -69,18 +66,18 @@ export class TradingService {
   async createPreview(actorId: string, roundId: string, input: unknown) {
     const command = tradeCommandSchema.parse(input), policy = this.runtime.policy();
     const initial = await this.ownedRound(actorId, roundId);
+    if (initial.status !== 'active') throw new ApiError(409, 'ROUND_ARCHIVED', 'Archived rounds are read-only.');
     if (initial.policyVersion !== policy.numeric.version) throw new ApiError(503, 'NUMERIC_POLICY_UNAVAILABLE', 'The original numeric policy for this round is required.');
     const held = await this.held(roundId);
-    const data = await this.runtime.fetchSnapshots(this.ids(held, command.instrumentId));
-    const accepted = data[command.instrumentId];
-    if (!accepted) throw new ApiError(503, 'PRICE_UNAVAILABLE', 'No eligible reference price is available.');
-    this.runtime.assertInstrument(accepted);
+    const fetched = await this.runtime.fetchSnapshots(heldInstruments(held, command.instrumentId));
     return this.database.requireDb().transaction(async (tx) => {
       const { learner, round } = await this.lockRound(tx, actorId, roundId);
       this.active(round, learner.activeRoundId);
       if (round.stateVersion !== initial.stateVersion || round.ruleVersion !== initial.ruleVersion) throw new ApiError(409, 'REFRESH_REQUIRED', 'Round changed while prices were fetched. Create a new preview.');
       const lockedHeld = await tx.select().from(positions).where(eq(positions.roundId, roundId)).orderBy(asc(positions.instrumentId)).for('update');
+      const data = await this.runtime.recheck(fetched, tx, command.instrumentId);
       const now = this.clock.now(); // after lock waits, not before
+      const accepted = requireSnapshot(data[command.instrumentId], now.getTime(), policy);
       const portfolio = this.portfolio(round, lockedHeld);
       const valuation = valuePortfolio(portfolio, data, now.getTime(), policy);
       const paused = shouldLatchPause(portfolio, valuation, round.rules, policy.numeric);
@@ -101,7 +98,7 @@ export class TradingService {
         // JSONB key order is not stable; compare the validated fields canonically.
         if (!saved || canonical(saved.facts) !== canonical(accepted)) throw new ApiError(409, 'SNAPSHOT_CONFLICT', 'Snapshot identity was reused.');
       }
-      const id = randomUUID(), expiresAt = new Date(now.getTime() + policy.freshness.previewValidityMs);
+      const id = randomUUID(), expiresAt = new Date(previewDeadline(accepted, now.getTime(), policy));
       const financialCommand = {
         contractVersion: command.contractVersion, instrumentId: command.instrumentId, action: command.action,
         amountUsd: command.amountUsd, closePosition: command.closePosition
@@ -116,7 +113,9 @@ export class TradingService {
         status: 'ready' as const,
         preview: {
           contractVersion: '1', previewId: id, roundId, instrumentId: command.instrumentId, action: command.action,
-          amountUsd: terms.amountUsd, units: terms.units, acceptedPrice: terms.acceptedPrice,
+          amountUsd: terms.amountUsd, units: terms.units, acceptedPrice: terms.acceptedPrice, closePosition: command.closePosition,
+          position: terms.position, basisRemovedUsd: terms.basisRemovedUsd, realizedPnlUsd: terms.realizedPnlUsd,
+          rules: round.rules, stateVersion: round.stateVersion + (paused && !round.paused ? 1 : 0),
           resultingCash: terms.resultingCash, resultingAllocationPercent: terms.resultingAllocationPercent,
           roundingResidualUsd: terms.roundingResidualUsd, ruleOutcomes: terms.rulesChecked,
           snapshot: accepted, expiresAt: expiresAt.toISOString(), policyVersion: policy.numeric.version,
@@ -146,7 +145,8 @@ export class TradingService {
     if (existing) return { status: 'filled' as const, receipt: existing };
     const policy = this.runtime.policy();
     const initialHeld = await this.held(initialPreview.roundId);
-    const data = await this.runtime.fetchSnapshots(this.ids(initialHeld, initialPreview.command.instrumentId));
+    const fetched = await this.runtime.fetchSnapshots(heldInstruments(initialHeld, initialPreview.command.instrumentId))
+      .then(data => ({ data }), (error: unknown) => ({ error }));
     return this.database.requireDb().transaction(async (tx) => {
       const { learner, round } = await this.lockRound(tx, actorId, initialPreview.roundId);
       // A retry may have committed while this request waited on learner state.
@@ -157,16 +157,19 @@ export class TradingService {
       if (!preview) throw new ApiError(404, 'NOT_FOUND', 'Preview not found.');
       if (preview.consumedAt) throw new ApiError(409, 'PREVIEW_ALREADY_USED', 'This preview already has a completed fill.');
       const lockedHeld = await tx.select().from(positions).where(eq(positions.roundId, round.id)).orderBy(asc(positions.instrumentId)).for('update');
+      if ('error' in fetched) throw fetched.error;
+      const data = await this.runtime.recheck(fetched.data, tx, preview.command.instrumentId);
       const now = this.clock.now();
-      if (now >= preview.expiresAt) throw new ApiError(409, 'PREVIEW_EXPIRED', 'Confirm a new preview.');
+      if (now < preview.createdAt || now >= preview.expiresAt) throw new ApiError(409, 'PREVIEW_EXPIRED', 'Confirm a new preview.');
       if (preview.policyVersion !== policy.numeric.version || round.policyVersion !== policy.numeric.version) throw new ApiError(409, 'PREVIEW_INVALIDATED', 'The policy changed. Confirm a new preview.');
       if (preview.roundVersion !== round.stateVersion || preview.ruleVersion !== round.ruleVersion || preview.learnerVersion !== learner.version) {
-        const uncovered = this.ids(lockedHeld).some((id) => !data[id]);
+        const uncovered = heldInstruments(lockedHeld).some((id) => !data[id]);
         throw new ApiError(409, uncovered ? 'REFRESH_REQUIRED' : 'PREVIEW_INVALIDATED', 'State changed. Confirm a new preview.');
       }
       const [snapshot] = await tx.select().from(snapshots).where(eq(snapshots.id, preview.snapshotId));
       if (!snapshot) throw new ApiError(409, 'PRICE_UNAVAILABLE', 'Accepted reference data is unavailable.');
       this.runtime.assertInstrument(snapshot.facts);
+      if (snapshot.id !== snapshot.facts.snapshotId || snapshot.instrumentId !== preview.command.instrumentId || snapshot.decimalPrice !== snapshot.facts.decimalPrice) throw new ApiError(409, 'SNAPSHOT_CONFLICT', 'Accepted facts changed.');
       const [privateData] = await tx.select().from(previewLearning).where(and(eq(previewLearning.previewId, previewId), eq(previewLearning.ownerId, actorId)));
       const command: TradeCommand = { ...preview.command, ...(privateData ? { privateContent: privateData.content } : {}) };
       const portfolio = this.portfolio(round, lockedHeld);
@@ -176,6 +179,7 @@ export class TradingService {
       // calculateTrade checks snapshot eligibility, but LOSS_PAUSED is handled
       // below to keep the status transition committed on a rejection.
       requireSnapshot(snapshot.facts, now.getTime(), policy);
+      requireSnapshot(data[command.instrumentId], now.getTime(), policy);
       if (paused && preview.command.action === 'buy') {
         if (!round.paused) {
           await tx.update(rounds).set({ paused: true, pauseReason: 'loss', stateVersion: sql`${rounds.stateVersion} + 1` }).where(eq(rounds.id, round.id));
@@ -184,6 +188,7 @@ export class TradingService {
         return this.blockedPause();
       }
       const terms = calculateTrade({ ...portfolio, paused }, command, snapshot.facts, data, round.rules, now.getTime(), policy);
+      if (canonical(terms.position) !== canonical(preview.terms.position)) throw new ApiError(409, 'PREVIEW_INVALIDATED', 'The position changed.');
       // Fresh valuation may change allocation outcomes, but immutable economic
       // terms may never change. Price, cash, units and basis stay accepted.
       for (const field of ['amountUsd', 'units', 'acceptedPrice', 'roundingResidualUsd', 'resultingCash', 'basisRemovedUsd', 'realizedPnlUsd'] as const) {
@@ -205,7 +210,7 @@ export class TradingService {
           realizedPnlUsd: terms.position.realizedPnlUsd, unitBasisVersion: terms.position.unitBasisVersion
         }
       });
-      await tx.update(rounds).set({ cash: terms.resultingCash, paused, pauseReason: paused ? round.pauseReason ?? 'loss' : null, stateVersion: sql`${rounds.stateVersion} + 1` }).where(eq(rounds.id, round.id));
+      await tx.update(rounds).set({ cash: terms.resultingCash, paused: terms.pauseAfterFill, pauseReason: terms.pauseAfterFill ? round.pauseReason ?? 'loss' : null, stateVersion: sql`${rounds.stateVersion} + 1` }).where(eq(rounds.id, round.id));
       if (privateData) await tx.insert(learningContent).values({ fillId: id, ownerId: actorId, content: privateData.content });
       await tx.update(previews).set({ consumedAt: now }).where(eq(previews.id, previewId));
       await tx.insert(idempotency).values({ actorId, operation, key, digest, resultFillId: id, createdAt: now });
@@ -234,8 +239,9 @@ export class TradingService {
   }
   async history(actorId: string, roundId: string, rawQuery: unknown) {
     await this.ownedRound(actorId, roundId);
-    const query = historyQuerySchema.parse(rawQuery);
-    const rows = await this.database.requireDb().select({ fill: fills, snapshot: snapshots.facts }).from(fills).innerJoin(snapshots, eq(fills.snapshotId, snapshots.id)).where(and(eq(fills.roundId, roundId), eq(fills.ownerId, actorId), query.cursor ? gt(fills.sequence, BigInt(query.cursor)) : undefined)).orderBy(asc(fills.sequence)).limit(query.limit + 1);
+    const query = financialHistoryQuerySchema.parse(rawQuery), newest = query.order === 'newest';
+    const cursor = query.cursor ? (newest ? lt : gt)(fills.sequence, BigInt(query.cursor)) : undefined;
+    const rows = await this.database.requireDb().select({ fill: fills, snapshot: snapshots.facts }).from(fills).innerJoin(snapshots, eq(fills.snapshotId, snapshots.id)).where(and(eq(fills.roundId, roundId), eq(fills.ownerId, actorId), cursor)).orderBy((newest ? desc : asc)(fills.sequence)).limit(query.limit + 1);
     const page = rows.slice(0, query.limit);
     return { contractVersion: '1', receipts: page.map((r) => this.projectReceipt(r.fill, r.snapshot)), nextCursor: rows.length > query.limit ? page.at(-1)?.fill.sequence.toString() ?? null : null };
   }
@@ -249,7 +255,7 @@ export class TradingService {
     };
     const policy = this.runtime.policy();
     if (policy.numeric.version !== round.policyVersion) throw new ApiError(503, 'NUMERIC_POLICY_UNAVAILABLE', 'The original numeric policy for this round is required.');
-    const data = await this.runtime.fetchSnapshots(this.ids(held));
+    const data = await this.runtime.recheck(await this.runtime.fetchSnapshots(heldInstruments(held)));
     // Repeatable-read query snapshot is not held over provider I/O. Detect a
     // concurrent mutation rather than combine money/holdings from two states.
     const current = await this.ownedRound(actorId, roundId);
@@ -258,7 +264,8 @@ export class TradingService {
     return {
       contractVersion: '1', roundId, startingCash: round.startingCash, cash: round.cash, status: round.status, paused: round.paused,
       positions: held.map((p) => ({ instrumentId: p.instrumentId, units: p.units, remainingBasisUsd: p.remainingBasisUsd, averageCostUsd: averageCost(p, policy.numeric), realizedPnlUsd: p.realizedPnlUsd, unitBasisVersion: p.unitBasisVersion })),
-      valuation: value, policyVersion: round.policyVersion, simulated: true
+      valuation: value, policyVersion: round.policyVersion, simulated: true, snapshots: Object.values(data),
+      stateVersion: round.stateVersion, rules: round.rules, pauseReason: round.pauseReason
     };
   }
 

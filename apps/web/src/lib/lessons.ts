@@ -8,7 +8,7 @@ export const lessons: Lesson[] = [
     description: 'Understand the numbers before you explore an asset. A short lesson to find your feet.',
     sections: [
       { id: 'practice-money-1', title: 'Practice money gives you room to learn.', simpler: 'Practice money is pretend money for learning. You cannot take it out or spend it for real.', text: 'A practice portfolio uses virtual USD. You can use it to understand how a portfolio works. It cannot be withdrawn, redeemed, or spent.' },
-      { id: 'practice-money-2', title: 'An example helps you look around.', simpler: 'The portfolio here is an example with made-up amounts. Reading it is a safe way to learn.', text: 'The portfolio in this version of Fledge is an example. Its prices and holdings are fictional, and practice trades are unavailable. Your learning answers and reflections can be saved on this device.' },
+      { id: 'practice-money-2', title: 'Start with a balance you choose.', simpler: 'Practice with pretend money and see how prices change your total.', text: 'A practice round starts with virtual cash. Simulated purchases use current reference prices when they’re available. You can also explore charts without making a trade.' },
       { id: 'practice-money-3', title: 'A small question is a useful first step.', simpler: 'Asking what an asset is, and why its price moves, teaches you even without trading.', text: 'Before choosing an asset, ask what it represents, why its price might change, and what you still need to understand. You do not need to make a trade to learn something.' }
     ],
     question: 'What can you do with virtual USD?',

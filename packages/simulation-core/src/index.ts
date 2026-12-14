@@ -1,4 +1,6 @@
 import Decimal from 'decimal.js';
+import { matchesPracticeSource, practicePolicy } from './practice';
+export * from './practice';
 import {
   decimalString, historicalReplaySnapshotSchema, historicalSampleSchema, positiveDecimal, rulesSchema, snapshotSchema, tradeCommandSchema,
   type InstrumentId, type Rules, type SimulationSnapshot, type SnapshotSet, type TradeCommand
@@ -20,6 +22,7 @@ export interface NumericPolicy {
   maxUsd: string;
   maxPrice: string;
   maxUnits: string;
+  closeSettlement?: 'exact';
 }
 export interface ExecutionPolicy {
   numeric: NumericPolicy;
@@ -49,7 +52,7 @@ export function validateAmount(value: string, policy: NumericPolicy): string {
   if (!parsed.success) throw new SimulationError('INVALID_AMOUNT', 'Use a bounded positive decimal string.');
   const D = arithmetic(policy);
   const amount = new D(value);
-  if (amount.decimalPlaces() > policy.usdScale || amount.gt(policy.maxUsd)) throw new SimulationError('INVALID_AMOUNT', 'Amount exceeds the selected policy precision or bound.');
+  if ((value.split('.')[1]?.length ?? 0) > policy.usdScale || amount.gt(policy.maxUsd)) throw new SimulationError('INVALID_AMOUNT', 'Amount exceeds the selected policy precision or bound.');
   return amount.toFixed();
 }
 export function validateRules(rules: Rules, policy: NumericPolicy): Rules {
@@ -58,7 +61,7 @@ export function validateRules(rules: Rules, policy: NumericPolicy): Rules {
   if (parsed.lossThresholdUsd) validateAmount(parsed.lossThresholdUsd, policy);
   if (parsed.maxAllocationPercent) {
     const limit = new (arithmetic(policy))(parsed.maxAllocationPercent);
-    if (limit.gt(100) || limit.decimalPlaces() > policy.percentScale) throw new SimulationError('INVALID_RULE', 'Allocation exceeds the selected policy precision or 100%.');
+    if (limit.gt(100) || (parsed.maxAllocationPercent.split('.')[1]?.length ?? 0) > policy.percentScale) throw new SimulationError('INVALID_RULE', 'Allocation exceeds the selected policy precision or 100%.');
   }
   return parsed;
 }
@@ -80,11 +83,13 @@ export function snapshotEligibility(snapshot: SimulationSnapshot | undefined, no
   }
   const expectedStatus = policy.numeric.scope === 'approved-live' ? 'validated' : 'test-only-fixture';
   if (snapshot.validationStatus !== expectedStatus || (snapshot.sourceKind === 'fixture') !== (policy.numeric.scope === 'test-only-fixture')) return 'SOURCE_NOT_VALIDATED';
-  const providerTime = snapshot.providerUpdatedAt ?? snapshot.lastTradeAt;
+  const live = policy.numeric.scope === 'approved-live';
+  if (live && (!matchesPracticeSource(snapshot) || policy.numeric.version !== practicePolicy.numeric.version || snapshot.freshnessStatus !== 'eligible' || snapshot.lastTradeAt !== null)) return 'SOURCE_NOT_VALIDATED';
+  const providerTime = snapshot.providerUpdatedAt ?? (live ? null : snapshot.lastTradeAt);
   if (!providerTime || !Number.isFinite(nowMs)) return 'PRICE_UNAVAILABLE';
   const providerAge = nowMs - Date.parse(providerTime);
   const retrievalAge = nowMs - Date.parse(snapshot.retrievedAt);
-  if (providerAge < 0 || retrievalAge < 0 || providerAge > policy.freshness.maxProviderAgeMs || retrievalAge > policy.freshness.maxRetrievalAgeMs) return 'PRICE_STALE';
+  if (providerAge < retrievalAge || retrievalAge < 0 || providerAge >= policy.freshness.maxProviderAgeMs || retrievalAge >= policy.freshness.maxRetrievalAgeMs) return 'PRICE_STALE';
   return null;
 }
 export function requireSnapshot<T extends SimulationSnapshot>(snapshot: T | undefined, nowMs: number, policy: ExecutionPolicy): T {
@@ -93,15 +98,26 @@ export function requireSnapshot<T extends SimulationSnapshot>(snapshot: T | unde
   return snapshot;
 }
 
+type Mark = { instrumentId: InstrumentId; valueUsd: string; unrealizedPnlUsd: string };
 export type Valuation =
-  | { status: 'complete'; cash: string; holdingsValue: string; totalValue: string; unrealizedPnlUsd: string; realizedPnlUsd: string; roundPnlUsd: string; returnPercent: string; holdings: { instrumentId: InstrumentId; valueUsd: string; allocationPercent: string }[] }
-  | { status: 'incomplete'; cash: string; missingInstruments: InstrumentId[]; totalValue: null; roundPnlUsd: null; returnPercent: null };
+  | { status: 'complete'; cash: string; holdingsValue: string; totalValue: string; unrealizedPnlUsd: string; realizedPnlUsd: string; roundPnlUsd: string; returnPercent: string; holdings: (Mark & { allocationPercent: string })[] }
+  | { status: 'incomplete'; cash: string; missingInstruments: InstrumentId[]; totalValue: null; roundPnlUsd: null; returnPercent: null; realizedPnlUsd: string; holdings: (Mark & { allocationPercent: null })[] };
+
+// Ratios can repeat indefinitely. Only bound projections, never rule comparisons,
+// stored cash, quantities or basis. Replay has its own wider wire contract.
+function ratio(value: Decimal, policy: NumericPolicy) {
+  return policy.scope === 'historical-replay' ? value.toFixed() : value.toDP(64, Decimal.ROUND_HALF_EVEN).toFixed();
+}
+
+export function heldInstruments(held: Position[], extra?: InstrumentId) {
+  return [...new Set([...held.filter(p => !new Decimal(p.units).isZero()).map(p => p.instrumentId), ...(extra ? [extra] : [])])];
+}
 
 export function valuePortfolio(portfolio: Portfolio, snapshots: SnapshotSet<SimulationSnapshot>, nowMs: number, policy: ExecutionPolicy): Valuation {
   const D = arithmetic(policy.numeric);
   const missing: InstrumentId[] = [];
   let holdingValue = new D(0), basis = new D(0), realized = new D(0);
-  const holdingValues: { instrumentId: InstrumentId; valueUsd: string }[] = [];
+  const holdingValues: Mark[] = [];
   for (const position of portfolio.positions) {
     realized = realized.plus(position.realizedPnlUsd);
     if (new D(position.units).isZero()) continue;
@@ -113,15 +129,16 @@ export function valuePortfolio(portfolio: Portfolio, snapshots: SnapshotSet<Simu
     const value = new D(position.units).times(snapshot.decimalPrice);
     holdingValue = holdingValue.plus(value);
     basis = basis.plus(position.remainingBasisUsd);
-    holdingValues.push({ instrumentId: position.instrumentId, valueUsd: value.toFixed() });
+    holdingValues.push({ instrumentId: position.instrumentId, valueUsd: value.toFixed(), unrealizedPnlUsd: value.minus(position.remainingBasisUsd).toFixed() });
   }
-  if (missing.length) return { status: 'incomplete', cash: portfolio.cash, missingInstruments: missing, totalValue: null, roundPnlUsd: null, returnPercent: null };
+  if (missing.length) return { status: 'incomplete', cash: portfolio.cash, missingInstruments: missing, totalValue: null, roundPnlUsd: null, returnPercent: null,
+    realizedPnlUsd: realized.toFixed(), holdings: holdingValues.map(h => ({ ...h, allocationPercent: null })) };
   const total = holdingValue.plus(portfolio.cash), pnl = total.minus(portfolio.startingCash);
   return {
     status: 'complete', cash: portfolio.cash, holdingsValue: holdingValue.toFixed(), totalValue: total.toFixed(),
     unrealizedPnlUsd: holdingValue.minus(basis).toFixed(), realizedPnlUsd: realized.toFixed(), roundPnlUsd: pnl.toFixed(),
-    returnPercent: pnl.div(portfolio.startingCash).times(100).toFixed(),
-    holdings: holdingValues.map((h) => ({ ...h, allocationPercent: total.isZero() ? '0' : new D(h.valueUsd).div(total).times(100).toFixed() }))
+    returnPercent: ratio(pnl.times(100).div(portfolio.startingCash), policy.numeric),
+    holdings: holdingValues.map((h) => ({ ...h, allocationPercent: total.isZero() ? '0' : ratio(new D(h.valueUsd).times(100).div(total), policy.numeric) }))
   };
 }
 
@@ -135,21 +152,35 @@ export function shouldLatchPause(portfolio: Portfolio, valuation: Valuation, rul
 export interface TradeCalculation {
   amountUsd: string; units: string; acceptedPrice: string; roundingResidualUsd: string;
   resultingCash: string; position: Position; basisRemovedUsd: string; realizedPnlUsd: string;
-  resultingAllocationPercent: string | null; rulesChecked: string[];
+  resultingAllocationPercent: string | null; rulesChecked: string[]; pauseAfterFill: boolean;
+}
+
+export function afterTrade(portfolio: Portfolio, trade: Pick<TradeCalculation, 'position' | 'resultingCash'>): Portfolio {
+  return { ...portfolio, cash: trade.resultingCash, positions: [...portfolio.positions.filter(p => p.instrumentId !== trade.position.instrumentId), trade.position] };
 }
 
 export function calculateTrade(portfolio: Portfolio, command: TradeCommand, accepted: SimulationSnapshot, valuationSnapshots: SnapshotSet<SimulationSnapshot>, rules: Rules, nowMs: number, policy: ExecutionPolicy): TradeCalculation {
   tradeCommandSchema.parse(command);
   validateRules(rules, policy.numeric);
-  const amount = validateAmount(command.amountUsd, policy.numeric);
   const priceSnapshot = requireSnapshot(accepted, nowMs, policy);
   if (priceSnapshot.instrumentId !== command.instrumentId) throw new SimulationError('SOURCE_MISMATCH', 'Instrument identity does not match.');
-  const D = arithmetic(policy.numeric), usd = new D(amount), price = new D(priceSnapshot.decimalPrice);
+  const targetReference = valuationSnapshots[command.instrumentId] ?? accepted;
+  if (targetReference.instrumentId !== command.instrumentId || targetReference.sourceId !== accepted.sourceId || targetReference.sourceKind !== accepted.sourceKind
+    || targetReference.network !== accepted.network || targetReference.mint !== accepted.mint || targetReference.pool !== accepted.pool
+    || targetReference.currency !== accepted.currency || targetReference.unitBasis !== accepted.unitBasis || targetReference.unitBasisVersion !== accepted.unitBasisVersion) {
+    throw new SimulationError('SOURCE_MISMATCH', 'Valuation and accepted source/unit identity must match.');
+  }
+  requireSnapshot(targetReference, nowMs, policy);
+  const D = arithmetic(policy.numeric), price = new D(priceSnapshot.decimalPrice);
   const current = portfolio.positions.find((p) => p.instrumentId === command.instrumentId) ?? {
     instrumentId: command.instrumentId, units: '0', remainingBasisUsd: '0', realizedPnlUsd: '0', unitBasisVersion: accepted.unitBasisVersion
   };
-  if (current.unitBasisVersion !== accepted.unitBasisVersion) throw new SimulationError('UNIT_BASIS_UNVALIDATED', 'Unit adjustment handling is not validated.');
   const held = new D(current.units);
+  if (!held.isZero() && current.unitBasisVersion !== accepted.unitBasisVersion) throw new SimulationError('UNIT_BASIS_UNVALIDATED', 'Unit adjustment handling is not validated.');
+  const exactClose = command.closePosition && policy.numeric.closeSettlement === 'exact';
+  if (command.closePosition && held.isZero()) throw new SimulationError('INSUFFICIENT_UNITS', 'There are no held units to close.');
+  const amount = exactClose && !command.amountUsd ? held.times(price).toFixed() : validateAmount(command.amountUsd ?? '', policy.numeric);
+  const usd = new D(amount);
   const valuation = valuePortfolio(portfolio, valuationSnapshots, nowMs, policy);
   if (command.action === 'buy') {
     if (usd.gt(portfolio.cash)) throw new SimulationError('INSUFFICIENT_CASH', 'Not enough practice cash.');
@@ -158,7 +189,7 @@ export function calculateTrade(portfolio: Portfolio, command: TradeCommand, acce
   }
   let units = usd.div(price).toDecimalPlaces(policy.numeric.unitScale, command.action === 'buy' ? Decimal.ROUND_DOWN : Decimal.ROUND_UP);
   if (command.action === 'sell' && command.closePosition) {
-    const closeAmount = held.times(price).toDecimalPlaces(policy.numeric.usdScale, Decimal.ROUND_DOWN);
+    const closeAmount = exactClose ? held.times(price) : held.times(price).toDecimalPlaces(policy.numeric.usdScale, Decimal.ROUND_DOWN);
     if (!closeAmount.eq(usd) || held.isZero()) throw new SimulationError('CLOSE_AMOUNT_MISMATCH', 'Confirm the exact USD close-out amount.');
     units = held;
   }
@@ -172,25 +203,20 @@ export function calculateTrade(portfolio: Portfolio, command: TradeCommand, acce
   const realized = command.action === 'buy' ? new D(0) : usd.minus(basisRemoved);
   const resultingCash = command.action === 'buy' ? new D(portfolio.cash).minus(usd) : new D(portfolio.cash).plus(usd);
   const position: Position = {
-    ...current, units: newUnits.toFixed(),
+    instrumentId: command.instrumentId, unitBasisVersion: accepted.unitBasisVersion, units: newUnits.toFixed(),
     remainingBasisUsd: command.action === 'buy' ? new D(current.remainingBasisUsd).plus(usd).toFixed() : new D(current.remainingBasisUsd).minus(basisRemoved).toFixed(),
     realizedPnlUsd: new D(current.realizedPnlUsd).plus(realized).toFixed()
   };
-  let allocation: string | null = null;
+  // The immutable execution price determines units. Current marks determine
+  // concentration and whether the completed fill itself crosses a loss limit.
+  const next = afterTrade(portfolio, { resultingCash: resultingCash.toFixed(), position });
+  const after = valuePortfolio(next, { ...valuationSnapshots, [command.instrumentId]: targetReference }, nowMs, policy);
+  const mark = after.holdings.find(h => h.instrumentId === command.instrumentId);
+  const allocation = after.status === 'complete' ? mark?.allocationPercent ?? '0' : null;
   if (command.action === 'buy' && valuation.status === 'complete') {
-    // The accepted price determines UNITS, not the latest portfolio valuation.
-    // Revalue ALL post-buy units consistently with the eligible current set.
-    // The accepted still-eligible snapshot is usable if no newer target was
-    // supplied; there is never a switch of source/instrument/unit identity.
-    const targetReference = valuationSnapshots[command.instrumentId] ?? accepted;
-    if (targetReference.sourceId !== accepted.sourceId || targetReference.unitBasis !== accepted.unitBasis) throw new SimulationError('SOURCE_MISMATCH', 'Valuation and accepted source/unit identity must match.');
-    const after = valuePortfolio({
-      ...portfolio, cash: resultingCash.toFixed(), positions: [...portfolio.positions.filter((p) => p.instrumentId !== command.instrumentId), position]
-    }, { ...valuationSnapshots, [command.instrumentId]: targetReference }, nowMs, policy);
     if (after.status !== 'complete') throw new SimulationError('VALUATION_INCOMPLETE', 'Post-buy allocation requires a complete eligible valuation.');
-    const targetValue = after.holdings.find((h) => h.instrumentId === command.instrumentId)?.valueUsd;
+    const targetValue = mark?.valueUsd;
     if (!targetValue) throw new SimulationError('VALUATION_INCOMPLETE', 'Target valuation is missing.');
-    allocation = new D(targetValue).div(after.totalValue).times(100).toFixed();
     const breaches: string[] = [];
     if (rules.allowlist !== null && !rules.allowlist.includes(command.instrumentId)) breaches.push('ASSET_ALLOWLIST');
     if (rules.maxBuyUsd && usd.gt(rules.maxBuyUsd)) breaches.push('MAX_BUY');
@@ -201,6 +227,7 @@ export function calculateTrade(portfolio: Portfolio, command: TradeCommand, acce
   return {
     amountUsd: amount, units: units.toFixed(), acceptedPrice: price.toFixed(), roundingResidualUsd: residual.toFixed(),
     resultingCash: resultingCash.toFixed(), position, basisRemovedUsd: basisRemoved.toFixed(), realizedPnlUsd: realized.toFixed(),
+    pauseAfterFill: shouldLatchPause(portfolio, valuation, rules, policy.numeric) || shouldLatchPause(next, after, rules, policy.numeric),
     resultingAllocationPercent: allocation, rulesChecked: command.action === 'buy' ? ['ASSET_ALLOWLIST', 'MAX_BUY', 'MAX_ALLOCATION', 'LOSS_PAUSE'] : []
   };
 }
@@ -208,5 +235,5 @@ export function calculateTrade(portfolio: Portfolio, command: TradeCommand, acce
 export function averageCost(position: Position, policy: NumericPolicy): string | null {
   decimalString.parse(position.units);
   const D = arithmetic(policy);
-  return new D(position.units).isZero() ? null : new D(position.remainingBasisUsd).div(position.units).toFixed();
+  return new D(position.units).isZero() ? null : ratio(new D(position.remainingBasisUsd).div(position.units), policy);
 }

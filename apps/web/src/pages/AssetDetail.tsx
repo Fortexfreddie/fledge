@@ -93,12 +93,9 @@ function AssetResurface({ instrument }: { instrument: CatalogInstrument }) {
 }
 
 function TradePanel({ instrument }: { instrument: CatalogInstrument }) {
-  const { price, history } = useMarketData(instrument.id);
-  const priceDecimal =
-    price.data?.snapshot.decimalPrice ?? null;
   return (
     <>
-      <TradeTicket instrument={instrument} priceDecimal={priceDecimal} coverageComplete={history.data?.history.coverage.complete} />
+      <TradeTicket instrument={instrument} />
       <div>
         <ButtonLink to="/learn/price-and-risk" variant="ghost" size="sm">
           Understand prices and risk
@@ -161,7 +158,7 @@ export function AssetDetail() {
         <div className="mt-6 grid gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
             <MarketView instrument={instrument} onAskWhy={question => setPrefill(current => ({ token: current.token + 1, text: question }))} />
-            <AssetResurface instrument={instrument} />
+            {instrument.replayEnabled && <AssetResurface instrument={instrument} />}
 
             <Card className="p-6">
               <div className="flex items-start gap-3">

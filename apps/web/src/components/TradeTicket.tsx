@@ -1,399 +1,164 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { CatalogInstrument } from '../lib/market';
-import { formatMarketUsd } from '../lib/market';
+import { instrumentId, type PrivateBuyContent, type TradeCommand } from '@fledge/contracts';
+import { practiceNumeric, validateAmount } from '@fledge/simulation-core';
 import { capabilities } from '../lib/capabilities';
-import { estimateUnits, isUsdAmountInput } from '../lib/decimal';
-import {
-  confirmTrade,
-  createRound,
-  createTradePreview,
-  describeDisabledReasons,
-  fetchServerPortfolio,
-  mapTradeError,
-  newIdempotencyKey,
-  reviewSentence,
-  type BuyReason,
-  type FinancialReceipt,
-  type TradeCommandInput,
-  type TradePreview
-} from '../lib/trading';
+import { estimateUnits } from '../lib/decimal';
+import { formatMarketUsd, type CatalogInstrument } from '../lib/market';
+import { describeDisabledReasons, mapTradeError, type Review } from '../lib/trading';
+import { useMarketPrice } from '../lib/useMarketData';
 import { Icon } from './Icon';
-import { useSession } from './SessionProvider';
-import { Button, Card, Chip, cx } from './ui';
+import { PracticeStatus, Terms, usd } from './PracticeDetails';
+import { usePractice } from './PracticeProvider';
+import { Button, ButtonLink, Card, Chip, cx } from './ui';
 
-export function AuthGate({ children }: { children: ReactNode }) {
-  const { session, refresh } = useSession();
-  if (session.status === 'restoring') {
-    return <p className="text-caption font-bold text-ink-soft">Checking your sign-in…</p>;
-  }
-  if (session.status === 'unavailable') {
-    return (
-      <div className="rounded-control border-2 border-line bg-surface p-4">
-        <p role="alert" className="text-caption font-bold text-ink-soft">{session.message}</p>
-        <Button variant="secondary" size="sm" className="mt-3" onClick={() => void refresh()}>Try again</Button>
-      </div>
-    );
-  }
-  if (session.status === 'expired') {
-    return <p role="status" className="text-caption font-bold text-ink-soft">Your session ended. Sign in again to continue.</p>;
-  }
-  if (session.status !== 'authenticated') {
-    return (
-      <div className="rounded-control border-2 border-line bg-surface p-4">
-        <h3 className="text-title">Sign in to practice trading</h3>
-        <p className="mt-1 text-caption font-bold text-ink-soft">
-          Practice trading needs an account, so this part is waiting on sign-in. You can still explore prices,
-          lessons and your notebook without an account.
-        </p>
-      </div>
-    );
-  }
-  return <>{children}</>;
+export function TradeTicket({ instrument }: { instrument: CatalogInstrument }) {
+  const { data } = usePractice();
+  return <Ticket key={`${instrument.id}:${data?.round.roundId}`} instrument={instrument} />;
 }
 
-const quickAmounts = ['5', '10', '25'];
-
-export function TradeTicket({
-  instrument,
-  priceDecimal,
-  coverageComplete,
-  className = ''
-}: {
-  instrument: CatalogInstrument;
-  priceDecimal: string | null;
-  coverageComplete?: boolean;
-  className?: string;
-}) {
-  const { session } = useSession();
-  const scope = session.status === 'authenticated' ? session.scope : undefined;
-  const activeRoundId = session.status === 'authenticated' ? session.account.activeRoundId : null;
-  const canTrade = capabilities.tradingPolicyEnabled && capabilities.canTrade(instrument);
+function Ticket({ instrument }: { instrument: CatalogInstrument }) {
+  const practice = usePractice();
+  const { data, client, ready, receipt, guest } = practice;
+  const price = useMarketPrice(instrument.id);
   const [action, setAction] = useState<'buy' | 'sell'>('buy');
   const [amount, setAmount] = useState('10');
-  const [reason, setReason] = useState<BuyReason>('learn');
-  const [step, setStep] = useState<'ticket' | 'review' | 'result'>('ticket');
-  const [preview, setPreview] = useState<TradePreview | null>(null);
-  const [receipt, setReceipt] = useState<FinancialReceipt | null>(null);
+  const [all, setAll] = useState(false);
+  const [reason, setReason] = useState<PrivateBuyContent['reason'] | ''>('');
+  const [note, setNote] = useState('');
+  const [review, setReview] = useState<Review | null>(null);
   const [pending, setPending] = useState(false);
-  const [errorText, setErrorText] = useState<{ title: string; message: string } | null>(null);
-  const [fieldError, setFieldError] = useState('');
-  const [cash, setCash] = useState<string | null>(null);
-  const [roundId, setRoundId] = useState<string | null>(null);
-  const confirmKeyRef = useRef<string | null>(null);
-  const roundKeyRef = useRef<string | null>(null);
-  const previewedRef = useRef(false);
-
-  const reasons = describeDisabledReasons(instrument.disabledReasons);
-  const amountValid = isUsdAmountInput(amount) && Number(amount) > 0;
-  const unitsEstimate = canTrade && priceDecimal && amountValid ? estimateUnits(amount, priceDecimal) : null;
-  const priceText = priceDecimal ? formatMarketUsd(priceDecimal) : 'Unavailable';
+  const [message, setMessage] = useState('');
+  const [, expire] = useState(0);
+  const busy = useRef(false), heading = useRef<HTMLHeadingElement>(null);
+  const preview = review?.preview;
+  const round = data?.round;
+  const position = data?.positions.find(p => p.instrumentId === instrument.id && /[1-9]/.test(p.units));
+  const close = action === 'sell' && all;
+  const available = capabilities.canReview(instrument, price.data);
+  const blocked = pending || practice.busy || !!practice.pending || practice.retryChange || !ready;
+  const currentReceipt = receipt?.instrumentId === instrument.id && receipt.roundId === round?.roundId ? receipt : null;
+  const expired = preview && Date.now() >= Date.parse(preview.expiresAt);
+  const changed = preview && (preview.roundId !== round?.roundId || preview.stateVersion !== round.stateVersion);
+  const restriction = action === 'buy' ? round?.paused ? 'Buys are paused. Review your rules in Portfolio.' :
+    practice.observation?.valuation.status === 'incomplete' ? 'A holding price is missing. New buys need a complete valuation.' : '' :
+    !position ? `You don’t hold any ${instrument.symbol} to sell.` : '';
+  const quote = price.data?.snapshot.decimalPrice;
+  const estimate = !close && available && quote && /^\d{1,7}(\.\d{1,2})?$/.test(amount) ? estimateUnits(amount, quote) : null;
 
   useEffect(() => {
-    if (!canTrade || !scope || !activeRoundId) return;
-    let alive = true;
-    void fetchServerPortfolio(activeRoundId, scope).then(p => {
-      if (alive && !scope.signal.aborted) setCash(p.cash);
-    }).catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [activeRoundId, canTrade, scope]);
+    if (!preview) return;
+    const timer = window.setTimeout(() => expire(n => n + 1), Math.max(0, Date.parse(preview.expiresAt) - Date.now() + 1));
+    return () => window.clearTimeout(timer);
+  }, [preview]);
+  useEffect(() => {
+    if (preview || currentReceipt || message) heading.current?.focus();
+  }, [preview, currentReceipt, message]);
 
-  const fail = (error: unknown) => {
-    const mapped = mapTradeError(error);
-    setErrorText(mapped);
-    window.dispatchEvent(new CustomEvent('pip:trade-error', { detail: mapped }));
-  };
-
-  const ensureRound = async (): Promise<string> => {
-    if (!scope) throw new Error('Sign-in required.');
-    if (activeRoundId) return activeRoundId;
-    if (roundId) return roundId;
-    roundKeyRef.current ??= newIdempotencyKey();
-    const created = await createRound('100', roundKeyRef.current, scope);
-    setRoundId(created.roundId);
-    setCash(created.cash);
-    return created.roundId;
-  };
-
-  const toReview = async () => {
-    setErrorText(null);
-    setFieldError('');
-    if (!amountValid) {
-      setFieldError('Enter an amount in dollars, like 10 or 10.50.');
-      return;
-    }
-    if (!canTrade || !scope || pending) return;
-    setPending(true);
+  async function submit() {
+    if (blocked || busy.current || !client || !data || !available || restriction) return;
+    if (action === 'buy' && !reason) { setMessage('Choose a reason for this practice buy.'); return; }
+    busy.current = true; setPending(true); setMessage('');
     try {
-      const id = await ensureRound();
-      const input: TradeCommandInput = { instrumentId: instrument.id, action, amountUsd: amount, reason: action === 'buy' ? reason : undefined };
-      const result = await createTradePreview(id, input, scope);
-      if (scope.signal.aborted) return;
-      setPreview(result);
-      confirmKeyRef.current = newIdempotencyKey();
-      setStep('review');
-      if (!previewedRef.current) {
-        previewedRef.current = true;
-        window.dispatchEvent(new CustomEvent('pip:trade-preview', { detail: { symbol: instrument.symbol } }));
-      }
+      const command: TradeCommand = { contractVersion: '1', action, instrumentId: instrumentId.parse(instrument.id), closePosition: close,
+        ...(!close && { amountUsd: validateAmount(amount, practiceNumeric) }),
+        ...(action === 'buy' && reason && { privateContent: { reason, ...(note && { note }) } }) };
+      const next = await client.preview(data, command);
+      setReview(next);
+      if (next.preview.stateVersion !== data.round.stateVersion) void practice.refresh();
     } catch (error) {
-      if (!scope.signal.aborted) fail(error);
-    } finally {
-      setPending(false);
-    }
-  };
-
-  const confirm = async () => {
-    if (!preview || !scope || !canTrade || pending) return;
-    setPending(true);
-    setErrorText(null);
+      setMessage(mapTradeError(error));
+      if (error && typeof error === 'object' && 'code' in error && ['LOSS_PAUSED', 'ROUND_CHANGED', 'REFRESH_REQUIRED', 'ROUND_ARCHIVED'].includes(String(error.code))) void practice.refresh();
+    } finally { busy.current = false; setPending(false); }
+  }
+  async function confirm() {
+    if (busy.current || blocked || !review || changed || expired || review.preview.instrumentId !== instrument.id) return;
+    busy.current = true; setPending(true); setMessage('');
     try {
-      confirmKeyRef.current ??= newIdempotencyKey();
-      const result = await confirmTrade(preview.previewId, confirmKeyRef.current, scope);
-      if (scope.signal.aborted) return;
-      setReceipt(result);
-      setStep('result');
-      setCash(result.resultingCash);
-      window.dispatchEvent(new CustomEvent('pip:trade-confirmed', { detail: { action: result.action, instrumentId: result.instrumentId } }));
-    } catch (error) {
-      if (!scope.signal.aborted) fail(error);
-    } finally {
-      setPending(false);
-    }
-  };
+      const saved = await practice.confirm(review);
+      if (saved) { setReason(''); setNote(''); setAll(false); }
+    } catch (error) { setMessage(mapTradeError(error)); }
+    finally { busy.current = false; setPending(false); setReview(null); }
+  }
 
-  const ticketForm = (disabled: boolean) => (
-    <fieldset disabled={disabled} className={disabled ? 'opacity-60' : ''}>
-      <div className="flex gap-2" role="group" aria-label="Buy or sell">
-        {(['buy', 'sell'] as const).map(option => (
-          <button
-            key={option}
-            type="button"
-            className={cx('pill min-h-11 flex-1', action === option && 'pill-active')}
-            aria-pressed={action === option}
-            disabled={disabled}
-            onClick={() => setAction(option)}
-          >
-            {option === 'buy' ? 'Practice buy' : 'Practice sell'}
-          </button>
-        ))}
-      </div>
-
-      <label className="mt-4 block text-caption font-extrabold text-ink-soft" htmlFor={`trade-amount-${instrument.id}`}>
-        Amount in practice dollars
-      </label>
-      <input
-        id={`trade-amount-${instrument.id}`}
-        className="field mt-1"
-        inputMode="decimal"
-        value={amount}
-        disabled={disabled}
-        aria-invalid={fieldError ? true : undefined}
-        aria-describedby={fieldError ? `trade-amount-error-${instrument.id}` : undefined}
-        onChange={event => setAmount(event.target.value)}
-      />
-      {fieldError && (
-        <p id={`trade-amount-error-${instrument.id}`} className="mt-1 text-caption font-bold text-loss" role="alert">
-          {fieldError}
-        </p>
-      )}
-      <div className="mt-2 flex flex-wrap gap-2">
-        {quickAmounts.map(quick => (
-          <button
-            key={quick}
-            type="button"
-            className={cx('pill', amount === quick && 'pill-active')}
-            aria-pressed={amount === quick}
-            disabled={disabled}
-            onClick={() => setAmount(quick)}
-          >
-            <span className="num">${quick}</span>
-          </button>
-        ))}
-      </div>
-
-      {action === 'buy' && (
-        <label className="mt-4 block text-caption font-extrabold text-ink-soft" htmlFor={`trade-reason-${instrument.id}`}>
-          Why are you practising this buy?
-        </label>
-      )}
-      {action === 'buy' && (
-        <select
-          id={`trade-reason-${instrument.id}`}
-          className="field mt-1"
-          value={reason}
-          disabled={disabled}
-          onChange={event => setReason(event.target.value as BuyReason)}
-        >
-          <option value="learn">I want to learn how it works</option>
-          <option value="understand-business">I want to understand the business</option>
-          <option value="diversify">I am spreading practice money out</option>
-          <option value="other">Another reason</option>
-        </select>
-      )}
-
-      <p className="mt-3 text-caption font-bold text-ink-soft">
-        Latest price <span className="num">{priceText}</span>
-        {unitsEstimate && !disabled ? ` · about ${unitsEstimate} ${instrument.symbol} (estimate)` : ''}
-      </p>
-      <p className="num mt-1 text-caption text-ink-muted">
-        {cash !== null ? `Practice cash available: $${cash}` : 'Practice cash will show here once you are signed in.'}
-      </p>
-
-      <Button type="button" className="mt-4 w-full" disabled={disabled || pending} onClick={() => void toReview()}>
-        {pending ? 'Checking…' : 'Review practice trade'}
-      </Button>
-    </fieldset>
-  );
-
-  return (
-    <div id="tour-trade">
-    <Card className={`p-6 ${className}`}>
-      <div className="flex items-start gap-2">
+  return <div id="tour-trade">
+    <Card className="min-w-0 p-6 [overflow-wrap:anywhere]">
+      <div className="flex flex-wrap items-start gap-2">
         <Icon name="lock" size={20} className="mt-0.5 shrink-0 text-learn-text" />
-        <div>
-          <h2 className="text-title">Practice {instrument.symbol}</h2>
-          <p className="mt-1 text-caption font-bold text-ink-soft">
-            Practice money only. Nothing here uses real money.
-          </p>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-title" tabIndex={-1} ref={heading}>Practice {instrument.symbol}</h2>
+          <p className="mt-1 text-caption font-bold text-ink-soft">Virtual USD only · {guest ? 'saved in this browser' : 'solo practice'}</p>
         </div>
-        <span className="ml-auto">
-          <Chip tone="neutral">Practice</Chip>
-        </span>
+        <Chip>Practice</Chip>
       </div>
-
-      {errorText && (
-        <div className="mt-4" role="alert">
-          <p className="text-caption font-extrabold text-ink">{errorText.title}</p>
-          <p className="mt-1 text-caption font-bold text-ink-soft">{errorText.message}</p>
+      <PracticeStatus />
+      {message && !practice.pending && !currentReceipt && <p className="mt-3 text-caption font-bold text-loss" role="alert">{message}</p>}
+      {currentReceipt ? <div className="mt-4 space-y-3">
+        <h3 role="status" className="text-title">Practice {currentReceipt.action} recorded</h3>
+        <Terms trade={currentReceipt} />
+        <ButtonLink to="/portfolio" className="w-full">View portfolio</ButtonLink>
+        <Button variant="secondary" className="w-full" onClick={() => { practice.dismiss(); setMessage(''); }}>New practice trade</Button>
+      </div> : review && preview ? <div className="mt-4 space-y-3">
+        <h3 className="text-title">Review practice {preview.action}</h3>
+        <Terms trade={preview} />
+        {changed || expired ? <p role="alert" className="text-caption font-bold text-loss">{changed ? 'The round or rules changed.' : 'This preview expired.'} Edit and review again.</p> : null}
+        <Button className="w-full" disabled={blocked || expired || changed} onClick={() => void confirm()}>{pending ? 'Confirming…' : `Confirm practice ${preview.action}`}</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" disabled={pending} onClick={() => setReview(null)}>Edit</Button>
+          <Button variant="ghost" disabled={pending} onClick={() => { setReview(null); setNote(''); setReason(''); setAmount(''); setAll(false); }}>Cancel</Button>
         </div>
-      )}
-
-      {!canTrade ? (
-        <>
-          <div className="mt-4 space-y-2" aria-label="Why practice trading is unavailable">
-            {reasons.map(reasonText => (
-              <p key={reasonText} className="text-caption font-bold text-ink-soft">
-                {reasonText}
-              </p>
-            ))}
+      </div> : !capabilities.canTrade(instrument) ? <p className="mt-4 text-caption text-ink-soft">{describeDisabledReasons(instrument.disabledReasons).join(' ')}</p> :
+      ready && !round ? <div className="mt-4 space-y-3 text-caption"><p>Choose a starting balance in Portfolio before making a practice trade.</p><ButtonLink to="/portfolio" className="w-full">Start a practice round</ButtonLink></div> :
+      round && <form className="mt-4" onSubmit={e => { e.preventDefault(); void submit(); }}>
+        <fieldset disabled={blocked} className="min-w-0">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Buy or sell">
+            {(['buy', 'sell'] as const).map(option => <button key={option} type="button" className={cx('pill min-h-11 flex-1', action === option && 'pill-active')} aria-pressed={action === option}
+              onClick={() => { setAction(option); setMessage(''); setAll(false); }}>Practice {option}</button>)}
           </div>
-          <div className="mt-4">{ticketForm(true)}</div>
-          <details className="mt-4 rounded-control border-2 border-line bg-surface px-4 py-3">
-            <summary className="inline-flex min-h-9 cursor-pointer items-center text-caption font-extrabold text-ink-soft">
-              How this price works
-            </summary>
-            <p className="mt-2 text-caption text-ink-soft">
-              Source details show as “{instrument.validationStatus}”.{' '}
-              {coverageComplete
-                ? 'The price history we received covers the full range shown.'
-                : 'The price history may have gaps — empty stretches are shown as breaks, never filled in.'}{' '}
-              A price can be looked at for learning even when trading checks are not finished.
-            </p>
-          </details>
-        </>
-      ) : (
-        <AuthGate>
-          {step === 'ticket' && <div className="mt-4">{ticketForm(false)}</div>}
-          {step === 'review' && preview && (
-            <div className="mt-4">
-              <p className="rounded-control border-2 border-line bg-surface px-4 py-3 text-caption font-bold text-ink">
-                {reviewSentence(
-                  { instrumentId: instrument.id, action: preview.action, amountUsd: preview.amountUsd },
-                  instrument.name,
-                  preview.acceptedPrice ? formatMarketUsd(preview.acceptedPrice) : priceText,
-                  preview.units ?? unitsEstimate,
-                  instrument.symbol
-                )}
-              </p>
-              {preview.units && preview.acceptedPrice && (
-                <p className="num mt-2 text-caption text-ink-muted">
-                  Server preview: {preview.units} {instrument.symbol} at {formatMarketUsd(preview.acceptedPrice)}
-                </p>
-              )}
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Button type="button" className="flex-1" disabled={pending} onClick={() => void confirm()}>
-                  {pending ? 'Confirming…' : 'Confirm practice trade'}
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="flex-1"
-                  disabled={pending}
-                  onClick={() => {
-                    setStep('ticket');
-                    setPreview(null);
-                  }}
-                >
-                  Go back
-                </Button>
-              </div>
-            </div>
-          )}
-          {step === 'result' && receipt && (
-            <div className="mt-4">
-              <p className="text-title">Practice {receipt.action === 'buy' ? 'buy' : 'sell'} done.</p>
-              <dl className="num mt-3 space-y-1 text-caption font-bold text-ink-soft">
-                <div className="flex justify-between"><dt>Amount</dt><dd>${receipt.amountUsd}</dd></div>
-                <div className="flex justify-between"><dt>Units</dt><dd>{receipt.units} {instrument.symbol}</dd></div>
-                <div className="flex justify-between"><dt>Price used</dt><dd>{formatMarketUsd(receipt.acceptedPrice)}</dd></div>
-                <div className="flex justify-between"><dt>Practice cash left</dt><dd>${receipt.resultingCash}</dd></div>
-              </dl>
-              <p className="mt-2 text-caption text-ink-muted">Figures above are from the practice service. Average cost lives in your portfolio.</p>
-              <Button
-                type="button"
-                variant="secondary"
-                className="mt-4 w-full"
-                onClick={() => {
-                  setStep('ticket');
-                  setReceipt(null);
-                  setPreview(null);
-                }}
-              >
-                Make another practice trade
-              </Button>
-            </div>
-          )}
-        </AuthGate>
-      )}
+          <p className="num mt-3 text-caption font-bold">Available cash: {usd(round.cash)}</p>
+          <p className="num text-caption text-ink-soft">Held: {position?.units ?? '0'} {instrument.symbol}</p>
+          {action === 'sell' && position && <label className="mt-3 flex min-h-11 items-center gap-2 text-caption font-extrabold">
+            <input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /> Sell all {instrument.symbol}
+          </label>}
+          {!close && <>
+            <label className="mt-4 block text-caption font-extrabold text-ink-soft">Amount in practice dollars
+              <input className="field mt-1 block w-full min-w-0" inputMode="decimal" maxLength={10} value={amount} onChange={e => setAmount(e.target.value)} />
+            </label>
+            <div className="mt-2 flex flex-wrap gap-2">{['5', '10', '25'].map(n => <button key={n} type="button" className={cx('pill', amount === n && 'pill-active')} aria-pressed={amount === n} onClick={() => setAmount(n)}>${n}</button>)}</div>
+          </>}
+          {action === 'buy' && <>
+            <label className="mt-4 block text-caption font-extrabold text-ink-soft">Why are you practising this buy?
+              <select className="field mt-1 block w-full min-w-0" value={reason} onChange={e => setReason(e.target.value as typeof reason)}>
+                <option value="">Choose a reason</option><option value="learn">I want to learn how it works</option>
+                <option value="understand-business">I want to understand the business</option><option value="diversify">I’m spreading practice money out</option><option value="other">Another reason</option>
+              </select>
+            </label>
+            <label className="mt-3 block text-caption font-extrabold text-ink-soft">Private note (optional)
+              <textarea rows={2} maxLength={1000} className="field mt-1 block w-full min-w-0" value={note} onChange={e => setNote(e.target.value)} />
+            </label>
+          </>}
+          {available ? <p className="mt-3 text-caption text-ink-soft">Reference: <span className="num">{formatMarketUsd(quote)}</span>{estimate && /[1-9]/.test(estimate) ? ` · about ${estimate} ${instrument.symbol} (estimate)` : ''}</p> :
+            <p role="status" className="mt-3 text-caption text-ink-soft">{price.status === 'loading' ? 'Checking the reference price…' : 'No eligible price right now. Try again later.'}</p>}
+          {restriction && <p role="status" className="mt-3 text-caption font-bold text-ink-soft">{restriction}</p>}
+          <Button className="mt-4 w-full" type="submit" disabled={!available || !!restriction || blocked}>{pending ? 'Checking…' : 'Review practice trade'}</Button>
+        </fieldset>
+        <ButtonLink to="/portfolio" variant="ghost" size="sm" className="mt-2">View portfolio</ButtonLink>
+      </form>}
     </Card>
-    </div>
-  );
+  </div>;
 }
 
-/** Right-side drawer version of the ticket, used from Market watch rows. */
-export function TradeDrawer({
-  instrument,
-  priceDecimal,
-  onClose
-}: {
-  instrument: CatalogInstrument;
-  priceDecimal: string | null;
-  onClose: () => void;
-}) {
+export function TradeDrawer({ instrument, onClose }: { instrument: CatalogInstrument; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  return createPortal(
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={`Practice trading ${instrument.name}`}>
-      <button type="button" className="absolute inset-0 bg-ink/40" aria-label="Close practice trading panel" onClick={onClose} />
-      <div className="absolute inset-y-0 right-0 w-full max-w-md overflow-y-auto p-4">
-        <div className="mb-2 flex justify-end">
-          <Button type="button" variant="secondary" size="sm" onClick={onClose} autoFocus>
-            <Icon name="close" size={16} />
-            Close
-          </Button>
-        </div>
-        <TradeTicket instrument={instrument} priceDecimal={priceDecimal} />
-      </div>
-    </div>,
-    document.body
-  );
+    const panel = dialog.current!;
+    panel.showModal();
+    return () => panel.close();
+  }, []);
+  return createPortal(<dialog ref={dialog} aria-label={`Practice trading ${instrument.name}`} onCancel={onClose}
+    className="fixed inset-y-0 right-0 ml-auto h-full max-h-full w-full max-w-md overflow-y-auto bg-transparent p-4 text-ink backdrop:bg-ink/40"
+    onClick={e => { if (e.target === dialog.current) onClose(); }}>
+    <div className="mb-2 flex justify-end"><Button variant="secondary" size="sm" onClick={onClose} autoFocus><Icon name="close" size={16} />Close</Button></div>
+    <TradeTicket instrument={instrument} />
+  </dialog>, document.body);
 }

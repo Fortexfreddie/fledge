@@ -144,11 +144,11 @@ export function YourSpace() {
             <h2 className="mt-2 text-title">About your workspace</h2>
             <p className="mt-2 text-caption font-bold text-ink-soft">
               Markets use the API’s public catalog, quotes, and price history. Source details appear with the chart. The
-              practice portfolio’s balances, holdings, and allocation are fictional examples.
+              practice portfolio uses virtual USD and your simulated transactions.
             </p>
             <p className="mt-2 text-caption font-bold text-ink-soft">
-              {signedIn ? 'Explore markets, try the basics or start a crypto mission. Practice trading is unavailable.' :
-                'You can explore markets, complete five lessons and save reflections here. Practice trading is unavailable.'}
+              {signedIn ? 'Practice rounds are saved to your account. Guest rounds stay separate.' :
+                'Guest rounds stay in this browser. Clearing its data can remove them.'}
             </p>
           </Card>
           <Card className="p-6">

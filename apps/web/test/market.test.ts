@@ -5,11 +5,12 @@ import { formatPriceString, range24h, sparkline } from '../src/lib/marketView.ts
 import { formatMarketUsd, parseCatalog, parseHistory, parsePrice } from '../src/lib/market.ts';
 
 const attribution = { label: 'Data provided by CoinGecko', url: 'https://www.coingecko.com/en/api' };
-const envelope = { contractVersion: '1', tradeEnabled: false, disabledReasons: ['OPEN-01'], attribution };
+const envelope = { contractVersion: '1', tradeEnabled: false, valuationEnabled: false, disabledReasons: ['OPEN-01'], attribution };
 const observed = '2026-12-09T00:00:00.000Z';
 const retrieved = '2026-12-10T12:00:00.000Z';
 const snapshot = {
-  instrumentId: 'bitcoin', sourceId: 'coingecko:bitcoin', currency: 'USD', decimalPrice: '12345.67890123456789',
+  snapshotId: crypto.randomUUID(), instrumentId: 'bitcoin', sourceId: 'coingecko:coin-reference', currency: 'USD', decimalPrice: '12345.67890123456789',
+  sourceKind: 'coin-reference', network: null, mint: null, pool: null, freshnessStatus: 'not-evaluated', policyVersion: 'unapproved',
   unitBasis: 'coin', unitBasisVersion: 'unvalidated', providerUpdatedAt: null, lastTradeAt: null,
   retrievedAt: retrieved, validationStatus: 'unvalidated'
 };
@@ -38,7 +39,12 @@ describe('public market response boundary', () => {
     for (const change of [{ instrumentId: 'solana' }, { currency: 'EUR' }, { decimalPrice: '0' }, { decimalPrice: '1e5' }, { retrievedAt: 'invalid' }]) {
       assert.throws(() => parsePrice({ ...envelope, snapshot: { ...snapshot, ...change } }, 'bitcoin'));
     }
-    assert.equal(parsePrice({ ...envelope, tradeEnabled: true, snapshot: { ...snapshot, validationStatus: 'validated' } }, 'bitcoin').tradeEnabled, true);
+    const eligible = { ...envelope, tradeEnabled: true, valuationEnabled: true, disabledReasons: [], snapshot: { ...snapshot, validationStatus: 'validated',
+      providerUpdatedAt: retrieved, freshnessStatus: 'eligible', policyVersion: 'cg-aggregate-usd-v1', unitBasisVersion: 'bitcoin:usd-unit-v1' } };
+    assert.deepEqual(parsePrice(eligible, 'bitcoin').snapshot, eligible.snapshot);
+    for (const change of [{ sourceKind: 'fixture' }, { mint: 'wrong' }, { providerUpdatedAt: null }, { unitBasisVersion: 'old' }]) {
+      assert.throws(() => parsePrice({ ...eligible, snapshot: { ...eligible.snapshot, ...change } }, 'bitcoin'));
+    }
     assert.throws(() => parsePrice({ ...envelope, tradeEnabled: 'yes', snapshot }, 'bitcoin'));
     assert.throws(() => parsePrice({ ...envelope, contractVersion: '2', snapshot }, 'bitcoin'));
     assert.throws(() => parsePrice({ ...envelope, attribution: { ...attribution, url: 'https://example.com/' }, snapshot }, 'bitcoin'));
@@ -75,7 +81,7 @@ describe('public market response boundary', () => {
     const instrument = {
       id: 'bitcoin', name: 'Bitcoin', symbol: 'BTC', classification: 'crypto-market-reference',
       sourcePattern: 'coin-reference', unitBasis: 'coin', network: null, mint: null,
-      caveat: 'Market reference, not a Solana token.', tradeEnabled: false, validationStatus: 'unvalidated', disabledReasons: ['OPEN-01']
+      caveat: 'Market reference, not a Solana token.', tradeEnabled: false, valuationEnabled: false, browseEnabled: true, replayEnabled: true, validationStatus: 'unvalidated', disabledReasons: ['OPEN-01']
     };
     assert.throws(() => parseCatalog({ ...envelope, instruments: [instrument, instrument] }));
   });

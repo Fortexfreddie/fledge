@@ -4,6 +4,7 @@ import { Icon, type IconName } from './components/Icon';
 import { LearningProvider, useLearning } from './components/LearningProvider';
 import { CourseProvider, useCourse } from './components/CourseProvider';
 import { useSession } from './components/SessionProvider';
+import { PracticeProvider } from './components/PracticeProvider';
 import { PipProvider, usePip } from './components/PipProvider';
 import { LogoGlyph } from './components/Pip';
 import { Chip, Skeleton, cx } from './components/ui';
@@ -205,6 +206,7 @@ export function App({ resetLink }: { resetLink: { token: string | null } }) {
     <LearningProvider key={storageKey} storageKey={storageKey} ready={ready}>
       <CourseProvider>
       <PipProvider>
+      <PracticeProvider>
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />
@@ -231,6 +233,7 @@ export function App({ resetLink }: { resetLink: { token: string | null } }) {
             <Route path="reset" element={<Account page="reset-password" resetToken={resetToken} />} />
           </Route>
         </Routes>
+      </PracticeProvider>
       </PipProvider>
       </CourseProvider>
     </LearningProvider>

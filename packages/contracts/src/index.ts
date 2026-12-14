@@ -42,12 +42,13 @@ export const tradeCommandSchema = z.strictObject({
   contractVersion: z.literal(CONTRACT_VERSION),
   instrumentId,
   action: z.enum(['buy', 'sell']),
-  amountUsd: positiveDecimal,
-  // An explicit USD-denominated close-out: the amount must equal the current
-  // held notional rounded DOWN to cents under the injected numeric policy.
+  // For sell-all the engine quotes the whole notional, including sub-cent dust.
+  // A supplied amount is always a constraint, never silently replaced.
+  amountUsd: positiveDecimal.optional(),
   closePosition: z.boolean().default(false),
   privateContent: privateBuyContentSchema.optional()
 }).superRefine((v, ctx) => {
+  if (!v.closePosition && !v.amountUsd) ctx.addIssue({ code: 'custom', path: ['amountUsd'], message: 'Enter a USD amount' });
   if (v.action === 'buy' && !v.privateContent) ctx.addIssue({ code: 'custom', path: ['privateContent'], message: 'A buy reason is required' });
   if (v.action === 'buy' && v.closePosition) ctx.addIssue({ code: 'custom', path: ['closePosition'], message: 'Close-out is sell-only' });
   if (v.action === 'sell' && v.privateContent) ctx.addIssue({ code: 'custom', path: ['privateContent'], message: 'Buy content is buy-only' });
@@ -73,6 +74,7 @@ export const historyQuerySchema = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).default(25),
   cursor: historyCursor.optional()
 });
+export const financialHistoryQuerySchema = historyQuerySchema.extend({ order: z.enum(['oldest', 'newest']).default('oldest') });
 
 export const snapshotSchema = z.strictObject({
   snapshotId: opaqueId,
@@ -90,7 +92,7 @@ export const snapshotSchema = z.strictObject({
   lastTradeAt: instant.nullable(),
   retrievedAt: instant,
   validationStatus: z.enum(['unvalidated', 'validated', 'test-only-fixture']),
-  freshnessStatus: z.enum(['not-evaluated', 'test-only-fixture']),
+  freshnessStatus: z.enum(['not-evaluated', 'test-only-fixture', 'eligible', 'ineligible']),
   policyVersion: z.string().min(1).max(100)
 });
 export type ReferenceSnapshot = z.infer<typeof snapshotSchema>;
@@ -148,6 +150,51 @@ export const financialReceiptSchema = z.strictObject({
   modeledFeesAndSlippage: z.literal(false)
 });
 export type FinancialReceipt = z.infer<typeof financialReceiptSchema>;
+
+export const practicePositionSchema = z.strictObject({
+  instrumentId, units: decimalString, remainingBasisUsd: decimalString, realizedPnlUsd: signedDecimalString,
+  unitBasisVersion: z.string(), averageCostUsd: decimalString.nullable().optional()
+});
+export const practiceRoundSchema = z.strictObject({
+  roundId: opaqueId, startingCash: positiveDecimal, cash: decimalString, status: z.enum(['active', 'archived']),
+  paused: z.boolean(), pauseReason: z.enum(['loss', 'manual']).nullable(), stateVersion: stateVersionSchema,
+  ruleVersion: stateVersionSchema, rules: rulesSchema, policyVersion: z.string(), createdAt: instant, archivedAt: instant.nullable()
+});
+export type PracticeRound = z.infer<typeof practiceRoundSchema>;
+export const practicePreviewSchema = financialReceiptSchema.omit({ receiptId: true, filledAt: true }).extend({
+  expiresAt: instant, closePosition: z.boolean(), position: practicePositionSchema, rules: rulesSchema,
+  stateVersion: stateVersionSchema, ruleOutcomes: z.array(z.string()), resultingAllocationPercent: decimalString.nullable()
+});
+export type PracticePreview = z.infer<typeof practicePreviewSchema>;
+const marked = z.strictObject({ instrumentId, valueUsd: decimalString, unrealizedPnlUsd: signedDecimalString });
+export const practiceValuationSchema = z.discriminatedUnion('status', [
+  z.strictObject({ status: z.literal('complete'), cash: decimalString, holdingsValue: decimalString, totalValue: decimalString,
+    unrealizedPnlUsd: signedDecimalString, realizedPnlUsd: signedDecimalString, roundPnlUsd: signedDecimalString,
+    returnPercent: signedDecimalString, holdings: z.array(marked.extend({ allocationPercent: decimalString })) }),
+  z.strictObject({ status: z.literal('incomplete'), cash: decimalString, realizedPnlUsd: signedDecimalString,
+    totalValue: z.null(), roundPnlUsd: z.null(), returnPercent: z.null(), missingInstruments: z.array(instrumentId),
+    holdings: z.array(marked.extend({ allocationPercent: z.null() })) })
+]);
+export const practiceObservationSchema = z.strictObject({ observationId: opaqueId, roundId: opaqueId, roundVersion: stateVersionSchema,
+  policyVersion: z.string(), observedAt: instant, valuation: practiceValuationSchema, snapshots: z.array(snapshotSchema).max(8) });
+export type PracticeObservation = z.infer<typeof practiceObservationSchema>;
+export const practiceReadSchema = z.object({ round: practiceRoundSchema, positions: z.array(practicePositionSchema).max(8), observation: practiceObservationSchema.optional() });
+export type PracticeRead = z.infer<typeof practiceReadSchema>;
+export const practiceListSchema = z.strictObject({ contractVersion: z.literal('1'), activeRoundId: opaqueId.nullable(), rounds: z.array(practiceRoundSchema), nextCursor: opaqueId.nullable() });
+export const practiceHistorySchema = z.strictObject({ contractVersion: z.literal('1'), receipts: z.array(financialReceiptSchema), nextCursor: historyCursor.nullable() });
+// Only history may carry the earlier, less detailed projection. Do not
+// synthesize missing per-position P&L or reinterpret old observations.
+const historicalRatio = z.string().max(260).regex(/^-?(0|[1-9]\d*)(\.\d+)?$/);
+const earlierObservation = practiceObservationSchema.extend({
+  policyVersion: z.string().refine(v => v !== 'paper-usd-exact-close-v1'),
+  valuation: z.discriminatedUnion('status', [
+    z.strictObject({ status: z.literal('complete'), cash: decimalString, holdingsValue: decimalString, totalValue: decimalString,
+      unrealizedPnlUsd: signedDecimalString, realizedPnlUsd: signedDecimalString, roundPnlUsd: signedDecimalString, returnPercent: historicalRatio,
+      holdings: z.array(z.strictObject({ instrumentId, valueUsd: decimalString, allocationPercent: historicalRatio })) }),
+    z.strictObject({ status: z.literal('incomplete'), cash: decimalString, totalValue: z.null(), roundPnlUsd: z.null(), returnPercent: z.null(), missingInstruments: z.array(instrumentId) })
+  ])
+});
+export const observationHistorySchema = z.strictObject({ contractVersion: z.literal('1'), observations: z.array(z.union([practiceObservationSchema, earlierObservation])), nextCursor: historyCursor.nullable() });
 export const apiErrorSchema = z.strictObject({
   code: z.string(), message: z.string(), requestId: z.string(), details: z.record(z.string(), z.unknown()).optional()
 });

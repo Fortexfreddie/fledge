@@ -161,17 +161,70 @@ describe('real PostgreSQL: fixture solo trading, isolation and transaction integ
     await rejection;
     expect((await state()).trades).toHaveLength(0);
   });
-  test('stale accepted source blocks fill even if preview TTL has not expired', async () => {
+  test('source freshness shortens the advertised preview lifetime', async () => {
     runtime.data.bitcoin!.providerUpdatedAt = new Date(clock.millis - TEST_ONLY_FIXTURE_POLICY.freshness.maxProviderAgeMs + 1).toISOString();
     const p = await preview(trade('buy', '10'));
+    expect(Date.parse(p.expiresAt)).toBe(clock.millis + 1);
     clock.millis += 2;
-    await expect(service.confirm(actor, p.previewId, randomUUID())).rejects.toMatchObject({ code: 'PRICE_STALE' });
+    await expect(service.confirm(actor, p.previewId, randomUUID())).rejects.toMatchObject({ code: 'PREVIEW_EXPIRED' });
     expect((await state()).trades).toHaveLength(0);
   });
   test('current instrument/unit validation revocation prevents accepted fill', async () => {
     const p = await preview(trade('buy', '10')); runtime.disabled.add('bitcoin');
     await expect(service.confirm(actor, p.previewId, randomUUID())).rejects.toMatchObject({ code: 'SOURCE_NOT_VALIDATED' });
     expect((await state()).trades).toHaveLength(0);
+  });
+  test('losing a required holding or target before confirmation is not a fallback quote', async () => {
+    await fill(trade('buy', '10'));
+    await fill(trade('buy', '10', 'ethereum'));
+    const p = await preview(trade('buy', '5', 'ethereum'));
+    runtime.disabled.add('bitcoin');
+    await expect(service.confirm(actor, p.previewId, randomUUID())).rejects.toMatchObject({ code: 'VALUATION_INCOMPLETE' });
+    expect((await service.portfolioResult(actor, roundId)).valuation).toMatchObject({ status: 'incomplete', missingInstruments: ['bitcoin'] });
+    const sale = await preview(trade('sell', '5', 'ethereum'));
+    delete runtime.data.ethereum;
+    await expect(service.confirm(actor, sale.previewId, randomUUID())).rejects.toMatchObject({ code: 'PRICE_UNAVAILABLE' });
+    runtime.setPrice('ethereum', '5');
+    expect((await fill(trade('sell', '5', 'ethereum'))).resultingCash).toBe('85');
+  });
+  test('an accepted fill latches a new loss pause at the current mark before prices recover', async () => {
+    await service.reviseSoloRules(actor, roundId, { ...noRules, lossThresholdUsd: '10' });
+    const p = await preview(trade('buy', '50'));
+    runtime.setPrice('bitcoin', '4');
+    await service.confirm(actor, p.previewId, randomUUID());
+    expect((await state()).round).toMatchObject({ cash: '50', paused: true, pauseReason: 'loss' });
+    runtime.setPrice('bitcoin', '4.5');
+    await expect(preview(trade('buy', '1'))).rejects.toMatchObject({ code: 'LOSS_PAUSED' });
+    expect((await fill(trade('sell', '45'))).resultingCash).toBe('95');
+  });
+  test('two simultaneous sales cannot oversell; journal and fills reconstruct the projections', async () => {
+    await fill(trade('buy', '10'));
+    runtime.setPrice('bitcoin', '10'); await fill(trade('buy', '20'));
+    runtime.setPrice('bitcoin', '8');
+    const p = await Promise.all([preview(trade('sell', '24')), preview(trade('sell', '24'))]);
+    const outcomes = await Promise.allSettled(p.map(v => service.confirm(actor, v.previewId, randomUUID())));
+    expect(outcomes.filter(v => v.status === 'fulfilled')).toHaveLength(1);
+    const { rows } = await pg.database.pool!.query(`select
+      (select sum(delta_usd) from cash_journal where round_id=$1) = r.cash as journal,
+      r.starting_cash + sum(case when action='buy' then -amount_usd else amount_usd end) = r.cash as cash,
+      sum(case when action='buy' then f.units else -f.units end) = p.units as units,
+      sum(case when action='buy' then amount_usd else -basis_removed_usd end) = p.remaining_basis_usd as basis,
+      sum(case when action='buy' then 0 else amount_usd-basis_removed_usd end) = p.realized_pnl_usd as realized
+      from rounds r join fills f on r.id=f.round_id join positions p on p.round_id=f.round_id and p.instrument_id=f.instrument_id
+      where r.id=$1 group by r.id, p.round_id, p.instrument_id`, [roundId]);
+    expect(rows).toEqual([{ journal: true, cash: true, units: true, basis: true, realized: true }]);
+    expect((await state()).held[0]).toMatchObject({ units: '1', remainingBasisUsd: '7.5', realizedPnlUsd: '1.5' });
+  });
+  test('a committed retry wins even if a competing request lost its feed', async () => {
+    const p = await preview(trade('buy', '5')), key = randomUUID();
+    runtime.beforeFetch = async () => {
+      runtime.beforeFetch = undefined;
+      await service.confirm(actor, p.previewId, key);
+      throw new Error('interrupted source');
+    };
+    const result = await service.confirm(actor, p.previewId, key);
+    expect(result.status).toBe('filled');
+    expect((await state()).trades).toHaveLength(1);
   });
   test('AC-14: a blocked buy COMMITS the newly latched pause, without money/fill/idempotency consumption', async () => {
     await service.reviseSoloRules(actor, roundId, { ...noRules, lossThresholdUsd: '10' });

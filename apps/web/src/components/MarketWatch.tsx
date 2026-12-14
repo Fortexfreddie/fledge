@@ -25,12 +25,12 @@ function MarketWatchRow({
   instrument: CatalogInstrument;
   selected: boolean;
   onSelect: () => void;
-  onTrade: (instrument: CatalogInstrument, priceDecimal: string | null) => void;
+  onTrade: (id: string) => void;
 }) {
   const { price, history } = useMarketData(instrument.id);
   const points = history.data?.history.points ?? [];
-  const day = dayChange(points);
-  const week = weekChange(points);
+  const day = instrument.replayEnabled ? dayChange(points) : null;
+  const week = instrument.replayEnabled ? weekChange(points) : null;
   const recent = pointsInRange(points, '7D');
   const priceText = formatMarketUsd(price.data?.snapshot.decimalPrice);
 
@@ -70,9 +70,7 @@ function MarketWatchRow({
           type="button"
           className="btn btn-secondary btn-sm"
           aria-label={`Practice trading ${instrument.name}`}
-          onClick={() =>
-            onTrade(instrument, price.data?.snapshot.decimalPrice ?? null)
-          }
+          onClick={() => onTrade(instrument.id)}
         >
           Trade
         </button>
@@ -98,7 +96,8 @@ export function MarketWatch({
   onSelect: (id: string) => void;
   className?: string;
 }) {
-  const [drawer, setDrawer] = useState<{ instrument: CatalogInstrument; priceDecimal: string | null } | null>(null);
+  const [drawerId, setDrawer] = useState<string | null>(null);
+  const drawer = instruments.find(item => item.id === drawerId);
   return (
     <Card className={`overflow-hidden ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-5">
@@ -126,7 +125,7 @@ export function MarketWatch({
               instrument={instrument}
               selected={selectedId === instrument.id}
               onSelect={() => onSelect(instrument.id)}
-              onTrade={(target, priceDecimal) => setDrawer({ instrument: target, priceDecimal })}
+              onTrade={setDrawer}
             />
           ))}
         </ol>
@@ -134,7 +133,7 @@ export function MarketWatch({
       <div className="px-6 py-3 text-caption"><a className="inline-flex min-h-9 items-center font-bold text-brand-text underline" href={attribution.url} target="_blank" rel="noreferrer">{attribution.label}</a></div>
       {drawer && (
         <Suspense fallback={null}>
-          <TradeDrawer instrument={drawer.instrument} priceDecimal={drawer.priceDecimal} onClose={() => setDrawer(null)} />
+          <TradeDrawer instrument={drawer} onClose={() => setDrawer(null)} />
         </Suspense>
       )}
     </Card>

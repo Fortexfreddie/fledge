@@ -310,6 +310,12 @@ importers:
 
   apps/web:
     dependencies:
+      '@fledge/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@fledge/simulation-core':
+        specifier: workspace:*
+        version: link:../../packages/simulation-core
       '@fontsource/inter':
         specifier: 5.3.1
         version: 5.3.1

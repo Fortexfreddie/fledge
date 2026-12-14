@@ -73,7 +73,7 @@ function ReplayEntry() {
   );
 }
 
-/** One registry row. Price/history come from the same 60s-cached requests
+/** One registry row. Price/history come from the same cached requests
  * the Market watch table uses — no extra network calls. */
 function ExploreRow({ instrument }: { instrument: CatalogInstrument }) {
   const { price, history } = useMarketData(instrument.id);
@@ -93,8 +93,8 @@ function ExploreRow({ instrument }: { instrument: CatalogInstrument }) {
       <span className="num max-w-full break-all text-num-table">
         {price.status === 'loading' ? <Skeleton className="ml-auto h-4 w-24" /> : priceText}
       </span>
-      {history.status === 'loading' ? <Skeleton className="h-6 w-14" /> : <Chip change={history.status === 'error' ? null : dayChange(points)} />}
-      {history.status === 'loading' ? <Skeleton className="h-6 w-14" /> : <Chip change={history.status === 'error' ? null : weekChange(points)} />}
+      {history.status === 'loading' ? <Skeleton className="h-6 w-14" /> : <Chip change={instrument.replayEnabled ? dayChange(points) : null} />}
+      {history.status === 'loading' ? <Skeleton className="h-6 w-14" /> : <Chip change={instrument.replayEnabled ? weekChange(points) : null} />}
       <Sparkline points={pointsInRange(points, '7D')} />
       <span className="btn btn-secondary btn-sm" aria-hidden="true">
         View chart
@@ -227,7 +227,7 @@ export function Explore() {
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-caption text-ink-muted">
           <p className="inline-flex items-center gap-1">
             <Icon name="info" size={14} />
-            All sources remain unvalidated. Practice trading is unavailable.
+            Practice uses virtual USD and eligible reference prices. Charts show past observations.
           </p>
           {catalog.data && (
             <a

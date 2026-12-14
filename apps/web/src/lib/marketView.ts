@@ -46,22 +46,16 @@ function windowedChange(points: MarketHistoryPoint[], days: number): number | nu
   const last = points.at(-1);
   if (!last) return null;
   const cutoff = Date.parse(last.at) - days * DAY_MS;
-  const within = points.filter(point => Date.parse(point.at) >= cutoff);
-  const first = within[0];
-  if (!first || within.length < 2) return null;
+  const first = points.find(point => Date.parse(point.at) === cutoff);
+  if (!first) return null;
   const from = numeric(first.price);
   const to = numeric(last.price);
   if (from === null || to === null) return null;
   return percentBetween(from, to);
 }
 
-/** Change across the newest daily observation, or the last 24 hours of samples. */
+/** Compare like-for-like points. A partial candle is not a 24-hour window. */
 export function dayChange(points: MarketHistoryPoint[]): number | null {
-  const last = points.at(-1);
-  if (!last) return null;
-  const open = numeric(last.open);
-  const close = numeric(last.price);
-  if (open !== null && close !== null && open > 0) return percentBetween(open, close);
   return windowedChange(points, 1);
 }
 

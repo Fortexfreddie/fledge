@@ -20,6 +20,8 @@ import { PasswordHasher } from './modules/auth/passwords';
 import { RecoveryMailer } from './modules/auth/recovery-mailer';
 import { BrowserMutationGuard } from './modules/auth/security';
 import { ReplayController } from './modules/replay/replay.controller';
+import { LabController } from './modules/replay/lab.controller';
+import { LabService } from './modules/replay/lab.service';
 import { ReplaySourceService } from './modules/replay/replay-source.service';
 import { ReplayStore } from './modules/replay/replay.store';
 import { FamilyController, ParentDashboardController } from './modules/family/family.controller';
@@ -32,12 +34,12 @@ import { LearningService } from './modules/learning/learning.service';
 @Module({
   controllers: [
     HealthController, MarketController, TradingController, AccountController, RoundsController, AuthController, ReplayController,
-    FamilyController, ParentDashboardController, GuidedLessonController, LearningController, PublicLearningController
+    FamilyController, ParentDashboardController, GuidedLessonController, LearningController, PublicLearningController, LabController
   ],
   providers: [
     AppConfig, Database, IdentityVerifier, OwnerGuard, MarketService, Clock, TradingRuntime, TradingService, AccountsService,
     ActorLimiter, RoundsService, AuthService, AuthLimiter, PasswordHasher, RecoveryMailer, BrowserMutationGuard, ReplayStore,
-    ReplaySourceService, FamilyService, GuidedLessonService, LearningService
+    ReplaySourceService, FamilyService, GuidedLessonService, LearningService, LabService
   ]
 })
 export class AppModule {}

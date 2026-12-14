@@ -1,4 +1,64 @@
-# RAY concentration lesson
+# Market Replay Lab and the recorded RAY lesson
+
+## Public Market Replay Lab
+
+Open **Markets → Market Replay** above the asset search. Hover or focus the link, or tap **?**, for an explanation. `/replay` opens Bitcoin; `/replay/:assetId` selects a catalog ID. **Try the guided RAY lesson** opens `/replay/guided/raydium`. The optional `from` query parameter accepts known local market, course, mission and activity paths. It only selects a return link. In local development use [localhost:5173](http://localhost:5173/explore) for the configured browser origin.
+
+The Lab answers a single question: what if you invested part of a virtual USD balance, held the same units to a later observation and considered an additional purchase? Every request reconstructs the hypothetical position. It does not save a scenario, execute an order, access a portfolio, create a presenter or family session, or award XP. **Keep cash** changes only the displayed choice. **Start again** restores the scenario defaults for the current asset and period. Refresh starts over at 30 days.
+
+### Public requests
+
+Paths below start with `/api/v1/replay/lab`. The application omits credentials. Send JSON with the configured browser origin for POST. The [shared schemas](../packages/contracts/src/market.ts) and [HTTP tests](../apps/api/test/replay-lab.spec.ts) cover the wire format.
+
+| Request | Result |
+| --- | --- |
+| `GET /instruments` | `contractVersion`, `instruments`, `attribution`. Each instrument has `id`, `symbol`, `name`, `eligible` and either `source` and `days` or `reason` and `explanation`. Eligibility describes source compatibility, not current provider availability or trading permissions. |
+| `GET /instruments/bitcoin/history?days=30` | Instrument and source, `currency: "USD"`, `resolution: "daily"`, retrieval time, attribution, chronological observations and coverage. Required `days` is `7`, `30` or `90`. |
+| `POST /preview` | HTTP 200 with the submitted scenario, both observations, `initial` and `before` portfolios, opening rounding difference, price and portfolio changes, cap status, available percentage points, maximum whole-cent buy, optional purchase outcome and attribution. |
+
+To build a request, choose two distinct IDs from the **same** history in chronological order. For example, with `history` set to the successful JSON response above and at least two observations:
+
+```js
+const scenario = {
+  contractVersion: '1', instrumentId: history.instrument.id, days: history.coverage.days,
+  openingId: history.observations[0].id, comparisonId: history.observations.at(-1).id,
+  startingCashUsd: '100', openingBuyUsd: '20', limitPercent: '25', amountUsd: '5.00'
+};
+const response = await fetch('/api/v1/replay/lab/preview', {
+  method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(scenario)
+});
+```
+
+Only choices are accepted. Omit `amountUsd` for a comparison without a purchase (`purchase: null`). Amounts are positive decimal **strings** from `0.01` through `1000000`, at most two fractional digits. The opening investment cannot exceed the starting balance. The whole-number limit from `1` through `100` applies to the proposed addition, not the existing position. The browser waits 300 ms for edits, cancels superseded requests and checks the echoed scenario and observations before showing a decision.
+
+The server uses [simulation-core](../packages/simulation-core/src/index.ts) and [shared single-asset math](../apps/api/src/modules/replay/single-asset.ts). Lab math uses 160 significant digits. Units round down to 12 decimal places; the full entered amount leaves virtual cash, and the remainder is disclosed separately as a rounding difference. Fees and slippage are excluded. Cash and units stay fixed between observations. The allocation denominator includes cash. The calculation tests unrounded cross-products and searches whole cents for the largest amount the engine permits. An allocation rejection returns `MAX_ALLOCATION` with a hypothetical `after`; `INSUFFICIENT_CASH` returns no hypothetical purchase values. Both are successful calculations, even when the proposed amount is blocked.
+
+### Observations and limits
+
+The window covers the preceding 7, 30 or 90 **completed UTC calendar days**. `coverage.requestedFrom` and `requestedTo` are inclusive, `from` and `to` are the first and last actual dates (null if empty), and `missing` lists absent dates. Two or more observations allow comparison (`complete` or `partial`); `insufficient` means fewer than two. No interpolation, synthetic zeroes, unfinished days or alternate feeds. The date controls, exact-price table and chart use only observed values. Sparse selections are drawn as separate points.
+
+| IDs | Historical source and units |
+| --- | --- |
+| `bitcoin`, `ethereum`, `solana` | [CoinGecko daily range](https://docs.coingecko.com/reference/coins-id-market-chart-range), USD per BTC, ETH or native SOL. `at` is a 00:00 UTC coin-wide sample, not a venue close or wrapped token. `periodEnd` and `completed` are null. |
+| `jupiter-exchange-solana` | [GeckoTerminal pool OHLCV via CoinGecko](https://docs.coingecko.com/reference/pool-ohlcv-contract-address), Solana JUP/USDC pool `Et6HnPjetV8AzmxNAfzKJ6ax5VM82ZB7phY465Ns5iZW`. |
+| `raydium` | Same daily OHLCV endpoint, Solana RAY/USDC pool `6UmmUiYoBjSrhakAobJw8BvkmJtDVxaeBtbt7rxWo1mg`. The rolling window is independent of the two fixed lesson dates. |
+| `tesla-xstock`, `nvidia-xstock`, `apple-xstock` | `UNIT_HISTORY_UNVERIFIED`. Tokenized exposure requires a dated mapping between historical raw units and [splits, dividends and balance adjustments](https://docs.xstocks.com/docs/dividends-and-stock-splits). An underlying share quote is not a substitute. |
+
+For either pool, the server checks base and USDC mint addresses, symbols and coin IDs, and validates the candle. `priceUsd` is the USD close per raw base token for that pool. `at` starts the UTC day, `periodEnd` is the next midnight (exclusive) and `completed` is true. The exact final trade time is unknown. `retrievedAt` is when Fledge received data, not the time of a trade. Display the returned CoinGecko attribution.
+
+History uses a bounded in-process cache (32 entries, 15 minutes) keyed by instrument, source, currency, resolution and window. Concurrent reads share a fetch. Provider errors are briefly cached (15 seconds); provider cooldowns may last longer. Observation IDs are content references derived from the source, instrument, policy, currency, time and exact price. Refreshing identical data preserves an ID. The server resolves both IDs against its current window on every preview, including after cache expiry.
+
+| HTTP | Handling |
+| --- | --- |
+| 400 `VALIDATION_ERROR` | Fix invalid choices, unknown IDs, reversed dates or extra fields. Never submit client prices or calculated values. |
+| 403 `ORIGIN_NOT_ALLOWED` / `CSRF_REJECTED` | Use the configured site origin. |
+| 409 `REPLAY_OBSERVATION_CHANGED` | An ID no longer matches the instrument and window. Reload history, review dates and preview again. |
+| 422 `REPLAY_UNSUPPORTED` | Show the catalog explanation and offer an eligible asset. |
+| 429 `RATE_LIMITED` | Pause before trying again. The API rate limit is shared with other local requests. |
+| 503 | Plan access, configuration, quota, transport, timeouts or incompatible responses can prevent a read. Show unavailability or retry. Only the separate guided lesson can use its recorded evidence. |
+
+## Recorded RAY concentration lesson
 
 Use these endpoints for the public lesson data and the presenter walkthrough. The **signed-in teen and parent screens** use their account cookies and a family link for personalized previews, decisions and receipts. [Signed-in family API](FAMILY_API.md)
 

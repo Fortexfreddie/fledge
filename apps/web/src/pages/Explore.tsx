@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { classificationLabel, formatMarketUsd, type CatalogInstrument, type Classification } from '../lib/market';
 import { dayChange, pointsInRange, weekChange } from '../lib/marketView';
@@ -6,7 +6,7 @@ import { useMarketCatalog, useMarketData } from '../lib/useMarketData';
 import { Icon } from '../components/Icon';
 import { Sparkline } from '../components/Sparkline';
 import { MarketSources } from '../components/MarketSources';
-import { Button, Card, Chip, Coin, EmptyOrError, Eyebrow, Skeleton, cx } from '../components/ui';
+import { Button, Card, Chip, Coin, EmptyOrError, Eyebrow, Skeleton, buttonClass, cx } from '../components/ui';
 
 const groups: Record<Classification, string> = {
   'tokenized-equity-exposure': 'equity',
@@ -21,6 +21,57 @@ const filters = [
   { id: 'crypto', label: 'Crypto references' },
   { id: 'solana', label: 'Solana ecosystem' }
 ] as const;
+
+function ReplayEntry() {
+  const tipId = useId();
+  const group = useRef<HTMLDivElement>(null);
+  const [tip, setTip] = useState<'hover' | 'focus' | 'pinned' | null>(null);
+
+  useEffect(() => {
+    if (!tip) return;
+    function dismiss(event: KeyboardEvent) {
+      if (event.key === 'Escape') setTip(null);
+    }
+    function outside(event: PointerEvent) {
+      if (!group.current?.contains(event.target as Node)) setTip(null);
+    }
+    document.addEventListener('keydown', dismiss);
+    document.addEventListener('pointerdown', outside);
+    return () => {
+      document.removeEventListener('keydown', dismiss);
+      document.removeEventListener('pointerdown', outside);
+    };
+  }, [tip]);
+
+  return (
+    <div
+      ref={group}
+      className="relative col-start-2 row-start-1 flex max-w-full items-center justify-self-end gap-1 lg:row-start-3 lg:mt-4"
+      onPointerEnter={e => { if (e.pointerType === 'mouse' && !tip) setTip('hover'); }}
+      onPointerLeave={() => { if (tip === 'hover') setTip(null); }}
+      onFocus={e => { if (e.target.matches(':focus-visible')) setTip('focus'); }}
+      onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setTip(null); }}
+    >
+      <Link to="/replay" className={buttonClass('primary', 'md', 'min-w-0 max-[380px]:px-3')} aria-describedby={tipId}>
+        Market Replay <Icon name="arrow" size={18} className="max-[380px]:hidden" />
+      </Link>
+      <button
+        type="button"
+        className="grid size-11 shrink-0 place-items-center rounded-full text-learn-text hover:bg-learn-tint"
+        aria-label="What is Market Replay?"
+        aria-describedby={tipId}
+        onClick={() => setTip(tip === 'pinned' ? null : 'pinned')}
+      >
+        <Icon name="help" />
+      </button>
+      <div role="tooltip" id={tipId} hidden={!tip} className="absolute inset-x-0 top-full z-30 pt-2 lg:bottom-full lg:top-auto lg:pb-2 lg:pt-0">
+        <p className="card p-4 text-caption font-bold text-ink-soft">
+          Pick two past dates to see how an investment in virtual USD would have changed. No trades are made.
+        </p>
+      </div>
+    </div>
+  );
+}
 
 /** One registry row. Price/history come from the same 60s-cached requests
  * the Market watch table uses — no extra network calls. */
@@ -72,12 +123,13 @@ export function Explore() {
 
   return (
     <>
-      <header>
-        <Eyebrow>Markets</Eyebrow>
-        <h1 className="mt-2 text-display">Know what you’re looking at.</h1>
-        <p className="mt-4 max-w-2xl text-body text-ink-soft">
+      <header className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-6">
+        <Eyebrow className="lg:col-span-2">Markets</Eyebrow>
+        <h1 className="col-span-2 mt-2 text-display">Know what you’re looking at.</h1>
+        <p className="col-span-2 mt-4 max-w-2xl text-body text-ink-soft lg:col-span-1">
           Eight different starting points. Explore their prices, history, and what each asset represents.
         </p>
+        <ReplayEntry />
       </header>
 
       <Card className="mt-8 p-6">

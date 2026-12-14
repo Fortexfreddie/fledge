@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { attribution, instrumentId, type InstrumentId } from '@fledge/contracts';
+import { attribution, instrumentId, type InstrumentId, type ReplaySource } from '@fledge/contracts';
 import { AppConfig } from '../../platform/config';
 import { BoundedCache } from './cache';
 import { CoinReferenceAdapter, SolanaTokenAdapter } from './adapters';
@@ -31,5 +31,11 @@ export class MarketService {
     const candidate = this.candidate(id);
     const history = await this.cache.get(`${id}:${candidate.sourcePattern}:${candidate.unitBasis}:USD:history`, () => (candidate.sourcePattern === 'coin-reference' ? this.coin : this.token).history(candidate));
     return { contractVersion: '1', history, tradeEnabled: false, disabledReasons, attribution };
+  }
+  replayHistory(id: InstrumentId, source: ReplaySource, from: number, until: number) {
+    const instrument = this.candidate(id);
+    const start = from / 1000, end = until / 1000;
+    return source.kind === 'coin-sample' ? this.coin.dailySamples(instrument, start, end)
+      : this.token.dailyPool(instrument, source, end, (end - start) / 86400);
   }
 }

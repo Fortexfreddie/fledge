@@ -1,6 +1,6 @@
 import Decimal from 'decimal.js';
 import {
-  decimalString, historicalReplaySnapshotSchema, positiveDecimal, rulesSchema, snapshotSchema, tradeCommandSchema,
+  decimalString, historicalReplaySnapshotSchema, historicalSampleSchema, positiveDecimal, rulesSchema, snapshotSchema, tradeCommandSchema,
   type InstrumentId, type Rules, type SimulationSnapshot, type SnapshotSet, type TradeCommand
 } from '@fledge/contracts';
 
@@ -64,14 +64,16 @@ export function validateRules(rules: Rules, policy: NumericPolicy): Rules {
 }
 export function snapshotEligibility(snapshot: SimulationSnapshot | undefined, nowMs: number, policy: ExecutionPolicy): string | null {
   if (!snapshot) return 'PRICE_UNAVAILABLE';
-  const replay = snapshot.sourceKind === 'historical-replay';
+  const sample = snapshot.sourceKind === 'historical-sample';
+  const replay = sample || snapshot.sourceKind === 'historical-replay';
   if (replay !== (policy.numeric.scope === 'historical-replay')) return 'SOURCE_NOT_VALIDATED';
-  const schema = replay ? historicalReplaySnapshotSchema : snapshotSchema;
+  const schema = sample ? historicalSampleSchema : replay ? historicalReplaySnapshotSchema : snapshotSchema;
   if (!schema.safeParse(snapshot).success) return 'PRICE_UNAVAILABLE';
   const D = arithmetic(policy.numeric);
   if (new D(snapshot.decimalPrice).gt(policy.numeric.maxPrice) || new D(snapshot.decimalPrice).decimalPlaces() > policy.numeric.priceScale) return 'PRICE_UNAVAILABLE';
   if (snapshot.policyVersion !== policy.freshness.version) return 'SOURCE_NOT_VALIDATED';
-  if (replay) {
+  if (sample) return Date.parse(snapshot.observedAt) === nowMs ? null : 'PRICE_STALE';
+  if (snapshot.sourceKind === 'historical-replay') {
     // A replay is evaluated at its own completed candle's boundary. Capturing
     // the historical source later does not turn the close into a live quote.
     return Date.parse(snapshot.periodEnd) === nowMs ? null : 'PRICE_STALE';

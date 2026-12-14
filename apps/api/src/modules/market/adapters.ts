@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import Decimal from 'decimal.js';
-import { positiveDecimal, snapshotSchema, type ReferenceSnapshot } from '@fledge/contracts';
+import { positiveDecimal, snapshotSchema, type ReferenceSnapshot, type ReplaySource } from '@fledge/contracts';
 import { ApiError } from '../../platform/errors';
 import type { CandidateInstrument } from './registry';
 import { ProviderClient } from './provider-client';
@@ -75,6 +75,14 @@ export class CoinReferenceAdapter extends Adapter {
   async history(instrument: CandidateInstrument) {
     if (instrument.sourcePattern !== 'coin-reference') throw invalid();
     const data = object(await this.client.get(`/coins/${encodeURIComponent(instrument.id)}/market_chart?vs_currency=usd&days=7&precision=full`));
+    return this.samples(instrument, data, 'coingecko:coin-market-chart');
+  }
+  async dailySamples(instrument: CandidateInstrument, from: number, until: number) {
+    if (instrument.sourcePattern !== 'coin-reference' || instrument.mint !== null) throw invalid();
+    const data = object(await this.client.get(`/coins/${instrument.id}/market_chart/range?vs_currency=usd&from=${from}&to=${until - 1}&interval=daily&precision=full`));
+    return this.samples(instrument, data, 'coingecko:coin-market-chart:daily');
+  }
+  private samples(instrument: CandidateInstrument, data: Record<string, unknown>, sourceId: string) {
     if (!Array.isArray(data.prices) || data.prices.length > 1000) throw invalid();
     const points = data.prices.map((row: unknown) => {
       if (!Array.isArray(row) || row.length !== 2) throw invalid();
@@ -82,7 +90,7 @@ export class CoinReferenceAdapter extends Adapter {
       if (!at) throw invalid();
       return { at, price: price(row[1]) };
     });
-    return this.historyResult(instrument, 'coingecko:coin-market-chart', points);
+    return this.historyResult(instrument, sourceId, points);
   }
 }
 
@@ -100,8 +108,20 @@ export class SolanaTokenAdapter extends Adapter {
     const data = object(await this.client.get(`/onchain/networks/solana/tokens/${instrument.mint}/ohlcv/day?aggregate=1&limit=30&currency=usd&include_empty_intervals=false`));
     const base = object(object(data.meta).base);
     if (base.address !== instrument.mint) throw invalid();
+    return this.candles(instrument, data, 'coingecko:solana-most-liquid-pool-token-ohlcv', 30);
+  }
+  async dailyPool(instrument: CandidateInstrument, source: Extract<ReplaySource, { kind: 'pool-close' }>, until: number, limit: number) {
+    if (instrument.network !== 'solana' || instrument.mint !== source.mint || instrument.classification !== 'solana-protocol-token') throw invalid();
+    const data = object(await this.client.get(`/onchain/networks/solana/pools/${source.pool}/ohlcv/day?aggregate=1&before_timestamp=${until - 1}&limit=${limit}&currency=usd&token=base&include_empty_intervals=false`));
+    const meta = object(data.meta), base = object(meta.base), quote = object(meta.quote);
+    if (base.address !== instrument.mint || base.symbol !== instrument.symbol || base.coingecko_coin_id !== instrument.id
+      || quote.address !== source.quoteMint || quote.symbol !== source.quoteSymbol || quote.coingecko_coin_id !== 'usd-coin') throw invalid();
+    const history = this.candles(instrument, data, source.sourceId, limit);
+    return { ...history, pool: source.pool };
+  }
+  private candles(instrument: CandidateInstrument, data: Record<string, unknown>, sourceId: string, limit: number) {
     const rows = object(object(data.data).attributes).ohlcv_list;
-    if (!Array.isArray(rows) || rows.length > 30) throw invalid();
+    if (!Array.isArray(rows) || rows.length > limit) throw invalid();
     const points = rows.map((row: unknown) => {
       if (!Array.isArray(row) || row.length !== 6) throw invalid();
       const at = timestamp(row[0]);
@@ -112,7 +132,7 @@ export class SolanaTokenAdapter extends Adapter {
       if (new Decimal(high).lt(open) || new Decimal(high).lt(close) || new Decimal(low).gt(open) || new Decimal(low).gt(close) || new Decimal(low).gt(high)) throw invalid();
       return { at, price: close, open, high, low, volume };
     });
-    return this.historyResult(instrument, 'coingecko:solana-most-liquid-pool-token-ohlcv', points);
+    return this.historyResult(instrument, sourceId, points);
   }
 }
 

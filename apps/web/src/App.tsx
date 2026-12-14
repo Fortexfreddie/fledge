@@ -22,6 +22,7 @@ const NotFound = lazy(() => import('./pages/YourSpace').then(m => ({ default: m.
 const Account = lazy(() => import('./pages/Account').then(m => ({ default: m.Account })));
 const Course = lazy(() => import('./pages/Course').then(m => ({ default: m.Course })));
 const Activity = lazy(() => import('./pages/Activity').then(m => ({ default: m.Activity })));
+const Replay = lazy(() => import('./pages/Replay').then(m => ({ default: m.Replay })));
 
 const navigation: { path: string; label: string; icon: IconName }[] = [
   { path: '/', label: 'Workspace', icon: 'home' },
@@ -56,7 +57,7 @@ function Layout({ accountPage = false }: { accountPage?: boolean }) {
   const xp = scope ? home?.totalXp ?? '—' : earnedXp(state);
 
   useEffect(() => {
-    if (accountPage || pathname.startsWith('/learn/crypto') || !ready || greetedRef.current) return;
+    if (accountPage || pathname.startsWith('/learn/crypto') || pathname.startsWith('/replay') || !ready || greetedRef.current) return;
     greetedRef.current = true;
     if (state.reflections.length === 0 && state.completedLessonIds.length === 0) {
       pip.emit('first-visit');
@@ -209,6 +210,8 @@ export function App({ resetLink }: { resetLink: { token: string | null } }) {
             <Route index element={<Home />} />
             <Route path="explore" element={<Explore />} />
             <Route path="explore/:assetId" element={<AssetDetail />} />
+            <Route path="replay/:assetId?" element={<Replay />} />
+            <Route path="replay/guided/raydium" element={<Replay guided />} />
             <Route path="portfolio" element={<Portfolio />} />
             <Route path="learn" element={<Learn />} />
             <Route path="learn/crypto" element={<Course />} />

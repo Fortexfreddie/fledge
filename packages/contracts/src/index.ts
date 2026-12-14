@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { instrumentId, type InstrumentId } from './market';
 
 export * from './learning';
+export * from './market';
 
 export const CONTRACT_VERSION = '1' as const;
 // Bounds apply before decimal parsing. No exponent notation, JS numbers, NaN,
@@ -8,8 +10,6 @@ export const CONTRACT_VERSION = '1' as const;
 export const decimalString = z.string().max(96).regex(/^(0|[1-9]\d{0,29})(\.\d{1,64})?$/);
 export const signedDecimalString = z.string().max(97).regex(/^-?(0|[1-9]\d{0,29})(\.\d{1,64})?$/);
 export const positiveDecimal = decimalString.refine((v) => /[1-9]/.test(v), 'Must be positive');
-export const instrumentId = z.enum(['tesla-xstock', 'nvidia-xstock', 'apple-xstock', 'bitcoin', 'ethereum', 'solana', 'jupiter-exchange-solana', 'raydium']);
-export type InstrumentId = z.infer<typeof instrumentId>;
 export const opaqueId = z.uuid();
 export const instant = z.iso.datetime({ offset: true });
 export const accountRoleSchema = z.enum(['teen', 'parent']);
@@ -114,7 +114,15 @@ export const historicalReplaySnapshotSchema = snapshotSchema.omit({ retrievedAt:
   return Date.parse(snapshot.periodStart) < end && new Date(end).toISOString().slice(0, 10) <= snapshot.retrievedOn;
 }, 'The recorded candle must have ended by its retrieval date.');
 export type HistoricalReplaySnapshot = z.infer<typeof historicalReplaySnapshotSchema>;
-export type SimulationSnapshot = ReferenceSnapshot | HistoricalReplaySnapshot;
+// A coin-wide observation is an instant, not a candle, pool or exchange pair.
+export const historicalSampleSchema = snapshotSchema.extend({
+  sourceKind: z.literal('historical-sample'), instrumentId: z.enum(['bitcoin', 'ethereum', 'solana']),
+  sourceId: z.literal('coingecko:coin-market-chart:daily'), mint: z.null(), pool: z.null(),
+  providerUpdatedAt: z.null(), lastTradeAt: z.null(), observedAt: instant,
+  validationStatus: z.literal('historical-replay'), freshnessStatus: z.literal('observed')
+}).refine(s => Date.parse(s.observedAt) <= Date.parse(s.retrievedAt) && (s.instrumentId === 'solana'
+  ? s.network === 'solana' && s.unitBasis === 'native-SOL' : s.network === null && s.unitBasis === 'coin'));
+export type SimulationSnapshot = ReferenceSnapshot | HistoricalReplaySnapshot | z.infer<typeof historicalSampleSchema>;
 export type SnapshotSet<T extends SimulationSnapshot = ReferenceSnapshot> = Partial<Record<InstrumentId, T>>;
 
 // Deliberately separate from learner-owned private content. Strict response
@@ -143,4 +151,3 @@ export type FinancialReceipt = z.infer<typeof financialReceiptSchema>;
 export const apiErrorSchema = z.strictObject({
   code: z.string(), message: z.string(), requestId: z.string(), details: z.record(z.string(), z.unknown()).optional()
 });
-export const attribution = { label: 'Data provided by CoinGecko', url: 'https://www.coingecko.com/en/api' } as const;

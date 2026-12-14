@@ -1,12 +1,77 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import {
   checkSample,
   getCourse,
+  getNotebook,
   mapLearningError,
+  saveNotebookNote,
+  type LearningCard,
   type LearningCourse
 } from '../lib/learning';
+import { newIdempotencyKey } from '../lib/trading';
+import { useAuth } from './AuthProvider';
 import { Icon } from './Icon';
 import { Button, Card, EmptyOrError, Eyebrow, Skeleton, cx } from './ui';
+
+/** Signed-in card actions: practice this card, or save a notebook note. */
+function CardActions({ card, contentVersion, initialNote, version, onSaved }: { card: LearningCard; contentVersion: string; initialNote: string; version: number; onSaved: (note: string, version: number) => void }) {
+  const auth = useAuth();
+  const [note, setNote] = useState(initialNote);
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
+  const keyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    setNote(initialNote);
+  }, [initialNote]);
+
+  if (auth.status !== 'signedin') return null;
+
+  const save = async () => {
+    setError('');
+    setStatus('');
+    setPending(true);
+    keyRef.current ??= newIdempotencyKey();
+    try {
+      const res = await saveNotebookNote(card.id, contentVersion, note, version, keyRef.current);
+      keyRef.current = null;
+      onSaved(note, res.entry?.version ?? version + 1);
+      setStatus('Saved to your account notebook.');
+    } catch (err) {
+      setError(mapLearningError(err).message);
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <div className="mt-3 rounded-control border-2 border-line bg-surface p-4">
+      <div className="flex flex-wrap gap-2">
+        <Link to={`/learn?practice=${encodeURIComponent(card.id)}`} className="btn btn-secondary btn-sm">
+          Practice this card
+        </Link>
+      </div>
+      <label className="mt-3 block text-caption font-extrabold text-ink-soft" htmlFor={`card-note-${card.id}`}>
+        Your note for this card
+        <textarea
+          id={`card-note-${card.id}`}
+          className="field mt-1 resize-y"
+          rows={2}
+          maxLength={1000}
+          value={note}
+          onChange={e => setNote(e.target.value)}
+        />
+      </label>
+      {error && <p className="mt-1 text-caption font-bold text-loss" role="alert">{error}</p>}
+      {status && <p className="mt-1 text-caption font-bold text-brand-text" role="status">{status}</p>}
+      <Button type="button" size="sm" className="mt-2" disabled={pending} onClick={() => void save()}>
+        {pending ? 'Saving…' : 'Save to account notebook'}
+      </Button>
+    </div>
+  );
+}
 
 /** Public sample question: feedback only, no points, nothing saved. */
 function SampleCheck({ course }: { course: LearningCourse }) {
@@ -78,9 +143,22 @@ function SampleCheck({ course }: { course: LearningCourse }) {
  * question. No sign-in, no personal data, no XP promises.
  */
 export function ServerCourse() {
+  const auth = useAuth();
   const [course, setCourse] = useState<LearningCourse | null>(null);
+  const [notebookMap, setNotebookMap] = useState<Map<string, { note: string; version: number }>>(new Map());
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (auth.status !== 'signedin') return;
+    let alive = true;
+    void getNotebook().then(res => {
+      if (alive) setNotebookMap(new Map(res.entries.map(e => [e.itemId, { note: e.note, version: e.version }])));
+    }).catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [auth.status]);
 
   const load = useCallback(async () => {
     setError('');
@@ -172,6 +250,15 @@ export function ServerCourse() {
                         ))}
                       </div>
                     )}
+                    <CardActions
+                      card={card}
+                      contentVersion={course.contentVersion}
+                      initialNote={notebookMap.get(card.id)?.note ?? ''}
+                      version={notebookMap.get(card.id)?.version ?? 0}
+                      onSaved={(savedNote, savedVersion) =>
+                        setNotebookMap(prev => new Map(prev).set(card.id, { note: savedNote, version: savedVersion }))
+                      }
+                    />
                   </article>
                 ))}
               </div>

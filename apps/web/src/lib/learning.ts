@@ -3,7 +3,7 @@
  * (Phase 0 decision: no runtime import of workspace packages). Amounts of XP
  * and all progress come from the server; the browser never computes them.
  */
-import { newIdempotencyKey } from './trading';
+import { newIdempotencyKey } from './trading.ts';
 
 export interface LearningSource {
   label: string;
@@ -169,10 +169,10 @@ async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> 
   let response: Response;
   try {
     response = await fetch(`${base}${path}`, {
+      ...init,
       credentials: 'include',
       headers: { accept: 'application/json', ...(init.body ? { 'content-type': 'application/json' } : {}), ...(init.headers ?? {}) },
-      signal: AbortSignal.timeout(15000),
-      ...init
+      signal: AbortSignal.timeout(15000)
     });
   } catch {
     throw new TypeError('network');

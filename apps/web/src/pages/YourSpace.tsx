@@ -3,6 +3,7 @@ import { Icon } from '../components/Icon';
 import { useLearning } from '../components/LearningProvider';
 import { useSession } from '../components/SessionProvider';
 import { Button, ButtonLink, Card, EmptyOrError, Eyebrow } from '../components/ui';
+import { ServerNotebook } from '../components/ServerNotebook';
 
 const CourseNotebook = lazy(() => import('../components/CourseNotebook').then(m => ({ default: m.CourseNotebook })));
 
@@ -41,6 +42,8 @@ export function YourSpace() {
         <h1 className="mt-2 text-display">A place for your thoughts.</h1>
         <p className="mt-4 max-w-2xl text-body text-ink-soft">Your learning and reflections, at your own pace.</p>
       </header>
+
+      <ServerNotebook />
 
       <div className="mt-8 grid items-start gap-6 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">

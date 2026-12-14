@@ -103,3 +103,40 @@ export function authMessage(error: unknown, action?: AuthAction['type']): string
   }
   return 'We couldn’t reach the account service. Check your connection and try again.';
 }
+
+export async function fetchMe(signal = new AbortController().signal): Promise<AccountState | null> {
+  try {
+    return await fetchSession(signal);
+  } catch {
+    return null;
+  }
+}
+
+export async function signIn(email: string, password: string, signal = new AbortController().signal): Promise<AccountState> {
+  return (await submitAuth({ type: 'sign-in', email, password }, signal)) as AccountState;
+}
+
+export async function signUp(email: string, password: string, role: AccountRole, signal = new AbortController().signal): Promise<AccountState> {
+  return (await submitAuth({ type: 'sign-up', email, password, role }, signal)) as AccountState;
+}
+
+export async function signOut(signal = new AbortController().signal): Promise<void> {
+  await submitAuth({ type: 'sign-out' }, signal);
+}
+
+export function forgotPassword(email: string, signal = new AbortController().signal): Promise<{ message: string }> {
+  return requestJson(`${authPath}forgot-password`, value => {
+    if (!isRecord(value) || Object.keys(value).length !== 1 || typeof value.message !== 'string' || !value.message.trim()) {
+      throw new Error('Invalid recovery response.');
+    }
+    return { message: value.message };
+  }, { method: 'POST', signal, body: { email: email.trim().toLowerCase() }, status: 202 });
+}
+
+export async function resetPassword(token: string, password: string, signal = new AbortController().signal): Promise<void> {
+  await submitAuth({ type: 'reset-password', token, password }, signal);
+}
+
+export function mapAuthError(error: unknown): { title: string; message: string } {
+  return { title: 'Could not complete that request.', message: authMessage(error) };
+}

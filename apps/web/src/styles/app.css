@@ -36,6 +36,15 @@
 
   body {
     margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  :is(h1, h2, h3, h4) {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   h1,
@@ -299,12 +308,34 @@
   }
 }
 
-/* Mobile buttons: tighter tracking + wrapping line-height so long
-   uppercase labels (e.g. "Understand your allocation") fit at 320-430px
-   without awkward mid-word squeezes. Desktop tokens unchanged. */
 @media (max-width: 639px) {
+  html {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+
+  .text-display,
+  .text-hero,
+  main h1.text-4xl,
+  h1.text-heading {
+    font-size: 2rem;
+    line-height: 1.15;
+  }
+
+  .text-heading {
+    font-size: 1.5rem;
+    line-height: 1.2;
+  }
+
+  .text-title {
+    font-size: 1.125rem;
+    line-height: 1.3;
+  }
+
   .btn {
-    font-size: 14px;
+    min-height: 44px;
+    max-width: 100%;
+    padding-block: 0.5rem;
+    font-size: 0.875rem;
     letter-spacing: 0.02em;
     line-height: 1.3;
   }

@@ -11,6 +11,7 @@ import {
 } from '../lib/learning';
 import { newIdempotencyKey } from '../lib/trading';
 import { useAuth } from './AuthProvider';
+import { ChallengeList } from './ChallengeList';
 import { Icon } from './Icon';
 import { Button, Card, EmptyOrError, Eyebrow, Skeleton, cx } from './ui';
 
@@ -266,20 +267,7 @@ export function ServerCourse() {
           </Card>
         ))}
 
-        {course.challenges.length > 0 && (
-          <Card className="p-5 sm:p-6">
-            <h3 className="text-title">Challenges</h3>
-            <div className="mt-3 space-y-3">
-              {course.challenges.map(challenge => (
-                <div key={challenge.id}>
-                  <p className="text-body font-extrabold">{challenge.title}</p>
-                  <p className="text-caption font-bold text-ink-soft">{challenge.description}</p>
-                  <p className="num text-caption text-ink-muted">{challenge.questions.length} questions</p>
-                </div>
-              ))}
-            </div>
-          </Card>
-        )}
+        <ChallengeList challenges={course.challenges} />
 
         <SampleCheck course={course} />
       </div>

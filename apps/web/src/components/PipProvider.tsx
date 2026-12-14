@@ -514,7 +514,7 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
   return (
     <PipContext.Provider value={{ emit, look, clearLook }}>
       {children}
-      <div className="pointer-events-none fixed bottom-0 right-0 z-40 p-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] max-[639px]:pb-[calc(5rem_+_env(safe-area-inset-bottom))]">
+      <div className="pointer-events-none fixed bottom-0 right-0 z-40 p-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] max-[639px]:p-[8px] max-[639px]:pb-[calc(8px_+_env(safe-area-inset-bottom))]">
         <div
           className="pointer-events-auto relative flex flex-col items-end gap-2 transition-transform duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
           style={fly ? { transform: `translate(${fly.dx}px, ${fly.dy}px)` } : undefined}
@@ -594,7 +594,7 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
           <button
             ref={dockButtonRef}
             type="button"
-            className="grid size-14 place-items-center rounded-full border-2 border-line bg-white shadow-lip lg:size-[72px]"
+            className="grid size-[44px] place-items-center rounded-full border-2 border-line bg-white shadow-lip min-[640px]:size-14 lg:size-[72px]"
             aria-label="Pip, your guide"
             aria-expanded={menuOpen || message !== null || tourStep !== null}
             onClick={() => {
@@ -609,7 +609,7 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
               }
             }}
           >
-            <span className="block w-[52px] lg:w-[72px]">
+            <span className="block w-full">
               <Pip size={66} mood={tourStep !== null ? 'curious' : (message?.mood ?? 'idle')} lookAt={lookAt} className="h-auto w-full" />
             </span>
           </button>

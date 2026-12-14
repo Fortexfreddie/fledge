@@ -15,11 +15,12 @@ import {
 } from '../lib/learning';
 import { newIdempotencyKey } from '../lib/trading';
 import { useAuth } from './AuthProvider';
+import { ChallengeList } from './ChallengeList';
 import { Dropdown } from './Dropdown';
 import { Icon } from './Icon';
 import { Button, Card, Chip, EmptyOrError, Eyebrow, Skeleton, cx } from './ui';
 
-function AttemptRunner({ attemptId, onDone }: { attemptId: string; onDone: () => void }) {
+function AttemptRunner({ attemptId, course, onDone }: { attemptId: string; course: LearningCourse | null; onDone: () => void }) {
   const [attempt, setAttempt] = useState<LearningAttempt | null>(null);
   const [choice, setChoice] = useState('');
   const [feedback, setFeedback] = useState<{ correct: boolean | null; text: string; xp: number; daily: boolean } | null>(null);
@@ -67,6 +68,9 @@ function AttemptRunner({ attemptId, onDone }: { attemptId: string; onDone: () =>
   const currentCard = currentQuestion ? attempt.cards.find(c => c.question.id === currentQuestion.id) : undefined;
   const questionIndex = currentProgress ? attempt.progress.indexOf(currentProgress) : attempt.progress.length;
   const complete = attempt.completedAt !== null;
+  const challenge = attempt.kind === 'challenge' && course?.contentVersion === attempt.contentVersion
+    ? course.challenges.find(item => item.id === attempt.activityId)
+    : undefined;
 
   const act = async (type: 'answer' | 'hint') => {
     if (!currentQuestion || pending) return;
@@ -109,6 +113,7 @@ function AttemptRunner({ attemptId, onDone }: { attemptId: string; onDone: () =>
         )}
       </div>
       <h3 className="mt-2 text-title">{attempt.title}</h3>
+      {challenge && !complete && <p className="mt-3 max-w-[65ch] text-body text-ink-soft">{challenge.description}</p>}
 
       {complete ? (
         <div className="mt-4">
@@ -176,12 +181,12 @@ function AttemptRunner({ attemptId, onDone }: { attemptId: string; onDone: () =>
 
 function WeekDots({ week }: { week: { date: string; credited: boolean }[] }) {
   return (
-    <span className="flex gap-1" role="img" aria-label={`Practised on ${week.filter(d => d.credited).length} of the last 7 days`}>
+    <span className="flex gap-[4px]" role="img" aria-label={`Practised on ${week.filter(d => d.credited).length} of the last 7 days`}>
       {week.map(day => (
         <span
           key={day.date}
           title={day.date}
-          className={`size-3 rounded-full border-2 ${day.credited ? 'border-brand bg-brand' : 'border-line-strong bg-white'}`}
+          className={`size-[12px] rounded-full border-2 ${day.credited ? 'border-brand bg-brand' : 'border-line-strong bg-white'}`}
         />
       ))}
     </span>
@@ -285,6 +290,7 @@ export function DailyLearning() {
       <div className="mt-8">
         <AttemptRunner
           attemptId={activeAttemptId}
+          course={course}
           onDone={() => {
             setActiveAttemptId(null);
             void refresh();
@@ -371,7 +377,7 @@ export function DailyLearning() {
 
       {!home.timeZoneLocked && (
         <Card className="mt-4 flex flex-wrap items-end gap-3 p-5">
-          <div className="min-w-56 flex-1">
+          <div className="min-w-[min(100%,14rem)] flex-1">
             <label className="text-caption font-extrabold text-ink-soft" htmlFor="learning-tz">
               Learning time zone
             </label>
@@ -472,28 +478,20 @@ export function DailyLearning() {
       </div>
 
       {course && course.challenges.length > 0 && (
-        <Card className="mt-4 p-5 sm:p-6">
-          <h3 className="text-title">Challenges</h3>
-          <div className="mt-3 flex flex-col gap-2">
-            {course.challenges.map(challenge => (
-              <div key={challenge.id} className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
-                <p className="min-w-0 flex-1">
-                  <span className="block text-body font-extrabold">{challenge.title}</span>
-                  <span className="block text-caption font-bold text-ink-soft">{challenge.description}</span>
-                </p>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={starting === challenge.id}
-                  onClick={() => void start(challenge.id, () => startAttempt({ kind: 'challenge', challengeId: challenge.id }))}
-                >
-                  {home.completedChallengeIds.includes(challenge.id) ? 'Revisit' : 'Start'}
-                </Button>
-              </div>
-            ))}
-          </div>
-        </Card>
+        <div className="mt-4">
+          <ChallengeList challenges={course.challenges} action={challenge => (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="min-h-11"
+              disabled={Boolean(starting)}
+              onClick={() => void start(challenge.id, () => startAttempt({ kind: 'challenge', challengeId: challenge.id }))}
+            >
+              {starting === challenge.id ? 'Starting…' : home.completedChallengeIds.includes(challenge.id) ? 'Revisit' : 'Start'}
+              <span className="sr-only"> {challenge.title}</span>
+            </Button>
+          )} />
+        </div>
       )}
     </section>
   );

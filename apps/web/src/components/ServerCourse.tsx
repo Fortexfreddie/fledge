@@ -101,7 +101,7 @@ function SampleCheck({ course }: { course: LearningCourse }) {
   };
 
   return (
-    <Card className="p-6">
+    <Card className="p-5 sm:p-6">
       <Eyebrow>Try a sample question</Eyebrow>
       <h3 className="mt-1 text-title">{sampleCard.title}</h3>
       <p className="mt-2 max-w-prose text-body text-ink-soft">{sampleCard.story}</p>
@@ -187,7 +187,7 @@ export function ServerCourse() {
   }
   if (!course) {
     return (
-      <Card className="min-h-[480px] p-6" aria-busy="true">
+      <Card className="min-h-[480px] p-5 sm:p-6" aria-busy="true">
         <span className="sr-only">Loading the course…</span>
         <Skeleton className="h-7 w-64" />
         <Skeleton className="mt-4 h-40 w-full" />
@@ -207,7 +207,7 @@ export function ServerCourse() {
 
       <div className="mt-6 space-y-4">
         {course.missions.map((mission, missionIndex) => (
-          <Card key={mission.id} className="p-6">
+          <Card key={mission.id} className="p-5 sm:p-6">
             <details>
               <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2">
                 <span className="num text-caption font-extrabold text-ink-muted">0{missionIndex + 1}</span>
@@ -267,7 +267,7 @@ export function ServerCourse() {
         ))}
 
         {course.challenges.length > 0 && (
-          <Card className="p-6">
+          <Card className="p-5 sm:p-6">
             <h3 className="text-title">Challenges</h3>
             <div className="mt-3 space-y-3">
               {course.challenges.map(challenge => (

@@ -59,7 +59,7 @@ function ReplayPreviewCard() {
   }, []);
 
   return (
-    <Card className="p-6">
+    <Card className="p-5 sm:p-6">
       <Eyebrow>Replay a past decision</Eyebrow>
       <h2 className="mt-1 text-title">What if you had practised this buy?</h2>
       {state.kind === 'loading' && <p className="mt-2 text-caption font-bold text-ink-soft">Loading the recorded replay…</p>}
@@ -153,7 +153,7 @@ export function AssetDetail() {
       )}
 
       {catalog.status === 'loading' && (
-        <Card className="mt-6 p-6" aria-hidden="true">
+        <Card className="mt-6 p-5 sm:p-6" aria-hidden="true">
           <Skeleton className="h-7 w-40" />
           <Skeleton className="mt-4 h-10 w-52" />
           <Skeleton className="mt-6 h-64 w-full" />
@@ -167,7 +167,7 @@ export function AssetDetail() {
             <MarketView key={instrument.id} instrument={instrument} onAskWhy={question => setPrefill(current => ({ token: current.token + 1, text: question }))} />
             {instrument.replayEnabled && <AssetResurface instrument={instrument} />}
 
-            <Card className="p-6">
+            <Card className="p-5 sm:p-6">
               <div className="flex items-start gap-3">
                 <Icon name="info" size={22} className="mt-0.5 text-learn-text" />
                 <div>
@@ -195,7 +195,7 @@ export function AssetDetail() {
           <div className="min-w-0 space-y-6">
             <TradePanel instrument={instrument} />
 
-            <Card className="p-6">
+            <Card className="p-5 sm:p-6">
               <Eyebrow>Your notebook</Eyebrow>
               <h2 className="mt-1 text-title">What’s your next question?</h2>
               <ReflectionForm className="mt-4" instrumentId={instrument.id} prefillToken={prefill.token} prefillText={prefill.text} />

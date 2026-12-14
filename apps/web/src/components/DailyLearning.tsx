@@ -44,7 +44,7 @@ function AttemptRunner({ attemptId, onDone }: { attemptId: string; onDone: () =>
 
   if (error && !attempt) {
     return (
-      <Card className="p-6">
+      <Card className="p-5 sm:p-6">
         <EmptyOrError title="This lesson needs a moment." message={error} retry={() => void load()} />
         <Button type="button" variant="secondary" className="mt-4" onClick={onDone}>
           Back to daily learning
@@ -54,7 +54,7 @@ function AttemptRunner({ attemptId, onDone }: { attemptId: string; onDone: () =>
   }
   if (!attempt) {
     return (
-      <Card className="min-h-[320px] p-6" aria-busy="true">
+      <Card className="min-h-[320px] p-5 sm:p-6" aria-busy="true">
         <span className="sr-only">Loading your lesson…</span>
         <Skeleton className="h-7 w-56" />
         <Skeleton className="mt-4 h-32 w-full" />
@@ -96,7 +96,7 @@ function AttemptRunner({ attemptId, onDone }: { attemptId: string; onDone: () =>
   };
 
   return (
-    <Card className="p-6">
+    <Card className="p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
         <Eyebrow>Your lesson</Eyebrow>
         <Chip tone="learn">
@@ -251,7 +251,7 @@ export function DailyLearning() {
 
   if (auth.status === 'loading') {
     return (
-      <Card className="mt-8 min-h-[180px] p-6" aria-busy="true">
+      <Card className="mt-8 min-h-[180px] p-5 sm:p-6" aria-busy="true">
         <span className="sr-only">Checking your sign-in…</span>
         <Skeleton className="h-7 w-52" />
         <Skeleton className="mt-4 h-16 w-full" />
@@ -261,7 +261,7 @@ export function DailyLearning() {
 
   if (auth.status !== 'signedin') {
     return (
-      <Card className="mt-8 p-6">
+      <Card className="mt-8 p-5 sm:p-6">
         <Eyebrow>Daily learning</Eyebrow>
         <h2 className="mt-1 text-title">Your progress, saved to your account.</h2>
         <p className="mt-2 max-w-prose text-body text-ink-soft">
@@ -303,7 +303,7 @@ export function DailyLearning() {
   }
   if (!home) {
     return (
-      <Card className="mt-8 min-h-[240px] p-6" aria-busy="true">
+      <Card className="mt-8 min-h-[240px] p-5 sm:p-6" aria-busy="true">
         <span className="sr-only">Loading your daily learning…</span>
         <Skeleton className="h-7 w-52" />
         <Skeleton className="mt-4 h-24 w-full" />
@@ -394,7 +394,7 @@ export function DailyLearning() {
       )}
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card className="flex h-full flex-col p-6">
+        <Card className="flex h-full flex-col p-5 sm:p-6">
           <h3 className="text-title">Start where you are</h3>
           <div className="flex flex-1 flex-col justify-center py-4">
             {home.todayStory && <p className="text-body text-ink-soft">{home.todayStory.invitation}</p>}
@@ -441,7 +441,7 @@ export function DailyLearning() {
           </div>
         </Card>
 
-        <Card className="h-full p-6">
+        <Card className="h-full p-5 sm:p-6">
           <h3 className="text-title">Your timeline</h3>
           <ol className="mt-3 space-y-2">
             {home.timeline.map((item, index) => (
@@ -472,11 +472,11 @@ export function DailyLearning() {
       </div>
 
       {course && course.challenges.length > 0 && (
-        <Card className="mt-4 p-6">
+        <Card className="mt-4 p-5 sm:p-6">
           <h3 className="text-title">Challenges</h3>
           <div className="mt-3 flex flex-col gap-2">
             {course.challenges.map(challenge => (
-              <div key={challenge.id} className="flex flex-wrap items-center gap-2">
+              <div key={challenge.id} className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
                 <p className="min-w-0 flex-1">
                   <span className="block text-body font-extrabold">{challenge.title}</span>
                   <span className="block text-caption font-bold text-ink-soft">{challenge.description}</span>

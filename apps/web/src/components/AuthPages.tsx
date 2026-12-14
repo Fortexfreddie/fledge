@@ -9,7 +9,7 @@ import { Button, Card } from './ui';
 function AuthShell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-md">
-      <Card className="p-7">
+      <Card className="p-5 sm:p-7">
         <h1 className="text-heading">{title}</h1>
         <p className="mt-2 text-caption font-bold text-ink-soft">
           Your account keeps your practice progress and notes together. Reflection notes on this device stay on this

@@ -299,6 +299,17 @@
   }
 }
 
+/* Mobile buttons: tighter tracking + wrapping line-height so long
+   uppercase labels (e.g. "Understand your allocation") fit at 320-430px
+   without awkward mid-word squeezes. Desktop tokens unchanged. */
+@media (max-width: 639px) {
+  .btn {
+    font-size: 14px;
+    letter-spacing: 0.02em;
+    line-height: 1.3;
+  }
+}
+
 @keyframes fledge-breathe {
   0%,
   100% {

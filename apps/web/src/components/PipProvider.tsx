@@ -176,9 +176,10 @@ export function PipProvider({ children, reading = false }: { children: ReactNode
       const resolve = ANCHORS[anchor];
       const el = resolve?.() ?? null;
       if (!el) return;
-      el.scrollIntoView({ block: 'center', behavior: 'auto' });
-      window.setTimeout(() => flyToElement(flyTargetRef.current ?? el), 380);
+      // Passive flights never scroll the page (that would hijack the user);
+      // the tour scrolls to its target itself before flying.
       flyTargetRef.current = el;
+      window.setTimeout(() => flyToElement(el), 60);
     },
     [flyToElement]
   );

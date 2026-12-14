@@ -393,7 +393,7 @@ export function DailyLearning() {
         </Card>
       )}
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="flex h-full flex-col p-6">
           <h3 className="text-title">Start where you are</h3>
           <div className="flex flex-1 flex-col justify-center py-4">

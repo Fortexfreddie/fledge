@@ -61,7 +61,7 @@ function Layout({ accountPage = false }: { accountPage?: boolean }) {
   const greetedRef = useRef(false);
   const { state, storageIssue, ready } = useLearning();
   const pip = usePip();
-  const { home, scope } = useCourse();
+  const { home } = useCourse();
 
   useEffect(() => {
     if (accountPage || pathname.startsWith('/learn') || pathname.startsWith('/replay') || !ready || greetedRef.current) return;
@@ -87,7 +87,7 @@ function Layout({ accountPage = false }: { accountPage?: boolean }) {
   }, [pathname]);
 
   return (
-    <div className="min-h-screen bg-surface text-ink">
+    <div className="flex min-h-screen flex-col bg-surface text-ink">
       <a className="skip-link" href="#main-content" onClick={() => document.getElementById('main-content')?.focus()}>
         Skip to content
       </a>
@@ -95,16 +95,11 @@ function Layout({ accountPage = false }: { accountPage?: boolean }) {
       <header className="border-b-2 border-line bg-white">
         <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-2 gap-y-2 px-4 py-3 sm:gap-x-4 sm:px-6 xl:gap-x-5 xl:px-8">
           <BrandMark />
-<<<<<<< HEAD
-          <div className="order-2 ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1 min-[360px]:gap-2 xl:order-3">
-            {scope && <Chip tone="reward">
-=======
           <div className="order-2 ml-auto flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-1 min-[360px]:gap-2 lg:order-3">
             <Chip tone="reward">
->>>>>>> 61b57a8 (fix: fixes)
               <Icon name="bolt" size={16} className="text-reward-text" />
               <span className="num" title="Points for knowledge checks">{home?.totalXp ?? '—'} XP<span className="sr-only"> in your account</span></span>
-            </Chip>}
+            </Chip>
             <Link
               to="/your-space"
               className="btn btn-secondary btn-sm"
@@ -134,7 +129,7 @@ function Layout({ accountPage = false }: { accountPage?: boolean }) {
         </div>
       </header>
 
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-page px-4 pb-32 pt-4 sm:px-8 sm:pb-24 sm:pt-10 lg:pt-12">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-page flex-1 px-4 pb-32 pt-4 sm:px-8 sm:pb-24 sm:pt-10 lg:pt-12">
         {storageIssue && (
           <div className="mb-6 flex items-start gap-3 rounded-control border-2 border-learn bg-learn-tint px-4 py-3 text-caption font-bold text-learn-text" role="status">
             <Icon name="info" size={18} className="mt-0.5" />

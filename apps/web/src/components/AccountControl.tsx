@@ -25,10 +25,14 @@ export function AccountControl() {
   const title = signedIn ? `Signed in · ${roleLabel}` : session.status === 'expired' ? 'Session ended' :
     session.status === 'restoring' ? 'Checking sign-in…' : session.status === 'unavailable' ? 'Status unavailable' : 'Guest';
   const detail = signedIn ? status : session.status === 'unavailable' ? 'Check account' : session.status === 'restoring' ? '' : 'Sign in';
-  // One compact line in the navbar; the full title/status live in the dropdown
-  // (and the button's aria-label). A wide two-line trigger pushed the header
-  // nav onto a second row whenever a signed-in account was restored.
-  const triggerLabel = signedIn ? roleLabel : title;
+  // One compact line in the navbar, in EVERY session state; the full
+  // title/status live in the dropdown (and the button's aria-label). A wide
+  // trigger ("Signed in · Teen" two-line, or "Status unavailable" at 160px)
+  // pushed the header controls onto a second row whenever it appeared.
+  const triggerLabel = signedIn ? roleLabel :
+    session.status === 'expired' ? 'Ended' :
+    session.status === 'restoring' ? 'Checking…' :
+    session.status === 'unavailable' ? 'Unavailable' : 'Guest';
 
   useEffect(() => { setOpen(false); setError(''); }, [key, session.status]);
   useEffect(() => {
@@ -51,7 +55,7 @@ export function AccountControl() {
     if (open && event.key === 'Escape') { event.preventDefault(); setOpen(false); trigger.current?.focus(); }
   }}>
     <button type="button" ref={trigger} aria-expanded={open} aria-controls="account-options" aria-label={`Account: ${title}${signedIn ? ' view' : ''}. ${detail}`}
-      className="flex h-11 max-w-[min(100%,10rem)] items-center gap-1 whitespace-nowrap rounded-control border-2 border-brand bg-brand-tint px-2 text-left text-caption font-extrabold text-brand-ink hover:bg-surface"
+      className="flex h-11 max-w-[min(100%,8.5rem)] items-center gap-1 whitespace-nowrap rounded-control border-2 border-brand bg-brand-tint px-2 text-left text-caption font-extrabold text-brand-ink hover:bg-surface"
       onClick={() => setOpen(!open)}>
       <span aria-live="polite" aria-atomic="true" className="truncate">{triggerLabel}</span>
       <Icon name="caret" size={14} className={open ? '-rotate-90 shrink-0' : 'rotate-90 shrink-0'} />

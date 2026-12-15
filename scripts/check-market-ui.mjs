@@ -120,7 +120,7 @@ try {
   });
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
-  async function load(route = '/') {
+  async function load(route = '/workspace') {
     await page.goto(origin + route, { waitUntil: 'networkidle' });
     await page.locator('main h1').waitFor();
     await page.evaluate(() => document.fonts.ready.then(() => true));
@@ -274,11 +274,21 @@ try {
     await page.goForward(); await firstPlot.waitFor();
     assert.match(await firstPlot.getAttribute('aria-label'), /BTC/);
   });
+  await check('Shared root asset links retain the selection without trapping Back', async () => {
+    const previous = page.url();
+    await load('/?asset=solana');
+    assert.equal(page.url(), origin + '/workspace?asset=solana');
+    await page.getByRole('region', { name: 'Solana market view' }).waitFor();
+    await page.goBack();
+    assert.equal(page.url(), previous);
+    await page.goForward();
+    await page.getByRole('region', { name: 'Solana market view' }).waitFor();
+  });
   mode = 'slow';
   await check('Workspace is usable before history, with a bounded skeleton and no offscreen feed burst', async () => {
     await page.setViewportSize({ width: 1366, height: 768 });
     const start = requests.length;
-    await page.goto(origin + '/'); await page.locator('[data-reference-price]').waitFor();
+    await page.goto(origin + '/workspace'); await page.locator('[data-reference-price]').waitFor();
     await page.getByText('Loading price history…').first().waitFor();
     assert.ok(await page.getByText('Practice portfolio', { exact: true }).first().isVisible());
     assert.ok((await mainMarket().boundingBox()).height < 850);
@@ -330,7 +340,7 @@ try {
     await page.getByRole('region', { name: 'Price history table' }).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
   });
-  const routes = ['/', '/explore', '/explore/tesla-xstock', '/explore/bitcoin', '/portfolio', '/learn', '/learn/practice-money', '/your-space', '/missing'];
+  const routes = ['/workspace', '/explore', '/explore/tesla-xstock', '/explore/bitcoin', '/portfolio', '/learn', '/learn/practice-money', '/your-space', '/missing'];
   for (const route of routes) {
     await load(route);
     for (const width of [1920, 1440, 1366, 1280, 1024, 768, 640, 430, 390, 360, 320]) {

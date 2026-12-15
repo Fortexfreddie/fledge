@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="160" viewBox="0 0 220 160" fill="none">
+  <ellipse cx="109" cy="144" rx="76" ry="7" fill="#e3e6dd"/>
+  <g transform="rotate(-10 105 75)">
+    <rect x="49" y="15" width="109" height="125" rx="12" fill="#226548"/>
+    <rect x="59" y="21" width="94" height="112" rx="7" fill="#fff"/>
+    <rect x="49" y="10" width="109" height="114" rx="12" fill="#50bd78"/>
+    <path stroke="#226548" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 17" d="M61 28v81"/>
+    <path stroke="#1c3027" stroke-width="5" stroke-linecap="round" d="M43 28h18M43 46h18M43 64h18M43 82h18m-18 18h18"/>
+    <rect x="79" y="32" width="61" height="40" rx="8" fill="#fff"/>
+    <path d="m94 54 29-15-10 28-7-10Z" fill="#2b8a60"/>
+    <path d="M78 124v28l9-7 8 7v-28Z" fill="#ffc800"/>
+  </g>
+  <g transform="rotate(32 160 95)">
+    <rect x="148" y="24" width="24" height="91" rx="6" fill="#ff9600"/>
+    <rect x="148" y="17" width="24" height="27" rx="6" fill="#ff8075"/>
+    <path fill="#ffc800" d="M148 38h14v77h-14z"/>
+    <path fill="#1c3027" d="M148 33h24v11h-24zM148 115h24l-12 25Z"/>
+    <path fill="#ffe2b8" d="M148 115h24l-7 15h-10Z"/>
+  </g>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="400" fill="none" viewBox="0 0 560 400">
+  <defs>
+    <g id="plane" stroke-width="6" stroke-linejoin="round">
+      <path fill="currentColor" stroke="currentColor" d="m5 96 212-90L105 168l-25-55Z"/>
+      <path fill="#fff" fill-opacity=".88" d="M79 112 217 6l-99 117-13 45Z"/>
+      <path fill="currentColor" stroke="currentColor" d="M112 122 217 6l-34 146Z"/>
+      <path d="M112 122 217 6l-34 146Z" fill="#fff" fill-opacity=".25"/>
+      <path fill="#142c27" fill-opacity=".5" d="m112 122-7 46 36-34Z"/>
+    </g>
+    <path id="cloud" d="M0 58C4 40 21 32 38 35 45 1 95-18 117 26c24-8 46 7 48 32Z" fill="#fff"/>
+  </defs>
+  <circle cx="145" cy="92" r="61" fill="#fff1b8"/><circle cx="145" cy="92" r="46" fill="#ffc800"/>
+  <use href="#cloud" x="19" y="95"/>
+  <use href="#cloud" transform="translate(407 230) scale(.8)"/>
+  <path d="M38 252c30 29 89 36 111-4 24-42-30-65-45-32-21 43 68 83 169-55" stroke="#2b7455" stroke-width="4" stroke-dasharray="7 12" stroke-linecap="round"/>
+  <path d="M137 344c74 31 141 15 174-20" stroke="#0b6a9c" stroke-width="4" stroke-dasharray="7 12" stroke-linecap="round"/>
+  <use href="#plane" transform="translate(192 24) scale(1.19)" color="#3f9a00"/>
+  <use href="#plane" transform="translate(255 230) rotate(-6) scale(.76)" color="#1899d6"/>
+  <path fill="#ff9600" d="M463 166q3 20 21 22-18 3-21 22-3-19-21-22 18-2 21-22m31-6q1 9 10 10-9 2-10 10-2-9-10-10 8-1 10-10"/>
+</svg>

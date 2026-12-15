@@ -5,7 +5,7 @@ import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 
-const origin = 'http://localhost:5173';
+const origin = `http://localhost:${Number(process.env.FLEDGE_WEB_PORT ?? 5173)}`;
 const output = resolve(import.meta.dirname, '../.local/pilot');
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'msedge' }));
@@ -57,7 +57,7 @@ async function inspect(p, name) {
 
 async function guest() {
   const p = await page();
-  await go(p, '/');
+  await go(p, '/workspace');
   await link(p, /^Learn$/i).click();
   await see(p, /Choose a course/i);
   await inspect(p, 'landing');

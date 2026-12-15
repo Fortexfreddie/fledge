@@ -242,7 +242,7 @@ Example: with $100 total value and no fees, a $20 purchase is a 20% position eve
 
 ### 6.10 Learning content and privacy
 
-**7C implementation note:** the [pilot](LEARNING_CURRICULUM.md) permits guest checks and optional local idea saves. Account attempts, notes, XP and reviews are private and server-backed. Daily comparison is unscored. No learning prerequisite, purchase, prediction, return or approval is needed to earn question credit. The broader agreed pairing, migration and recap requirements remain distinct from pilot delivery.
+**7E/7F implementation note:** the [pilot](LEARNING_CURRICULUM.md) includes owner-pinned portfolio activities, a saved-evidence weekly recap, a recorded RAY allocation walkthrough and unscored chart studies. Account attempts and notes remain private/server-backed; guest financial records remain device-local. Portfolio/chart studies award zero XP and no learning-day credit. They do not authorize trades, infer missing valuations, expose private reasons to guardians or archive new provider histories. Migration, explicit sharing, provider retention permission and beginner comprehension remain distinct work or validation items.
 
 | ID | Requirement |
 | --- | --- |

@@ -97,6 +97,8 @@ Do not create a frontend in the backend-start phase. Browser storage/IndexedDB i
 
 **7C implementation:** `learning/content.ts` publishes a metadata-only catalog and versioned course projections; account attempts and command receipts use the existing PostgreSQL JSON snapshots and unique `(account_id, question_id)` award boundary. `learning/market-missions.ts` calls Replay’s shared evaluation function for versioned teaching examples and issues short-lived daily tickets over `LabService` histories. No extra schema, trade capability or family authorization. See [learning API](LEARNING_API.md) and [market missions](MARKET_MISSIONS.md).
 
+**7E/7F implementation:** `simulation-core/portfolio-activities.ts` and `study.ts` generate cash, fractional-unit, basis, sale, realized/unrealized, allocation, diversification, rule, saved-movement and hypothetical activities with decimal arithmetic. `learning/portfolio-study.ts` reads only the active owner round, bounded receipts and observations, reconciles complete valuations through the existing engine, and separates private reasons into the learner recap. `learning/chart-study.ts` issues bounded in-memory tickets over the exact validated history response; grading accepts task selections, never caller prices, and makes no second provider request. Both learning surfaces award zero XP and do not alter trading policy. See [the 7E/7F handoff](LEARNING_7EF_STATUS.md).
+
 | Module | Owns | Important boundary |
 | --- | --- | --- |
 | Identity and access | Email/password credentials, sessions, account recovery, actor context, authorization policies | An authenticated session does not replace current ownership/pairing checks |
@@ -312,7 +314,7 @@ Deduplicate by destination owner, stable import batch/item IDs, and a payload di
 
 The browser retains recoverable local data until the server confirms the committed import. Account switching requires explicit destination confirmation. Do not import caller-supplied guardian links, approvals, sharing grants, or trusted-server provenance.
 
-Recaps query real saved fills and valuation observations within the current round's preceding seven days or shorter actual duration. Missing coverage remains missing; do not invent a daily balance series, merge rounds, count starting cash as profit, or imply background collection while a guest browser is closed. No-trade periods remain valid learning periods. Scheduled recap emails/push delivery are excluded.
+Recaps query real saved fills and valuation observations within the current round's preceding seven days or shorter actual duration. Missing coverage remains missing; do not invent a daily balance series, merge rounds, count starting cash as profit, or imply background collection while a guest browser is closed. Private reason choices are joined only for the owner's recap and never enter guardian financial projections. No-trade periods remain valid learning periods. Scheduled recap emails/push delivery are excluded. Chart tickets are bounded, process-local and expiring; after expiry, the client must fetch history again.
 
 ## 12. Operations, security, and performance
 

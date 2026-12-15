@@ -301,6 +301,11 @@ async function unavailable({ register, advance }) {
 
 async function guest({ page }) {
   const p = await page('/');
+  const start = p.getByRole('link', { name: /Start practising/i }).first();
+  await start.waitFor();
+  assert.equal(await p.locator('#main-content, [aria-label="Mobile navigation"]').count(), 0);
+  await start.press('Enter');
+  await p.waitForURL(origin + '/workspace');
   await p.getByRole('button', { name: /Account: Guest/i }).waitFor();
   await trigger(p).focus();
   await p.keyboard.press('Enter');
@@ -322,6 +327,14 @@ async function guest({ page }) {
 async function startingView({ register }) {
   const { page: p } = await register(true);
   await p.setViewportSize({ width: 1440, height: 920 });
+  for (const path of ['/', '/welcome']) {
+    await p.goto(origin + path);
+    await p.getByRole('link', { name: 'My account' }).waitFor();
+    assert.equal(p.url(), origin + path);
+  }
+  await p.getByRole('link', { name: 'Get started' }).click();
+  await p.waitForURL(origin + '/workspace');
+  await p.getByRole('button', { name: /Account: Signed in · Parent/i }).waitFor();
   await p.goto(origin + '/portfolio');
   await see(p, /Choose your starting balance/i);
   await p.getByRole('button', { name: /Signed in · Parent view. No learners linked/i }).waitFor();
@@ -340,7 +353,8 @@ async function localRecords({ page }) {
   await click(p, /^\$25$/);
   await click(p, /Start practice round/i);
   await see(p, /started with \$25.00/i);
-  await p.goto(origin + '/');
+  await p.goto(origin + '/workspace');
+  await see(p, /started with \$25.00/i);
   const thought = `Only on this device ${crypto.randomUUID()}`;
   await p.locator('textarea[name=reflection]').fill(thought);
   await click(p, /Save reflection/i);
@@ -393,7 +407,7 @@ async function learningStudies({ page }) {
   await see(p, /Exit learning mode/i);
   await p.getByLabel('Selected observation').selectOption('0');
   await click(p, /Check answer/i);
-  await see(p, /Observation 3 reached \$5 USD per unit/i);
+  await see(p, /Observation 3 reached 5 USD per unit/i);
   await click(p, /Try again/i);
   await p.getByLabel('Selected observation').selectOption('2');
   await click(p, /Check answer/i);
@@ -656,10 +670,12 @@ async function run(browser, test) {
           ...practiceSource(instrumentId), instrumentId, currency:'USD', decimalPrice:'5', providerUpdatedAt:now, retrievedAt:now,
           snapshotId:crypto.randomUUID(), lastTradeAt:null, validationStatus:'validated', freshnessStatus:'eligible', policyVersion:practicePolicy.freshness.version
         } };
+      };
       if (test === learningStudies) market.history = async (rawId, range, ohlc = false) => {
         const instrument = candidates.find(item => item.id === rawId);
         assert.ok(instrument?.sourcePattern === 'solana-token');
         const plan = historyPlan(instrument.sourcePattern, range, ohlc), retrievedAt = new Date().toISOString();
+        assert.ok(plan);
         const step = plan.intervalSeconds * 1000, end = Math.floor(Date.parse(retrievedAt) / step) * step;
         const timestamps = [end - 5 * step, end - 4 * step, end - 2 * step, end - step];
         const candles = [
@@ -677,7 +693,6 @@ async function run(browser, test) {
           window: { range: plan.range, requestedFrom, requestedTo: retrievedAt, basis: plan.basis, intervalSeconds: plan.intervalSeconds }, points };
         return { contractVersion: '1', tradeEnabled: false, disabledReasons: ['HISTORICAL_ONLY'], attribution,
           lessons: { line: market.studies.open(history, false), candles: market.studies.open(history, true) }, history };
-      };
       };
       builder.overrideProvider(MarketService).useValue(market);
     }

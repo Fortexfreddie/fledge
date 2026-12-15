@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="548" viewBox="0 0 660 548" fill="none">
+  <defs>
+    <clipPath id="sky"><circle cx="331" cy="275" r="246"/></clipPath>
+    <linearGradient id="day" x2="0" y2="1"><stop stop-color="#c0edff"/><stop offset="1" stop-color="#f3fcff"/></linearGradient>
+    <linearGradient id="feathers" x2=".3" y2="1"><stop stop-color="#73df12"/><stop offset=".64" stop-color="#58cc02"/><stop offset="1" stop-color="#48af00"/></linearGradient>
+    <g id="fir"><path d="M0 0q3-8 6 0l21 51H17l20 38H24l22 39h-86l21-39h-12l20-38h-10Z" fill="currentColor"/></g>
+    <g id="sprig">
+      <path d="M0 0Q9-55-31-99C-32-70-26-54-9-42q-37-26-53-16C-58-39-40-29-11-24q-41-6-43 8Q-45 0 0 0" fill="currentColor"/>
+      <path d="M-1-2q-4-28-19-55m11 32q-14-12-28-17m30 31-21-5" stroke="#173d2c" stroke-opacity=".25" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="flower"><path stroke="#fff" stroke-width="10" stroke-linecap="round" d="M0-8V8M-7-4 7 4M-7 4l14-8"/><circle r="5" fill="#ffc800"/></g>
+    <g id="spark"><path fill="currentColor" d="M0-16Q2-2 14 0 2 2 0 16-2 2-14 0-2-2 0-16"/></g>
+    <pattern id="engraving" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 12 12 0M0 0l12 12" stroke="#237851" stroke-opacity=".12" stroke-width="1.8"/></pattern>
+  </defs>
+  <!-- The treeline frames a window of sky. -->
+  <g clip-path="url(#sky)">
+    <path fill="url(#day)" d="M80 22h500v510H80z"/>
+    <circle cx="151" cy="144" r="69" fill="#fff" opacity=".5"/>
+    <path fill="#a6dfcb" d="M56 217q77 8 187 104l149 30q153-133 218-131v278H56Z"/>
+    <path fill="#70c59e" d="M57 278q93-9 221 61l143 18q120-93 176-67v217H57Z"/>
+    <g color="#59b794">
+      <use href="#fir" transform="translate(114 215) scale(.7)"/><use href="#fir" transform="translate(157 248) scale(.52)"/>
+      <use href="#fir" transform="translate(526 195) scale(.7)"/><use href="#fir" transform="translate(487 237) scale(.56)"/>
+    </g>
+    <path fill="#398b62" d="M55 344q112-87 279 62 205-123 277-76v150H55z"/>
+  </g>
+  <circle cx="151" cy="144" r="49" fill="#ffcf19"/>
+  <g stroke="#ffc800" stroke-linecap="round" stroke-width="7"><path d="m80 102 12 7M116 71l6 12m33-21v10m-75 65-15-2"/></g>
+  <path fill="#fff" d="M39 187c4-16 18-25 37-21 2-30 49-42 64-6 18-5 37 6 40 17 13-1 23 4 26 14H40Z"/>
+  <path fill="#d5f0f1" d="M37 186h172q-1 9-18 9H54q-18 0-17-9"/>
+  <path fill="#fff" d="M450 171c12-22 30-29 51-24 6-40 63-50 83-10 18-4 42 10 40 34Z"/>
+  <path fill="#d5f0f1" d="M448 170h177q0 10-17 10H468q-18 0-20-10"/>
+  <g stroke="#2c705a" stroke-width="3.4" stroke-linecap="round"><path d="M202 76q11-3 17 6 3-10 13-11m-4-20q8-2 12 4 3-7 9-8"/></g>
+  <path stroke="#3a8da7" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 9" d="M409 123C515 139 511 28 474 56s27 77 81 18"/>
+  <g transform="translate(535 28) rotate(-9 39 30)" stroke-linejoin="round">
+    <path fill="#1386ba" stroke="#1386ba" stroke-width="5" d="m2 23 83-15-52 58-3-28Z"/>
+    <path fill="#1cb0f6" stroke="#1cb0f6" stroke-width="5" d="m36 43 49-35-24 57Z"/>
+    <path fill="#73d7ff" stroke="#73d7ff" stroke-width="5" d="M2 23 85 8 30 38Z"/>
+    <path fill="#e1f7ff" d="m29 40 54-31-45 36-5 14Z"/>
+  </g>
+  <g color="#287e51"><use href="#fir" transform="translate(77 245) scale(.98)"/><use href="#fir" transform="translate(573 238)"/></g>
+  <path fill="#1d6043" d="M60 456c-68-33-23-115 35-88 2-59 83-71 108-16 127 65 243 56 277 15q44-69 92 1c53-43 107 53 33 83-27 35-501 49-545 5"/>
+  <ellipse cx="333" cy="489" rx="261" ry="33" fill="#dfebd6"/>
+  <ellipse cx="325" cy="493" rx="195" ry="13" fill="#bfd8b6"/>
+  <use href="#sprig" transform="translate(113 440) rotate(5) scale(1.34)" color="#58cc02"/>
+  <use href="#sprig" transform="translate(571 451) rotate(7) scale(-1.16 1.16)" color="#81d631"/>
+  <!-- Pip's crest, round body and belly follow the proportions of the workspace bird. -->
+  <g transform="rotate(-7 330 252)">
+    <path stroke="#3f9a00" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" d="M291 103q10-65 39-30 28-48 40 28"/>
+    <path fill="#3f9a00" d="M300 97q9-24 28-12 20-22 28 12Z"/>
+    <circle cx="330" cy="252" r="169" fill="url(#feathers)"/>
+    <path stroke="#9ceb42" stroke-width="9" stroke-linecap="round" d="M200 164q22-35 58-50m-67 66-2 4"/>
+    <ellipse cx="330" cy="324" rx="103" ry="79" fill="#e4f7cf"/>
+    <circle cx="268" cy="222" r="48" fill="#fff"/>
+    <circle cx="278" cy="237" r="25" fill="#1b2418"/>
+    <circle cx="285" cy="225" r="8" fill="#fff"/>
+    <path stroke="#df7500" stroke-width="15" stroke-linejoin="round" fill="#df7500" d="M305 267h52l-26 36Z"/>
+    <path stroke="#ff9600" stroke-width="15" stroke-linejoin="round" fill="#ff9600" d="M305 262h52l-26 28Z"/>
+    <path stroke="#ffcb42" stroke-width="5" stroke-linecap="round" d="M311 261h18"/>
+    <ellipse fill="#a0ee48" cx="217" cy="264" rx="21" ry="9"/>
+    <!-- A hand lens enlarges just the near eye. -->
+    <g transform="translate(18 -13) rotate(-21 396 222)">
+      <rect x="383" y="293" width="26" height="58" rx="10" fill="#173b31"/>
+      <rect x="374" y="319" width="44" height="109" rx="22" fill="#c26d00"/>
+      <rect x="380" y="319" width="38" height="109" rx="19" fill="#ffac0c"/>
+      <path stroke="#ffdf66" stroke-width="6" stroke-linecap="round" d="M404 341v64"/>
+    </g>
+    <g transform="translate(18 -13)">
+    <circle cx="396" cy="227" r="86" fill="#369300"/>
+    <circle cx="396" cy="222" r="85" fill="#163c33"/>
+    <circle cx="396" cy="218" r="81" fill="#255646"/>
+    <path stroke="#568975" stroke-linecap="round" stroke-width="6" d="M324 198q12-41 55-52"/>
+    <circle cx="396" cy="222" r="69" fill="#b8ed75" stroke="#12392f" stroke-width="4"/>
+    <circle cx="396" cy="222" r="61" fill="#fff"/>
+    <circle cx="382" cy="240" r="33" fill="#1b2418"/>
+    <circle cx="392" cy="222" r="11" fill="#fff"/>
+    <path stroke="#c4edf7" stroke-width="8" stroke-linecap="round" d="M416 175q22 8 27 33m1 14v4"/>
+    </g>
+    <path fill="#368500" d="M438 338c1-21 55-45 68-32s7 20 0 25c8 13-1 25-16 30-13 9-51 4-52-23"/>
+    <path fill="#49a900" d="M438 334c-1-18 43-47 63-37 9 4 12 14 6 21 7 8 6 20-11 27-14 9-54 12-58-11"/>
+    <path stroke="#368500" stroke-linecap="round" stroke-width="5" d="m507 318-14 6"/>
+  </g>
+  <!-- An invented field note: scalloped corners, a folded bird watermark and no real currency imagery. -->
+  <g transform="rotate(-8 290 398)">
+    <rect x="117" y="323" width="353" height="175" rx="21" fill="#163c33"/>
+    <rect x="117" y="316" width="353" height="174" rx="21" fill="#2b8a60"/>
+    <rect x="124" y="322" width="339" height="161" rx="15" fill="#a2edaa"/>
+    <path d="M160 333h266a27 27 0 0 0 27 27v84a27 27 0 0 0-27 27H160a27 27 0 0 0-27-27v-84a27 27 0 0 0 27-27Z" fill="#77d999" stroke="#2b8a60" stroke-width="4"/>
+    <path d="M158 340h269v124H158z" fill="url(#engraving)"/>
+    <g fill="#2b8a60">
+      <circle cx="140" cy="339" r="6"/><circle cx="446" cy="339" r="6"/><circle cx="140" cy="465" r="6"/><circle cx="446" cy="465" r="6"/>
+      <path id="fold" d="m387 404 36-19-12 36-9-14Z" stroke="#2b8a60" stroke-linejoin="round" stroke-width="4"/>
+      <use href="#fold" x="-223"/>
+    </g>
+    <ellipse cx="293" cy="403" rx="86" ry="65" fill="#e4f7cf" stroke="#2b8a60" stroke-width="4"/>
+    <path stroke="#184c37" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" d="M282 375c-9-10-36-7-36 6 0 16 38 9 38 26 0 13-25 18-39 6m61-40c16-11 40-6 40 8q0 13-24 14c34-4 33 27 4 27-11 0-16-3-21-7"/>
+    <path stroke="#184c37" stroke-width="7" stroke-linecap="round" d="M265 361v69"/>
+    <text x="294" y="450" text-anchor="middle" fill="#184c37" font-family="Arial,sans-serif" font-weight="bold" font-size="14" letter-spacing="1.2">VIRTUAL USD</text>
+    <path fill="#368500" d="M142 369c-14-28 1-65 36-80 20-10 52-9 62 17 7 20-23 31-50 31 1 32-31 56-48 32"/>
+    <path fill="#49a900" d="M135 361c-11-33 10-66 37-78 26-11 59-9 67 14 6 19-25 30-57 33 3 32-35 57-47 31"/>
+    <path stroke="#368500" stroke-width="6" stroke-linecap="round" d="M181 330q0-9 7-16"/>
+  </g>
+  <path fill="#328c42" d="M118 483c-59 0-90-35-69-56 9-10 29-11 41-2 6-41 52-38 54 9 28-18 49 10 30 36-9 12-39 13-56 13m398 10c-52 0-68-24-46-44 8-6 21-8 29-4-2-37 62-48 62 0 29-16 62 18 20 36-19 9-39 12-65 12"/>
+  <use href="#sprig" transform="translate(126 485) rotate(-16) scale(.95)" color="#8ade35"/>
+  <use href="#sprig" transform="translate(497 483) rotate(-8) scale(-1.12 1.12)" color="#5ac609"/>
+  <use href="#flower" x="82" y="414"/><use href="#flower" x="136" y="460"/>
+  <use href="#flower" x="582" y="408"/><use href="#flower" x="547" y="475"/>
+  <g color="#ffbe00"><use href="#spark" transform="translate(42 255) scale(1.15)"/><use href="#spark" transform="translate(616 225)"/><use href="#spark" transform="translate(598 202) scale(.55)"/></g>
+</svg>

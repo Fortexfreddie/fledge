@@ -9,9 +9,11 @@ import { BoundedCache } from './cache';
 import { CoinReferenceAdapter, SolanaTokenAdapter } from './adapters';
 import { ProviderClient } from './provider-client';
 import { candidates, catalog } from './registry';
+import { ChartStudies } from '../learning/chart-study';
 
 @Injectable()
 export class MarketService {
+  readonly studies = new ChartStudies();
   private readonly cache = new BoundedCache(24, 20000);
   private readonly histories = new BoundedCache(40, 300000);
   private readonly historySources = new BoundedCache(32, 300000);
@@ -95,7 +97,8 @@ export class MarketService {
         throw error;
       }
     });
-    return { contractVersion: '1', history, tradeEnabled: false, disabledReasons: ['HISTORICAL_ONLY'], attribution };
+    return { contractVersion: '1', history, tradeEnabled: false, disabledReasons: ['HISTORICAL_ONLY'], attribution,
+      lessons: { line: this.studies.open(history, false), candles: this.studies.open(history, true) } };
   }
   replayHistory(id: InstrumentId, source: ReplaySource, from: number, until: number) {
     const instrument = this.candidate(id);

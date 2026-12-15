@@ -25,7 +25,7 @@ const { Clock } = api('./src/modules/trading/runtime.ts');
 const { MarketService } = api('./src/modules/market/market.service.ts');
 const { candidates, approval } = api('./src/modules/market/registry.ts');
 const { practiceSource, practicePolicy } = api('@fledge/simulation-core');
-const { attribution } = api('@fledge/contracts');
+const { attribution, historyPlan } = api('@fledge/contracts');
 const origin = 'http://127.0.0.1:4175';
 const output = join(root, '.local/family-review');
 const trigger = p => p.locator('button[aria-controls="account-options"]');
@@ -359,6 +359,49 @@ async function localRecords({ page }) {
   await see(p, thought);
 }
 
+async function learningStudies({ page }) {
+  const p = await page('/learn/portfolio');
+  await see(p, /Your weekly look back/i);
+  await see(p, /Why did \$100 move less than RAY/i);
+  for (const width of [320, 390, 768, 1366, 1440]) {
+    await p.setViewportSize({ width, height: width > 800 ? 900 : 844 });
+    await p.evaluate(() => document.fonts.ready);
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    if (width === 390 || width === 1366) await p.screenshot({ path: join(output, `portfolio-learning-${width}.png`), fullPage: true, animations: 'disabled' });
+  }
+  await p.goto(origin + '/learn/portfolio/portfolio-demo');
+  await see(p, /Which RAY observation had the higher closing price/i);
+  assert.match(await p.locator('main').innerText(), /Virtual USD.*No XP/s);
+  await p.getByRole('radio', { name: /\$1\.0613382999564187/ }).check();
+  await click(p, /Check answer/i);
+  await see(p, /Compare the two price labels/i);
+  await p.getByRole('radio', { name: /\$1\.2370624567093125/ }).check();
+  await click(p, /Check answer/i);
+  await click(p, /Follow the cash/i);
+  await p.getByRole('radio', { name: /Cash stayed fixed/i }).check();
+  await click(p, /Check answer/i);
+  await see(p, /\$80\.00 cash \+ \$23\.31/i);
+  await click(p, /Try a different mix/i);
+  await p.getByRole('radio', { name: /\$195\.00/ }).check();
+  await click(p, /Check answer/i);
+  await see(p, /The holding loses \$5/i);
+  await click(p, /Save this idea/i);
+  await see(p, /Saved in this browser/i);
+
+  await p.goto(origin + '/explore/raydium');
+  await click(p, /Learn from this chart/i);
+  await see(p, /Exit learning mode/i);
+  await p.getByLabel('Selected observation').selectOption('0');
+  await click(p, /Check answer/i);
+  await see(p, /Observation 3 reached \$5 USD per unit/i);
+  await click(p, /Try again/i);
+  await p.getByLabel('Selected observation').selectOption('2');
+  await click(p, /Check answer/i);
+  await see(p, /All exact ties count/i);
+  await click(p, /Exit learning mode/i);
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+}
+
 async function privacy({ register }) {
   const { page: parent } = await register(true);
   const { page: teen } = await register();
@@ -594,7 +637,7 @@ async function run(browser, test) {
   const statuses = {};
   const contexts = [];
   try {
-    const fixture = [guided, preserve, declineGuided, lifecycle, twoLearners].includes(test);
+    const fixture = [guided, preserve, declineGuided, lifecycle, twoLearners, learningStudies].includes(test);
     // Respect the real shared API budget when compressing several people's
     // actions into seconds. Queue browser requests, never change server limits.
     const calls = [];
@@ -613,6 +656,28 @@ async function run(browser, test) {
           ...practiceSource(instrumentId), instrumentId, currency:'USD', decimalPrice:'5', providerUpdatedAt:now, retrievedAt:now,
           snapshotId:crypto.randomUUID(), lastTradeAt:null, validationStatus:'validated', freshnessStatus:'eligible', policyVersion:practicePolicy.freshness.version
         } };
+      if (test === learningStudies) market.history = async (rawId, range, ohlc = false) => {
+        const instrument = candidates.find(item => item.id === rawId);
+        assert.ok(instrument?.sourcePattern === 'solana-token');
+        const plan = historyPlan(instrument.sourcePattern, range, ohlc), retrievedAt = new Date().toISOString();
+        const step = plan.intervalSeconds * 1000, end = Math.floor(Date.parse(retrievedAt) / step) * step;
+        const timestamps = [end - 5 * step, end - 4 * step, end - 2 * step, end - step];
+        const candles = [
+          ['1', '3', '0.5', '2', '15'], ['2', '4', '1', '1.5', '20'],
+          ['1.5', '5', '1.2', '4', '25'], ['4', '5', '2', '3', '30']
+        ];
+        const points = timestamps.map((time, i) => {
+          const [open, high, low, price, volume] = candles[i];
+          return { at: new Date(time).toISOString(), open, high, low, price, volume };
+        });
+        const requestedFrom = new Date(end - (plan.limit - 1) * step).toISOString();
+        const history = { instrumentId: instrument.id, sourceId: 'coingecko:solana-most-liquid-pool-token-ohlcv', sourceKind: 'solana-token',
+          mint: instrument.mint, network: 'solana', pool: null, unitBasis: instrument.unitBasis, unitBasisVersion: 'unvalidated', currency: 'USD',
+          retrievedAt, priceSourceCompatibility: 'needs-manual-verification', coverage: { from: points[0].at, to: points.at(-1).at, gaps: 'not-filled', complete: false },
+          window: { range: plan.range, requestedFrom, requestedTo: retrievedAt, basis: plan.basis, intervalSeconds: plan.intervalSeconds }, points };
+        return { contractVersion: '1', tradeEnabled: false, disabledReasons: ['HISTORICAL_ONLY'], attribution,
+          lessons: { line: market.studies.open(history, false), candles: market.studies.open(history, true) }, history };
+      };
       };
       builder.overrideProvider(MarketService).useValue(market);
     }
@@ -675,7 +740,7 @@ async function run(browser, test) {
 
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
-  for (const test of [guest, localRecords, sessions, startingView, decisions, decline, siblings, privacy, revocation, unavailable, guided, preserve, declineGuided, lifecycle, twoLearners]) {
+  for (const test of [guest, localRecords, sessions, startingView, decisions, decline, siblings, privacy, revocation, unavailable, learningStudies, guided, preserve, declineGuided, lifecycle, twoLearners]) {
     if (process.argv.length > 2 && !process.argv.slice(2).includes(test.name)) continue;
     try { await run(browser, test); }
     catch (err) {

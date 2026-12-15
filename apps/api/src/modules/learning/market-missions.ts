@@ -7,6 +7,7 @@ import { BoundedCache } from '../market/cache';
 import { evaluateReplay, LabService, recordedPair, replayPolicyVersion } from '../replay/lab.service';
 import { rayReplayCandles } from '../replay/ray-market';
 import { Clock } from '../trading/runtime';
+import { movementActivity } from '@fledge/simulation-core';
 
 // Authored reference observations, independently matched to both Lab responses.
 // The IDs bind source, mints, interval, decimal string, instrument and policy.
@@ -18,6 +19,19 @@ const pairs = [
 ];
 const terms = { startingCashUsd: '100', openingBuyUsd: '20', limitPercent: '25' };
 export const proposedUsd = '3';
+export function recordedMovement() {
+  const pair = pairs[0]!, { instrument, opening, comparison, retrievedAt } = pair;
+  const examples = ['10', '20', '50', '80'].map(spent => {
+    const { initial, before } = evaluateReplay(pair, opening, comparison, { ...terms, openingBuyUsd: spent, limitPercent: '100' });
+    return { initial, alternative: { spent, value: before.holdingValueUsd, cash: before.cashUsd, total: before.portfolioValueUsd } };
+  });
+  const example = examples[1]!;
+  return movementActivity({ kind: 'recorded', policy: replayPolicyVersion, references: [opening.id, comparison.id], facts: [],
+    detail: ['Daily UTC closes for December 5 and 6, 2026. Points show interval ends, not individual trade times.'],
+    movement: { symbol: instrument.symbol, identity: `${instrument.source.sourceId} · Solana · USD per raw token · mint ${instrument.source.mint} · pool ${instrument.source.pool}`,
+      points: [{ at: opening.periodEnd!, price: opening.priceUsd, retrievedAt }, { at: comparison.periodEnd!, price: comparison.priceUsd, retrievedAt }],
+      alternatives: examples.map(e => e.alternative) } }, example.initial.cashUsd, example.initial.holdingValueUsd, example.alternative.value);
+}
 export function comparePools(amountUsd?: string) {
   const examples = pairs.map(pair => {
     const { initial, before, purchase, maxAllowedBuyUsd } = evaluateReplay(pair, pair.opening, pair.comparison, { ...terms, amountUsd });

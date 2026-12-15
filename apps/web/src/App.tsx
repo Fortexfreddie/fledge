@@ -17,6 +17,7 @@ import { takeResetToken } from './lib/auth';
 const Explore = lazy(() => import('./pages/Explore').then(m => ({ default: m.Explore })));
 const AssetDetail = lazy(() => import('./pages/AssetDetail').then(m => ({ default: m.AssetDetail })));
 const Portfolio = lazy(() => import('./pages/Portfolio').then(m => ({ default: m.Portfolio })));
+const PortfolioLearning = lazy(() => import('./pages/PortfolioLearning').then(m => ({ default: m.PortfolioLearning })));
 const Learn = lazy(() => import('./pages/Learn').then(m => ({ default: m.Learn })));
 const Daily = lazy(() => import('./components/MarketLesson').then(m => ({ default: m.Daily })));
 const YourSpace = lazy(() => import('./pages/YourSpace').then(m => ({ default: m.YourSpace })));
@@ -225,6 +226,8 @@ export function App({ resetLink }: { resetLink: { token: string | null } }) {
             <Route path="learn/crypto/attempts/:attemptId" element={<Activity />} />
             <Route path="learn/attempts/:attemptId" element={<Activity />} />
             <Route path="learn/daily" element={<Daily />} />
+            <Route path="learn/portfolio" element={<PortfolioLearning />} />
+            <Route path="learn/portfolio/:topic" element={<PortfolioLearning />} />
             <Route path="learn/:missionId" element={<Course />} />
             <Route path="your-space" element={<YourSpace />} />
             <Route path="*" element={<NotFound />} />

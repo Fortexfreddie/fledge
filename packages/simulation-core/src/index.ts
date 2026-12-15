@@ -1,6 +1,8 @@
 import Decimal from 'decimal.js';
 import { matchesPracticeSource, practicePolicy } from './practice';
 export * from './practice';
+export * from './study';
+export * from './portfolio-activities';
 import {
   decimalString, historicalReplaySnapshotSchema, historicalSampleSchema, positiveDecimal, rulesSchema, snapshotSchema, tradeCommandSchema,
   type InstrumentId, type Rules, type SimulationSnapshot, type SnapshotSet, type TradeCommand

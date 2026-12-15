@@ -51,8 +51,8 @@ Use at least 4.5:1 contrast for normal text and 3:1 for large text and essential
 
 ## Delivery State
 
-The repository contains a backend, shared contracts, a simulation engine, and a React/TypeScript consumer interface in `apps/web`. The interface provides responsive navigation, asset discovery, an example portfolio, three short lessons with knowledge checks, and browser-local reflections. Its financial data is explicitly fictional; it does not call the backend or enable practice trading. See [frontend status](docs/FRONTEND_STATUS.md).
+The repository contains a backend, shared contracts, a simulation engine, and a React/TypeScript consumer interface in `apps/web`. The connected interface provides guest-device and account-owned virtual practice, market browsing, simulated trading where the server reports eligibility, family controls, private learning, and interactive chart/portfolio studies. The recorded RAY walkthrough separates historical prices from its hypothetical $100 portfolio. Each implementation has its own limits; none is a real-money investing service. See [frontend status](docs/FRONTEND_STATUS.md) and the [Phase 7E/7F implementation handoff](docs/LEARNING_7EF_STATUS.md).
 
-Authentication and live-reference trading integration still have the limitations recorded in [docs/PHASE2_STATUS.md](docs/PHASE2_STATUS.md).
+Provider history/retention, source/unit eligibility, live-reference availability, account/privacy release review, and educational usability retain their specific documented limitations. Authentication does not override market or execution gates; see [docs/PHASE2_STATUS.md](docs/PHASE2_STATUS.md), [market validation](docs/MARKET_DATA_VALIDATION.md), and [the 7E/7F handoff](docs/LEARNING_7EF_STATUS.md).
 
 The design reference is [docs/design/preview.html](docs/design/preview.html). It is an original, offline visual example with fictional data. It is not a connected consumer application or evidence that backend gates have been resolved.

@@ -12,6 +12,7 @@ import { Button, Card, Chip, Coin, EmptyOrError, RangePill, Skeleton, StatTile }
 
 const ReplayGuessCard = lazy(() => import('./ReplayGuess').then(m => ({ default: m.ReplayGuessCard })));
 const WhatIfCard = lazy(() => import('./LearningFeatures').then(m => ({ default: m.WhatIfCard })));
+const ChartLearning = lazy(() => import('./ChartLearning').then(m => ({ default: m.ChartLearning })));
 const periodNames: Record<HistoryRange, string> = {
   '15m': '15m', '30m': '30m', '1h': '1H', '4h': '4H', '12h': '12H',
   '1': '24H', '7': '7D', '30': '30D', '90': '90D', '365': '1Y'
@@ -38,6 +39,7 @@ export function MarketView({ instrument, onAskWhy, className = '' }: {
   const availablePeriods = periods[style];
   const range = availablePeriods.find(option => option === view?.range) ?? historyPlan(instrument.sourcePattern)!.range;
   function update(nextRange: HistoryRange, variant: 'line' | 'candles') {
+    setStudy(undefined);
     const options = periods[variant];
     const selected = options.find(option => option === nextRange) ?? options[0];
     void navigate({ search: location.search }, { replace: true, state: { ...location.state, market: { range: selected, style: variant } } });
@@ -48,6 +50,9 @@ export function MarketView({ instrument, onAskWhy, className = '' }: {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const [expanded, setExpanded] = useState(false);
+  const [study, setStudy] = useState<{ data: NonNullable<typeof data>; style: 'line' | 'candles' }>();
+  const studyButton = useRef<HTMLButtonElement>(null);
+  const exitStudy = () => { setStudy(undefined); requestAnimationFrame(() => studyButton.current?.focus()); };
   useLayoutEffect(() => {
     if (expanded) dialog.current?.showModal();
   }, [expanded]);
@@ -115,10 +120,16 @@ export function MarketView({ instrument, onAskWhy, className = '' }: {
     {price.status === 'error' && <div className="mt-2 text-caption text-ink-soft" role="alert">Reference unavailable. {price.error} <Button variant="secondary" size="sm" onClick={price.retry}>Retry price</Button></div>}
     <div className="mt-3 flex flex-wrap items-center gap-2 text-caption text-ink-soft">
       {types}
-      {data && instrument.replayEnabled && <span className="flex flex-wrap items-center gap-2">First to last {token || coinBars ? 'close' : 'sample'} <Chip change={change} /></span>}
-      <button ref={opener} type="button" className="btn btn-ghost btn-sm ml-auto" onClick={() => setExpanded(true)}>Expand chart</button>
+      {!study && data && instrument.replayEnabled && <span className="flex flex-wrap items-center gap-2">First to last {token || coinBars ? 'close' : 'sample'} <Chip change={change} /></span>}
+      {!study && <button ref={opener} type="button" className="btn btn-ghost btn-sm ml-auto" onClick={() => setExpanded(true)}>Expand chart</button>}
+      {!study && data?.lessons?.[style] && <button type="button" ref={studyButton} className="inline-flex min-h-11 items-center font-extrabold text-brand-text underline" onClick={() => setStudy({ data, style })}>Learn from this chart</button>}
     </div>
-    {!expanded && plot}
+    {!expanded && <div hidden={!!study}>{plot}</div>}
+    {study && <Suspense fallback={<ChartSkeleton />}><ChartLearning lesson={study.data.lessons![study.style]!} history={study.data} instrument={instrument} candles={study.style === 'candles'} close={exitStudy} refresh={() => { exitStudy(); history.retry(); }} /></Suspense>}
+    {!study && history.status !== 'loading' && !data?.lessons?.[style] && <div className="mt-3 text-caption text-ink-soft">
+      {data && <p>Chart questions need a supported source and completed observations.</p>}
+      <Link className="inline-flex min-h-11 items-center font-bold text-brand-text underline" to="/learn/portfolio/portfolio-demo">Try a recorded RAY chart instead</Link>
+    </div>}
     <dialog ref={dialog} aria-label="Expanded historical chart" className="fixed inset-0 m-auto max-h-[94dvh] w-[96vw] max-w-6xl overflow-auto rounded-card bg-white p-4 text-ink [container-type:inline-size] backdrop:bg-ink/40 sm:p-7"
       onClose={() => { setExpanded(false); opener.current?.focus({ preventScroll: true }); }}>
       {expanded && <>
@@ -129,7 +140,8 @@ export function MarketView({ instrument, onAskWhy, className = '' }: {
         {attribution && <a href={attribution.url} className="text-caption text-brand-text underline">{attribution.label}</a>}
       </>}
     </dialog>
-    <MarketSources snapshot={snapshot} history={data} />
+    <MarketSources snapshot={snapshot} history={study?.data ?? data} />
+    {!study && <>
     <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-caption text-ink-soft">
       <button type="button" className="btn btn-ghost btn-sm" aria-pressed={guide} onClick={() => {
         setGuide(!guide);
@@ -153,5 +165,6 @@ export function MarketView({ instrument, onAskWhy, className = '' }: {
       <WhatIfCard points={points} symbol={instrument.symbol} className="mt-5" />
       {points.length >= 30 && <ReplayGuessCard key={range} points={points} intervalMs={step} retrievedAt={token ? data?.retrievedAt : undefined} symbol={instrument.symbol} className="mt-5" />}
     </Suspense>}
+    </>}
   </Card>;
 }

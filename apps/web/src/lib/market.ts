@@ -2,6 +2,7 @@ import { instrumentId as assetId, historyPlan, historyWindow, snapshotSchema, ty
 import { validBar, validTime } from './chart.ts';
 import { marketDecimal } from './marketNumbers.ts';
 import { matchesPracticeSource, practicePolicy, snapshotEligibility } from '@fledge/simulation-core';
+import { chartLessonSchema, type ChartLesson } from '@fledge/contracts';
 
 export interface MarketAttribution { label: string; url: string }
 export type Classification = 'tokenized-equity-exposure' | 'crypto-market-reference' | 'native-solana' | 'solana-protocol-token';
@@ -25,6 +26,7 @@ export interface CatalogInstrument {
 export type MarketSnapshot = ReferenceSnapshot;
 export type { MarketHistoryPoint };
 export interface MarketHistory {
+  lessons?: { line?: ChartLesson; candles?: ChartLesson };
   window?: HistoryWindow;
   mint?: string | null;
   instrumentId: string;
@@ -154,9 +156,18 @@ export function parseHistory(value: unknown, instrumentId: string, range?: Histo
   const from = nullableTime(coverage.from);
   const to = nullableTime(coverage.to);
   if ((points[0]?.at ?? null) !== from || (points.at(-1)?.at ?? null) !== to) return invalid();
+  const lessons: MarketHistory['lessons'] = {};
+  if (window && response.lessons) {
+    const supplied = record(response.lessons);
+    const count = points.filter(p => Date.parse(p.at) + (window.basis === 'candle-start' ? window.intervalSeconds * 1000 : 0) <= Date.parse(retrievedAt)).length;
+    for (const variant of ['line', 'candles'] as const) {
+      const parsed = chartLessonSchema.safeParse(supplied[variant]);
+      if (parsed.success && parsed.data.count === count && (variant === 'line' || window.basis !== 'sample')) lessons[variant] = parsed.data;
+    }
+  }
   return {
     ...availability(response), history: {
-      instrumentId, sourceId: text(item.sourceId), sourceKind: kind, currency: 'USD', window, mint: nullableText(item.mint ?? null),
+      instrumentId, sourceId: text(item.sourceId), sourceKind: kind, currency: 'USD', window, mint: nullableText(item.mint ?? null), lessons,
       unitBasis: text(item.unitBasis), unitBasisVersion: text(item.unitBasisVersion), retrievedAt,
       coverage: { from, to, gaps: 'not-filled', complete: coverage.complete as boolean }, points
     }

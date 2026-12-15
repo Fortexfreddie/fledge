@@ -8,6 +8,7 @@ import { SaveIdea, Story, useNotebook } from '../components/CourseNotebook';
 import { PoolLesson } from '../components/MarketLesson';
 import { useCourse, useLearningCommand, useLearningRead } from '../components/CourseProvider';
 import { Icon } from '../components/Icon';
+import { Study } from './PortfolioLearning';
 import { Pip } from '../components/Pip';
 import { Button, ButtonLink, Card, Chip, Eyebrow } from '../components/ui';
 
@@ -222,5 +223,6 @@ export function Activity() {
       {scope ? <ReadStatus error={error} reload={reload} /> : <SignInForCourse />}
     </Card>
   );
+  if (data.contentVersion === 'portfolio-learning-v1') return <Study key={data.attemptId} initial={data} restore={restore} />;
   return <Attempt key={data.attemptId} initial={data} restore={restore} />;
 }

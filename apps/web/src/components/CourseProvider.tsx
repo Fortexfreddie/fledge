@@ -50,6 +50,8 @@ function learningMessage(error: unknown): string {
       case 'VALIDATION_ERROR': return 'Check your entry and try again.';
       case 'LEARNING_CHOICE_INVALID': return 'Choose one of the listed answers.';
       case 'MISSION_EXPIRED': return 'That market example expired. Reopen it to see the latest available dates.';
+      case 'CHART_EXPIRED': return 'This chart question expired. Reload the history to start a new one.';
+      case 'STUDY_CHANGED': return 'These records are no longer available for a new question. Reopen portfolio lessons to see what you can explore.';
       case 'IDEMPOTENCY_CONFLICT': return 'This request doesn’t match the saved one. Reopen the activity to check your progress.';
     }
     if (error.uncertain) return 'We couldn’t confirm the result. Try the same request again.';

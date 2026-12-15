@@ -1,152 +1,136 @@
 # Fledge
 
-Fledge helps teenagers, young adults and first-time investors connect financial ideas to real markets without risking money. Follow an investment from cash to a holding, see how its value changes and try a decision with virtual USD. Keeping the cash is a valid outcome.
+**Learn to invest without risking a dollar.**
 
-**Try it without registering:** open [Learn](http://localhost:5173/learn) → [learn from a portfolio](http://localhost:5173/learn/portfolio) → **Try the chart example**. Compare two recorded December 2026 Solana RAY/USDC closes, then change the allocation in a separate $100 example. Or explore a [market chart](http://localhost:5173/explore/solana), [step through replay](http://localhost:5173/replay), and [compare recent moves](http://localhost:5173/learn/daily). Portfolio and chart-learning questions award no XP and never trade. Guests get portfolio lessons and a weekly recap from records saved in this browser; signed-in learners use their private account records. [Phase 7E/7F scope and direct test tasks](docs/LEARNING_7EF_STATUS.md) · [Pilot audit](docs/LEARNING_CURRICULUM.md) · [Market evidence](docs/MARKET_MISSIONS.md)
+Fledge helps teenagers and first-time investors learn by paper trading with virtual USD. In the opening challenge, real **Solana** prices from the **CoinGecko API** explain why two people with the same $80 in cash get different answers to a $3 question.
 
-**Guided practice:** [Invite a learner](http://localhost:5173/parent) to agree on limits across eligible assets. The learner reviews the code at [Family & invitations](http://localhost:5173/family) before sharing anything. An existing account portfolio continues with its original cash, holdings and history. Only the learner can confirm a trade. [Two-browser walkthrough](docs/ACCOUNT_FAMILY.md) · [Sharing and permissions](docs/FAMILY_API.md)
+**[Open Fledge](https://fledge-web-pied.vercel.app/) · [Try the $3 challenge](https://fledge-web-pied.vercel.app/#challenge) · [Experiment with $100](https://fledge-web-pied.vercel.app/learn/portfolio/portfolio-demo)**
 
-**Built for CoinGecko Long Tail, Consumer Apps, from December 1, 2026 onward.** A teen and parent can now sign in separately and work through a two-day RAY concentration lesson with verified Solana pool data. The parent proposes an allocation limit and shares an invitation. Once the teen accepts, the parent has a dashboard for that learner’s paper portfolio and requests. The teen sees how the price move changes their buying room, then decides whether to spend. Judges can also try both sides without creating accounts. [Family API](docs/FAMILY_API.md) · [RAY lesson](apps/api/src/modules/replay) · [Product research](docs/HACKATHON_RESEARCH.md) · [Consumer Apps listing](https://superteam.fun/earn/listing/long-tail-consumer-apps-with-coingecko-data/)
-The **React + TypeScript frontend** connects Workspace, Markets, Portfolio, Learn, and the notebook. Guests save practice rounds in this browser; signed-in learners restore independent or guided rounds from PostgreSQL. Historical replay and the optional RAY exercise have separate balances. Existing RAY links require a new invitation and explicit acceptance to add current practice.
+No account, wallet or real money needed to start.
 
-The **NestJS + Fastify backend** provides cookie sessions, PostgreSQL/Drizzle persistence, shared simulation/contracts and CoinGecko market data. A simulated fill requires an approved registration, an eligible quote and explicit confirmation. Virtual USD has no cash value. [Phase 4 practice policy, checks and walkthrough](docs/PAPER_TRADING.md)
+[![Fledge landing page with Pip examining a three-dollar practice note](docs/media/fledge-landing.png)](https://fledge-web-pied.vercel.app/)
 
-The product documents under `docs/` are preserved: [SRS](docs/SRS.md), [architecture](docs/BACKEND_ARCHITECTURE.md), and [implementation prompt](docs/BACKEND_IMPLEMENTATION_PROMPT.md). See [Phase 2 status](docs/PHASE2_STATUS.md), [historical Phase 1 status](docs/IMPLEMENTATION_STATUS.md), and [authenticated market-data evidence](docs/MARKET_DATA_VALIDATION.md).
+## The $3 challenge: you have $80 left. Can you spend $3?
 
-## Run the interface
+Two learners each start with $100. One puts $20 into Raydium (RAY), the other puts $20 into Jupiter (JUP). Each keeps $80 in cash. Their practice rule: **after a purchase, no single investment can exceed 25% of the whole portfolio**, including cash.
 
-After installing workspace dependencies with `pnpm install --frozen-lockfile` and setting up the database below, start the API with `pnpm dev`. In a second terminal run:
+Neither learner trades overnight. The next day, who can add $3 to their holding?
 
-```powershell
-pnpm dev:web
+| Solana market | What the $20 became | Share after another $3 | Most they could add | Does $3 fit? |
+| --- | ---: | ---: | ---: | --- |
+| [RAY/USDC](https://www.geckoterminal.com/solana/pools/6UmmUiYoBjSrhakAobJw8BvkmJtDVxaeBtbt7rxWo1mg) | $23.31 | 25.47% | $2.51 | No |
+| [JUP/USDC](https://www.geckoterminal.com/solana/pools/Et6HnPjetV8AzmxNAfzKJ6ax5VM82ZB7phY465Ns5iZW) | $21.93 | 24.46% | $3.54 | Yes |
+
+**Only JUP fits.** RAY grew more, so it already took up more of the portfolio. Spending $3 moves cash into the holding without adding $3 to the total. For RAY, that's about $26.31 out of $103.31, just over a quarter.
+
+The prices are recorded December 5–6, 2026 UTC closes. The portfolios and the 25% rule are examples. [Data provided by CoinGecko](https://www.coingecko.com/en/api) · [Source: GeckoTerminal](https://www.geckoterminal.com/)
+
+[![The challenge explains why choosing “Both” misses the allocation limit on RAY](docs/media/fledge-challenge.png)](https://fledge-web-pied.vercel.app/learn/three-dollars)
+
+**Try changing just one cent.** In the [full challenge](https://fledge-web-pied.vercel.app/learn/three-dollars), select **See what changed**, answer the question, then compare **$2.51** and **$2.52**. The second amount would put RAY at 25.0034%. That rounds to 25.00% on a two-decimal display, but crosses the limit. Fledge checks the unrounded values.
+
+[Inspect the $3 API result](https://fledge-web-pied.vercel.app/api/v1/learning/market/two-pools-v1?amountUsd=3) · [Trace the calculation](apps/api/src/modules/replay/single-asset.ts) · [Check the one-cent tests](apps/api/test/market-missions.spec.ts)
+
+## Learn from your own decisions
+
+**If an investment rises 10%, why might your portfolio rise only 2%?** With $20 invested and $80 in cash, only the $20 moves. You now have $22 invested and $80 in cash: $102 in total.
+
+[Try a different mix using two recorded RAY prices](https://fledge-web-pied.vercel.app/learn/portfolio/portfolio-demo), or compare two saved valuations of your own practice portfolio. Fledge only attributes a change to prices when the evidence shows the same holdings and cash with no intervening trade.
+
+| [Learn from a SOL chart](https://fledge-web-pied.vercel.app/explore/solana) | [Build a practice portfolio](https://fledge-web-pied.vercel.app/portfolio) |
+| --- | --- |
+| ![A learner pins the highest sampled SOL price in a seven-day chart question](docs/media/fledge-chart.png) | ![A guest portfolio shows $80 in cash and $20 in fractional SOL after a simulated purchase](docs/media/fledge-portfolio.png) |
+| Choose **Learn from this chart**. Find a high, measure a decline or read a candle using the observations on screen. | Set your own limits. Review a practice purchase before confirming it, then check your units, remaining cash and average cost. |
+
+- **[Market Replay Lab](https://fledge-web-pied.vercel.app/replay):** Pick two past dates and compare buying a fraction of an asset with keeping the cash. Replay leaves your practice balance untouched.
+- **[Learn](https://fledge-web-pied.vercel.app/learn):** Take short lessons, compare [recent Solana price moves](https://fledge-web-pied.vercel.app/learn/daily) and save discoveries in [your notebook](https://fledge-web-pied.vercel.app/your-space). Eligible knowledge checks earn XP. Trades and returns never do.
+- **[Weekly recap](https://fledge-web-pied.vercel.app/learn/portfolio):** Revisit saved observations and distinguish a change in price from a change in how many units you held. Gaps in the evidence stay visible.
+- **[Optional family guidance](docs/ACCOUNT_FAMILY.md):** Accept a parent's proposed limits without resetting your existing account portfolio. A parent can approve a one-time exception, but **only the learner can confirm the purchase**. Buy reasons, lesson answers and notes stay private.
+
+## How CoinGecko API is used
+
+The [server-side adapters](apps/api/src/modules/market/adapters.ts) check the source, units and timestamps. Different questions require different observations:
+
+| Question | CoinGecko API source | What the data determines |
+| --- | --- | --- |
+| Would $3 fit? | `/onchain/networks/solana/pools/{pool}/ohlcv/day` | Two closing prices per pool determine each holding's new value and the largest purchase that fits. The daily question uses the latest two completed UTC days instead. |
+| What if I had held on? | `/coins/{id}/market_chart/range` or a fixed pool's daily closes | Replay compares two dates from one source with unchanged cash and units. Missing dates stay missing. |
+| Can I find the high? | `/coins/{id}/market_chart`, `/coins/{id}/ohlc` and [Solana token OHLCV](https://docs.coingecko.com/reference/token-ohlcv-token-address) | [Chart questions](apps/api/src/modules/learning/chart-study.ts) use the displayed history. A candle high can differ from its close. Exact ties count and unfinished candles are excluded. |
+| What is my portfolio worth? | `/simple/price` and `/simple/token_price/solana` | Fresh USD references value fractional holdings. If a price is missing, Fledge withholds the total rather than valuing the holding at zero. |
+
+The [recorded mission](apps/api/src/modules/learning/market-missions.ts) keeps the same four observations on every attempt. The server recalculates each proposed amount. [Inspect the dates, exact prices and rounding policy](docs/MARKET_MISSIONS.md).
+
+## How Solana is used
+
+Fledge reads indexed **Solana on-chain data** through CoinGecko and GeckoTerminal. Two pools for the same token can report different prices. For replay, Fledge checks the token's mint address, the USDC quote mint and the [specific pool](apps/api/src/modules/market/replay-source.ts). Native SOL uses a coin-wide reference. JUP and RAY use exact Solana mint aggregates for current practice, separate from historical pool closes.
+
+The [source catalog](docs/MARKET_DATA_VALIDATION.md) covers 33 instruments: 29 crypto markets with replay support and four browse-only xStocks. Tokenized equity exposure does not confer ownership of shares. The [deployed catalog](https://fledge-web-pied.vercel.app/api/v1/instruments) shows which markets the server has enabled for paper trading. No blockchain transaction is submitted.
+
+[Data provided by CoinGecko](https://www.coingecko.com/en/api) · [GeckoTerminal](https://www.geckoterminal.com/) · [Pool OHLCV documentation](https://docs.coingecko.com/reference/pool-ohlcv-contract-address)
+
+## What we built during the hackathon
+
+**[CoinGecko Long Tail Solana Hackathon · Consumer Apps](https://superteam.fun/earn/listing/long-tail-consumer-apps-with-coingecko-data/) · December 1–15, 2026**
+
+During the build window we connected [historical replay](apps/api/src/modules/replay) and [paper trading](docs/PAPER_TRADING.md) to one decimal simulation engine. We built the two-pool challenge, interactive chart questions, [personalized portfolio lessons](docs/LEARNING_7EF_STATUS.md) and a consent-based [family practice flow](docs/FAMILY_API.md). The [public landing page](docs/LANDING_PAGE.md) lets a visitor try the first decision before signing up.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Web[React + Vite] -->|API requests| API[NestJS + Fastify]
+    CG[CoinGecko + GeckoTerminal] -->|Market observations| API
+    API -->|Drizzle ORM| DB[(PostgreSQL)]
+    Web -->|Guest rounds| Local[(IndexedDB)]
+    Web -->|Guest calculations| Engine[Shared simulation core]
+    API -->|Replay and account calculations| Engine
 ```
 
-Open **[http://localhost:5173/portfolio](http://localhost:5173/portfolio)** even if Vite prints a numeric loopback address. The configured development origin matters for account changes. `127.0.0.1` and `localhost` have separate browser storage. You can start as a guest. Clearing site data can erase guest progress.
-
-Use `pnpm build:web` for a production build and `pnpm preview:web` to preview the bundle on port 4173. Account changes require an explicitly allowed origin. The build is written to `apps/web/dist`. A static host must rewrite application routes to `index.html`. See [frontend development notes](apps/web/README.md).
-
-`pnpm build`, `pnpm typecheck`, `pnpm lint`, and `pnpm test` cover the frontend alongside the existing workspace. `pnpm dev` continues to start the API; use a second terminal for `pnpm dev:web`.
-
-## Interface design guide
-
-The Fledge interface direction combines friendly learning guidance with readable market information. Start with [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md), and [AGENTS.md](AGENTS.md). See the [reference notes](docs/design/REFERENCES.md) for sources and rationale.
-
-Open [docs/design/preview.html](docs/design/preview.html) directly in a browser for the responsive Home example, annotated pattern board, and state examples. It works offline with no installation or API keys. All displayed financial data is fictional; this reference is not a connected frontend or a working trading demo. Rendered [desktop](docs/design/home-desktop.png) and [phone](docs/design/home-mobile.png) snapshots and the [validation record](docs/design/VALIDATION.md) are included.
-
-## Versions
-
-- Node **24.21.0 LTS** (`.node-version`; supported runtime range 24.x from 24.21).
-- pnpm **12.28.0** (`packageManager`; use Corepack or install this exact version).
-- Nest **11.2.12**, Fastify **5.12.8**, Swagger **11.4.8**.
-- TypeScript **6.0.3**, Drizzle ORM **0.45.4** / Kit **0.31.11**, pg **8.23.1**, decimal.js **10.6.0**, Zod **4.6.7**, Jest **30.5.2** / ts-jest **29.4.15**.
-- `@node-rs/argon2` **2.2.2** (Argon2id), `@fastify/cookie` **11.1.5**, Nodemailer **10.6.4**. No Supabase/JWT dependency.
-- Native PostgreSQL **18**; checks were run against the installed **18.1**. Use a supported, patched PostgreSQL version for any future deployment.
-
-Stable versions and peer ranges were checked against registry metadata. Nest 11 is deliberately pinned for the CommonJS workspace; Nest 12 is ESM-only and is not a drop-in upgrade here. Drizzle's advertised 1.0 beta is **not** used. `pnpm-lock.yaml` is included. Jest needs its VM-module flag for a transitive ESM dependency; the test commands already include it (Node prints an experimental VM warning).
+The [web app](apps/web), [API](apps/api/src) and [simulation engine](packages/simulation-core) share [TypeScript and Zod contracts](packages/contracts). Guest rounds stay in the browser. Signing in opens separate account records in PostgreSQL. [Architecture details](docs/BACKEND_ARCHITECTURE.md)
 
 ## Install and start — no Docker
 
-Use Node 24.21.0, pnpm 12.3.4 and native PostgreSQL 18. Run these commands from the repository root as a regular OS user. With Corepack, `corepack pnpm --version` should report the pinned version. If `pnpm` is unavailable on its own, prefix each pnpm command with `corepack`. On macOS or Linux, use `test -f .env || cp .env.example .env` for the environment-copy step. [Example environment](.env.example)
+Use **Node.js 24.21.0**, **pnpm 12.28.0** and **PostgreSQL 18**. Run as a regular user. The [example environment](.env.example) supports the recorded $3 challenge without a CoinGecko key. With Corepack, use `corepack pnpm` in place of `pnpm` if needed.
 
-```powershell
+**Terminal 1 · API**
+
+```sh
+git clone https://github.com/Fortexfreddie/fledge.git
+cd fledge
 pnpm install --frozen-lockfile
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Copy `.env.example` to `.env` if it doesn't already exist. On macOS/Linux use `test -f .env || cp .env.example .env`; on PowerShell use `if (-not (Test-Path .env)) { Copy-Item .env.example .env }`.
+
+```sh
 pnpm db:start
 pnpm build
 pnpm db:migrate
 pnpm start
 ```
 
-The API listens on `127.0.0.1:3000` by default. Open the lesson JSON or an editable preview in a browser. Liveness checks the process. Readiness also checks database connectivity and the migrated schema. [Lesson](http://localhost:3000/api/v1/replay/lesson) · [Try a $2.52 buy](http://localhost:3000/api/v1/replay/preview?date=2026-12-06&amountUsd=2.52) · [Liveness](http://localhost:3000/health/live) · [Readiness](http://localhost:3000/health/ready) · [OpenAPI](http://localhost:3000/api/v1/openapi.json)
-
-## Run the judge walkthrough
-
-In a second terminal, run the same HTTP calls a frontend uses. The command creates a fictional session in the local database and prints the decisions and receipt. You can run it without signing up or supplying a CoinGecko key. To target another instance, pass its API origin as the argument. [Runnable walkthrough](scripts/replay-demo.cjs)
+**Terminal 2 · frontend** (from the repository root)
 
 ```sh
-pnpm replay:demo
+pnpm dev:web
 ```
 
-| What the judge can try | What the backend shows |
-| --- | --- |
-| Preview a $5 buy on December 5, 2026 | The learner has $80 cash and $20 of RAY. The preview shows 25.00% in RAY. |
-| Try $5 again at the December 6 close | The same RAY is now worth $23.31. The total portfolio is $103.31. Adding $5 would reach 27.4039%. The largest whole-cent purchase under the limit is $2.51. |
-| Ask the guardian to approve $5 | Approval leaves the $80 cash in place. The learner reviews the terms and confirms once. The receipt shows $75 remaining. The guardian sees the financial decision and any explicitly shared message. The private buy reason belongs to the learner. |
+Open [localhost:5173](http://localhost:5173/) and select **Try the $3 challenge**. Use `localhost` consistently for the frontend: browser storage and allowed origins depend on it. [API readiness](http://127.0.0.1:3000/health/ready) · [OpenAPI](http://127.0.0.1:3000/api/v1/openapi.json)
 
-The two closes are observed data. The budget, orders and receipts are simulated. The exercise includes unspent virtual USD and fractional RAY, with fees and slippage excluded. The presenter walkthrough uses a 25% cap. Signed-in families choose their own cap when creating an invitation. Run `pnpm test:e2e` to see two independent account sessions complete the family flow against PostgreSQL. [Presenter walkthrough and payloads](docs/REPLAY_API.md) · [Signed-in frontend handoff](docs/FAMILY_API.md)
+### Configuration and limits
 
-![Backend terminal showing both dated RAY previews, guardian approval and the learner’s paper receipt](docs/media/replay-walkthrough.png)
+- `pnpm db:start` creates a local cluster on `127.0.0.1:55432`. Set `PG_BIN` if the PostgreSQL binaries aren't found. `pnpm db:stop` preserves the data. For an existing PostgreSQL server, set `DATABASE_URL` and skip `db:start`.
+- Fresh market reads and rolling replay require `COINGECKO_PRO_API_KEY` **on the API server only** and access to the relevant endpoints. Recorded challenges remain available when fresh data isn't.
+- New databases seed instruments with paper trading disabled. An [approved registration](docs/PAPER_TRADING.md#activate-paper-markets) and a fresh, eligible quote are both required. The simulation excludes fees and slippage.
+- For hosting, forward `/api/*` to the API before applying the React route fallback. Set `ALLOWED_ORIGINS` to the exact HTTPS frontend origin. See [sessions and password recovery](docs/AUTHENTICATION.md) and [frontend setup](apps/web/README.md).
 
-Terminal output from `pnpm replay:demo`, rendered from a run served through CoinGecko Pro. The guardian’s approval left practice cash intact until the learner confirmed.
-
-## How CoinGecko API is used
-
-The hackathon build includes market browsing and charts, historical replay, virtual practice portfolios, account and family tools and backend-graded learning. Phase 7E/7F adds private portfolio learning, a seven-day in-app educational recap, unscored chart studies and the guest-accessible recorded RAY allocation walkthrough. The saved-ledger activities use the owner’s existing records; live chart studies require the corresponding market-history endpoint to be available. The recorded example does not fetch a new price to grade. See [endpoints, units, quota and storage limits](docs/MARKET_MISSIONS.md) and the [7E/7F handoff](docs/LEARNING_7EF_STATUS.md).
-
-`GET /api/v1/replay/lesson` uses the two completed UTC daily candles for the same pool. With a server-side `COINGECKO_PRO_API_KEY`, the API requests `/onchain/networks/solana/pools/{pool}/ohlcv/day` with USD pricing and RAY as the base. It verifies the base and quote identities and all OHLCV fields against the archived exercise. A match returns `marketData.delivery: "coingecko-pro"` and a check time. Successful checks are cached for 24 hours. With no key, an upstream outage or revised data, the lesson serves the original candles and describes the reason in `marketData.verification`. This keeps previously accepted terms reproducible. [Pool endpoint](https://docs.coingecko.com/reference/pool-ohlcv-contract-address) · [Archived source and evidence URL](apps/api/src/modules/replay/ray-market.ts)
-
-The recorded closes are **$1.0613382999564187** and **$1.2370624567093125** per RAY. Run `pnpm replay:verify` to independently retrieve the public GeckoTerminal evidence and check both candles. Use `pnpm replay:verify --pro` to check the authenticated CoinGecko route. Render the attribution link returned in `source.attribution` wherever a frontend displays market data. [Data provided by CoinGecko](https://www.coingecko.com/en/api) · [Attribution guide](https://brand.coingecko.com/resources/attribution-guide)
-
-Markets lists **33 instruments**, including **29 crypto markets** with historical replays and eligible for paper trading after registration. Current practice uses CoinGecko coin-wide USD references or exact Solana mint aggregates; historical pool data stays separate. Four xStocks remain browse-only pending unit and corporate-action verification. [Market validation](docs/MARKET_DATA_VALIDATION.md) · [Render activation](docs/PAPER_TRADING.md#activate-paper-markets)
-
-## How Solana is used
-
-The $3 challenge also follows the registered [JUP/USDC pool](https://www.geckoterminal.com/solana/pools/Et6HnPjetV8AzmxNAfzKJ6ax5VM82ZB7phY465Ns5iZW). Both examples use indexed on-chain data, exact pool and token identities, and completed USD closes. They are independent portfolios. [Data provided by CoinGecko](https://www.coingecko.com/en/api) · [Source: GeckoTerminal](https://www.geckoterminal.com/)
-
-The exercise follows the RAY side of one indexed Raydium RAY/USDC pool on Solana. The change in that pool’s closing USD price increases the learner’s existing exposure and reduces their remaining buying room. Virtual cash stays in USD. Wallets and blockchain transactions are outside the paper exercise. [Pool and token data](https://www.geckoterminal.com/solana/pools/6UmmUiYoBjSrhakAobJw8BvkmJtDVxaeBtbt7rxWo1mg)
-
-| On-chain identity | Address |
-| --- | --- |
-| RAY base mint | `4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R` |
-| USDC quote mint | `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` |
-| Raydium pool | `6UmmUiYoBjSrhakAobJw8BvkmJtDVxaeBtbt7rxWo1mg` |
-
-## Accounts, roles and frontend integration
-
-Open the status control in the header to sign in, create an account, manage your starting view or sign out. [Your account](http://localhost:5173/account) shows your own email and family status. Use [Parent dashboard](http://localhost:5173/parent) to invite learners and [Family & invitations](http://localhost:5173/family) to review a private code. Follow the [two-browser walkthrough](docs/ACCOUNT_FAMILY.md) to try both sides with separate accounts.
-
-- **Shared signup and sign-in.** Both people use `POST /auth/sign-up` with their own email and password. Send `role: "parent"` for the parent or `role: "teen"` for the learner. The default is `teen`. `POST /auth/sign-in` takes email and password, and `GET /auth/me` restores the account and saved role. Use `credentials: 'include'` and an allowed same-site origin. [Authentication, recovery and errors](docs/AUTHENTICATION.md)
-- **Parent dashboard.** `GET /api/v1/parent/dashboard` separates learners, pending requests and open invitations. Select one learner to refresh their agreed portfolio, change future rules, review a pause or start a new round. Their learning records and purchase reasons stay private. [Contracts](docs/FAMILY_API.md)
-- **Learner decisions.** Use the regular Markets and Portfolio screens. An eligible blocked buy can lead to a one-time request. Invitations last 72 hours, pending requests 24 hours and approvals 24 hours after the decision. A fresh preview and learner confirmation are mandatory. Either participant can end the link; the learner keeps the archived round.
-- **Presenter walkthrough.** Anyone can read `/api/v1/replay/lesson` and `/api/v1/replay/preview`. A migrated database enables `POST /api/v1/replay/sessions`. The presenter receives separate learner and guardian bearer tokens for a 24-hour exercise. [Replay API and errors](docs/REPLAY_API.md)
-- **Account rounds.** `/api/v1/rounds` uses decimal strings, ownership checks, versioned changes and idempotency keys. Current practice needs eligible sources. Migration `0007_guided_practice.sql` adds versioned agreements and scoped requests. Use `pnpm db:migrate` before starting an upgraded installation. [Paper trading](docs/PAPER_TRADING.md) · [Requirements](docs/SRS.md)
-
-## Tests and local operations
+## Verification
 
 | Command | What it checks |
 | --- | --- |
-| `GET /health/live` | Process liveness only. |
-| `GET /health/ready` | Checks database readiness; reports identity, paper capability and provider configuration. Does not fetch a current price. |
-| `GET /api/v1/openapi.json` | Generated OpenAPI document. The API does not serve the frontend; run or host `apps/web` separately. |
-| `GET /api/v1/instruments` | All 33 instruments, precise IDs/mints/classifications, registered capabilities, and attribution. |
-| `GET /api/v1/instruments/rows` | Up to four price or history rows, with independent availability per asset. |
-| `GET /api/v1/instruments/quotes` | Eligible USD valuation marks for the requested registered assets; missing or stale quotes are omitted. |
-| `GET /api/v1/instruments/:id/price` | Bounded provider observation with its own valuation and trade eligibility, or an explicit error. |
-| `GET /api/v1/instruments/:id/history` | Actual available source history, unfilled gaps, coverage, and unresolved compatibility. |
-| `POST /auth/sign-up`, `/auth/sign-in` | Email/password auth; set an HttpOnly cookie and return minimal account/selected-round state. |
-| `POST /auth/sign-out` | Revoke the presented session and clear its cookie; JSON `{}` required. |
-| `GET /auth/me` | Valid database session only; opaque account and selected-round IDs. |
-| `POST /auth/forgot-password`, `/auth/reset-password` | Generic recovery request and single-use reset; configured SMTP required to send mail. |
-| `POST /api/v1/rounds`, `GET /api/v1/rounds` | Owner-only creation/list. Create requires `Idempotency-Key` and approved numeric policy; list uses bounded `limit` and UUID `cursor`. |
-| `GET /api/v1/rounds/:roundId` | Owner's round/state/rules/units/basis and frozen archive facts; available without live prices. |
-| `GET /api/v1/rounds/:roundId/portfolio`, `.../history` | Explicit owner projections; history has bounded `limit` and opaque sequence `cursor`. |
-| `POST /api/v1/rounds/:roundId/trade-previews` | Protected preview; no economic mutation. |
-| `POST /api/v1/trade-previews/:previewId/confirm` | Protected accepted-term confirmation with `Idempotency-Key`. |
-| `GET /api/v1/receipts/:receiptId` | Protected financial receipt; private reasons/notes excluded. |
-| `POST /api/v1/rounds/:roundId/observe` | Explicitly persist an actual complete/incomplete observation; latch newly reached loss pause atomically. |
-| `GET /api/v1/rounds/:roundId/observations` | Cursor-paginated actual saved observations, timestamps and reference facts. No invented history. |
-| `PATCH /api/v1/rounds/:roundId/rules`, `GET .../rule-history` | Versioned prospective solo rules and actually recorded revisions only. |
-| `POST /api/v1/rounds/:roundId/pause`, `.../resume` | Explicit manual pause/reviewed resume. An unchanged still-breached loss threshold cannot be cleared. |
-| `POST /api/v1/rounds/:roundId/archive`, `.../reset` | Explicit confirmation; preserve old holdings/history without liquidation. Reset creates distinct chosen cash/baseline. |
+| `pnpm typecheck`, `pnpm lint`, `pnpm test` | TypeScript, lint, unit and frontend tests |
+| `pnpm test:integration`, `pnpm test:e2e` | Database and HTTP journeys. Use a separate `TEST_DATABASE_URL` and run sequentially. |
+| `pnpm replay:demo` | With the local API running, walk through a separate $5 RAY scenario where guardian approval leaves cash untouched until the learner confirms. |
+| `pnpm replay:verify` | Fetch public GeckoTerminal evidence and compare both recorded RAY candles. |
 
-![Terminal showing eight passing end-to-end tests for signed-in families, account recovery and the presenter replay](docs/media/account-e2e.png)
-
-All eight scenarios passed over loopback HTTP against isolated PostgreSQL schemas. The recovery test captures the reset email in memory.
-
-The database helper creates `.local/postgres/data`, listens on `127.0.0.1:55432` and provisions `fledge` and `fledge_test`. Use the local-only pgAdmin role from `.env.example`. Set `PG_BIN` if the PostgreSQL binaries live outside standard locations. `pnpm db:stop` preserves the data. To use an existing server, set separate `DATABASE_URL` and `TEST_DATABASE_URL` and skip `pnpm db:start`. Migrations are explicit. Use `pnpm db:generate` when changing the schema, review the generated SQL, then apply it with `pnpm db:migrate`. Integration tests require the explicit test database. [Environment variables](.env.example) · [Production test scenarios](docs/PRODUCTION_TEST_SCENARIOS.md)
-
-`pnpm dev` starts the TypeScript development process. Use the same site for the frontend and API and configure exact `ALLOWED_ORIGINS` for browser requests. For deployment, set a private database URL, an HTTPS frontend origin and the addresses of any trusted reverse proxies. Recovery email requires `SMTP_URL`, `SMTP_FROM` and `AUTH_RESET_URL` together. The example leaves them blank for local use. Keep provider and SMTP keys in the private environment. [Authentication and deployment guidance](docs/AUTHENTICATION.md) · [Backend architecture](docs/BACKEND_ARCHITECTURE.md)
-
-## Submission handoff
-
-The Consumer Apps submission deadline is **December 15, 2026, 23:59 UTC**. This repository contains the backend, setup instructions, example environment, source integration, runnable walkthrough and two terminal captures. The submission also calls for a hosted consumer demo and a publicly viewable video of up to three minutes. [Public repository](https://github.com/Fortexfreddie/fledge) · [Official submission requirements](https://superteam.fun/earn/listing/long-tail-consumer-apps-with-coingecko-data/)
+[Replay API](docs/REPLAY_API.md) · [Learning API](docs/LEARNING_API.md) · [Portfolio accounting](docs/PAPER_TRADING.md) · [Family walkthrough](docs/ACCOUNT_FAMILY.md)

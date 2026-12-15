@@ -57,7 +57,7 @@ export function Portfolio() {
         <Card className="p-7">
           <h2 className="text-title">Your mix tells a story.</h2>
           <p className="mt-2 text-caption font-bold text-ink-soft">A portfolio includes the cash you keep and the assets you hold. Your mix can change as prices move.</p>
-          <ButtonLink to="/learn/three-dollars" variant="secondary" className="mt-4 w-full">Understand your allocation<Icon name="arrow" size={16} /></ButtonLink>
+          <ButtonLink to="/learn/portfolio-mix" variant="secondary" className="mt-4 text-xs w-full">Understand your allocation<Icon name="arrow" size={16} /></ButtonLink>
         </Card>
         <Card className="flex items-start gap-3 p-5">
           <Icon name="sparkle" size={20} className="mt-0.5 text-brand-text" />

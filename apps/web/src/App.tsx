@@ -93,10 +93,15 @@ function Layout({ accountPage = false }: { accountPage?: boolean }) {
       </a>
 
       <header className="border-b-2 border-line bg-white">
-        <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-2 gap-y-2 px-4 py-3 sm:gap-x-5 sm:px-8">
+        <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-2 gap-y-2 px-4 py-3 sm:gap-x-4 sm:px-6 xl:gap-x-5 xl:px-8">
           <BrandMark />
+<<<<<<< HEAD
           <div className="order-2 ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1 min-[360px]:gap-2 xl:order-3">
             {scope && <Chip tone="reward">
+=======
+          <div className="order-2 ml-auto flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-1 min-[360px]:gap-2 lg:order-3">
+            <Chip tone="reward">
+>>>>>>> 61b57a8 (fix: fixes)
               <Icon name="bolt" size={16} className="text-reward-text" />
               <span className="num" title="Points for knowledge checks">{home?.totalXp ?? '—'} XP<span className="sr-only"> in your account</span></span>
             </Chip>}
@@ -112,7 +117,7 @@ function Layout({ accountPage = false }: { accountPage?: boolean }) {
           </div>
           <nav
             aria-label="Main navigation"
-            className="order-3 hidden w-full flex-wrap items-center gap-1 min-[640px]:flex xl:order-2 xl:w-auto xl:flex-nowrap"
+            className="order-3 hidden w-full flex-wrap items-center gap-1 min-[640px]:flex lg:order-2 lg:w-auto lg:flex-nowrap"
           >
             {navigation.map(item => (
               <NavLink

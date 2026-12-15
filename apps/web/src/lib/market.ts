@@ -229,7 +229,7 @@ export function formatMarketUsd(value: string | null | undefined) {
  * formatMarketUsd where exact values matter (price table).
  */
 export function formatPriceDisplay(value: string | null | undefined) {
-  if (!value || !decimalPattern.test(value)) return 'Unavailable';
+  if (!value || !marketDecimal.test(value)) return 'Unavailable';
   const [whole = '', fraction = ''] = value.split('.');
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   if (whole !== '0') return `$${grouped}.${fraction.slice(0, 2).padEnd(2, '0')}`;

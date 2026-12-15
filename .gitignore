@@ -10,3 +10,7 @@ coverage/
 *.key
 .local/
 audit/
+scripts/bug-hunt.mjs
+scripts/check-family-ui.mjs
+scripts/check-header.mjs
+scripts/check-market-ui.mjs

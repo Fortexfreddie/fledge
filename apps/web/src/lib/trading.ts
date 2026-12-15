@@ -7,6 +7,7 @@ import { matchesPracticeSource, practiceNumeric, practicePolicy, SimulationError
 import { ApiError, isOpaqueId, isRecord, requestJson, type AccountScope } from './api.ts';
 
 export { ApiError as TradeApiError };
+export const newIdempotencyKey = (): string => crypto.randomUUID();
 export type RoundChange = { action: 'create' | 'reset'; startingCash: string } | { action: 'pause' | 'archive' } | { action: 'rules' | 'resume'; rules: Rules };
 export type RoundList = { activeRoundId: string | null; rounds: PracticeRound[]; nextCursor: string | null };
 export type Confirmation = { previewId: string; roundId: string; key: string };
@@ -69,7 +70,7 @@ export function accountPractice(scope: AccountScope): PracticeClient {
       if (!obs || data.round.roundId !== round.roundId || obs.roundId !== round.roundId || obs.roundVersion !== data.round.stateVersion ||
           obs.valuation.cash !== data.round.cash || obs.policyVersion !== data.round.policyVersion) throw new Error();
       return data;
-    }, { method: 'POST', scope, idempotencyKey: crypto.randomUUID(), body: { contractVersion: '1', expectedStateVersion: round.stateVersion } }),
+    }, { method: 'POST', scope, idempotencyKey: newIdempotencyKey(), body: { contractVersion: '1', expectedStateVersion: round.stateVersion } }),
     async change(round, input, key) {
       const { action, ...fields } = input;
       const path = action === 'create' ? root : `${root}/${round!.roundId}/${action}`;

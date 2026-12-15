@@ -25,6 +25,14 @@ export function AccountControl() {
   const title = signedIn ? `Signed in · ${roleLabel}` : session.status === 'expired' ? 'Session ended' :
     session.status === 'restoring' ? 'Checking sign-in…' : session.status === 'unavailable' ? 'Status unavailable' : 'Guest';
   const detail = signedIn ? status : session.status === 'unavailable' ? 'Check account' : session.status === 'restoring' ? '' : 'Sign in';
+  // One compact line in the navbar, in EVERY session state; the full
+  // title/status live in the dropdown (and the button's aria-label). A wide
+  // trigger ("Signed in · Teen" two-line, or "Status unavailable" at 160px)
+  // pushed the header controls onto a second row whenever it appeared.
+  const triggerLabel = signedIn ? roleLabel :
+    session.status === 'expired' ? 'Ended' :
+    session.status === 'restoring' ? 'Checking…' :
+    session.status === 'unavailable' ? 'Unavailable' : 'Guest';
 
   useEffect(() => { setOpen(false); setError(''); }, [key, session.status]);
   useEffect(() => {
@@ -47,10 +55,10 @@ export function AccountControl() {
     if (open && event.key === 'Escape') { event.preventDefault(); setOpen(false); trigger.current?.focus(); }
   }}>
     <button type="button" ref={trigger} aria-expanded={open} aria-controls="account-options" aria-label={`Account: ${title}${signedIn ? ' view' : ''}. ${detail}`}
-      className="flex min-h-11 max-w-[min(100%,10rem)] items-center gap-1 rounded-control border-2 border-brand bg-brand-tint px-1.5 py-1 text-left text-caption font-extrabold leading-[16px] text-brand-ink hover:bg-surface sm:px-2"
+      className="flex h-11 max-w-[min(100%,8.5rem)] items-center gap-1 whitespace-nowrap rounded-control border-2 border-brand bg-brand-tint px-2 text-left text-caption font-extrabold text-brand-ink hover:bg-surface"
       onClick={() => setOpen(!open)}>
-      <span aria-live="polite" aria-atomic="true">{title}<span className="block text-brand-ink">{detail}</span></span>
-      <Icon name="caret" size={14} className={open ? '-rotate-90' : 'rotate-90'} />
+      <span aria-live="polite" aria-atomic="true" className="truncate">{triggerLabel}</span>
+      <Icon name="caret" size={14} className={open ? '-rotate-90 shrink-0' : 'rotate-90 shrink-0'} />
     </button>
     <div hidden={!open} id="account-options" className="card absolute right-0 top-full z-50 mt-3 max-h-[65dvh] w-[min(19rem,calc(100vw-2rem))] overflow-y-auto p-4 text-body [overflow-wrap:anywhere]">
       <p className="px-2 text-caption text-ink-soft">{title}{signedIn && ' view'}</p>

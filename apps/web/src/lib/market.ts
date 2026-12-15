@@ -288,6 +288,21 @@ export function formatMarketUsd(value: string | null | undefined) {
   const [whole = '', fraction = ''] = value.split('.');
   return `$${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${fraction.padEnd(2, '0')}`;
 }
+
+/**
+ * Display-only price formatting: truncates (floors, for positive prices)
+ * the fraction to cents for prices >= $1, and to 6dp (min 2dp) below $1.
+ * The stored/submitted decimal string is never altered — use
+ * formatMarketUsd where exact values matter (price table).
+ */
+export function formatPriceDisplay(value: string | null | undefined) {
+  if (!value || !marketDecimal.test(value)) return 'Unavailable';
+  const [whole = '', fraction = ''] = value.split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  if (whole !== '0') return `$${grouped}.${fraction.slice(0, 2).padEnd(2, '0')}`;
+  const trimmed = fraction.slice(0, 6).replace(/0+$/, '').padEnd(2, '0');
+  return `$0.${trimmed}`;
+}
 const marketDateFormatter = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'short' });
 
 export function formatMarketDate(value: string | null | undefined) {

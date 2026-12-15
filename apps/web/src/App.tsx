@@ -45,7 +45,7 @@ function BrandMark() {
       <span className="inline-flex size-11 items-center justify-center rounded-control bg-brand shadow-lip-brand">
         <LogoGlyph className="size-6" />
       </span>
-      <span className={cx('text-heading font-black', guest ? 'min-[360px]:max-[390px]:hidden min-[390px]:max-[480px]:text-title' : 'min-[360px]:max-[480px]:hidden')}>
+      <span className={cx('text-heading font-black lg:max-xl:hidden', guest ? 'min-[360px]:max-[390px]:hidden min-[390px]:max-[480px]:text-title' : 'min-[360px]:max-[480px]:hidden')}>
         fledge
         <span className="text-brand" aria-hidden="true">
           .
@@ -61,7 +61,7 @@ function Layout({ accountPage = false }: { accountPage?: boolean }) {
   const greetedRef = useRef(false);
   const { state, storageIssue, ready } = useLearning();
   const pip = usePip();
-  const { home, scope } = useCourse();
+  const { home } = useCourse();
 
   useEffect(() => {
     if (accountPage || pathname.startsWith('/learn') || pathname.startsWith('/replay') || !ready || greetedRef.current) return;
@@ -87,39 +87,40 @@ function Layout({ accountPage = false }: { accountPage?: boolean }) {
   }, [pathname]);
 
   return (
-    <div className="min-h-screen bg-surface text-ink">
+    <div className="flex min-h-screen flex-col bg-surface text-ink">
       <a className="skip-link" href="#main-content" onClick={() => document.getElementById('main-content')?.focus()}>
         Skip to content
       </a>
 
       <header className="border-b-2 border-line bg-white">
-        <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-2 gap-y-2 px-4 py-3 sm:gap-x-5 sm:px-8">
+        <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-2 gap-y-2 px-4 py-3 sm:gap-x-4 sm:px-6 lg:flex-nowrap xl:gap-x-5 xl:px-8">
           <BrandMark />
-          <div className="order-2 ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1 min-[360px]:gap-2 xl:order-3">
-            {scope && <Chip tone="reward">
+          <div className="order-2 ml-auto flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-1 min-[360px]:gap-2 lg:order-3 lg:flex-nowrap">
+            <Chip tone="reward">
               <Icon name="bolt" size={16} className="text-reward-text" />
               <span className="num" title="Points for knowledge checks">{home?.totalXp ?? '—'} XP<span className="sr-only"> in your account</span></span>
-            </Chip>}
+            </Chip>
             <Link
               to="/your-space"
+              title="Your notebook"
               className="btn btn-secondary btn-sm"
               aria-label={ready ? `Your notebook, ${state.reflections.length} saved ${state.reflections.length === 1 ? 'reflection' : 'reflections'} in this browser` : 'Your notebook'}
             >
               <Icon name="pencil" size={16} />
-              <span className="hidden sm:inline">Your notebook</span>
+              <span className="hidden xl:inline">Your notebook</span>
             </Link>
             <AccountControl />
           </div>
           <nav
             aria-label="Main navigation"
-            className="order-3 hidden w-full flex-wrap items-center gap-1 min-[640px]:flex xl:order-2 xl:w-auto xl:flex-nowrap"
+            className="order-3 hidden w-full flex-wrap items-center gap-1 min-[640px]:flex lg:order-2 lg:w-auto lg:flex-nowrap"
           >
             {navigation.map(item => (
               <NavLink
                 key={item.path}
                 to={item.path}
                 end={item.path === workspacePath}
-                className={({ isActive }) => cx('tab', isActive && 'tab-active')}
+                className={({ isActive }) => cx('tab lg:px-2', isActive && 'tab-active')}
               >
                 <Icon name={item.icon} size={18} />
                 <span>{item.label}</span>
@@ -129,7 +130,7 @@ function Layout({ accountPage = false }: { accountPage?: boolean }) {
         </div>
       </header>
 
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-page px-4 pb-32 pt-4 sm:px-8 sm:pb-24 sm:pt-10 lg:pt-12">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-page flex-1 px-4 pb-32 pt-4 sm:px-8 sm:pb-24 sm:pt-10 lg:pt-12">
         {storageIssue && (
           <div className="mb-6 flex items-start gap-3 rounded-control border-2 border-learn bg-learn-tint px-4 py-3 text-caption font-bold text-learn-text" role="status">
             <Icon name="info" size={18} className="mt-0.5" />

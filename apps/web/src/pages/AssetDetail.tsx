@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { classificationLabel, formatMarketUsd, type CatalogInstrument } from '../lib/market';
+import { classificationLabel, type CatalogInstrument } from '../lib/market';
+import { displayValue, fixed } from '../lib/replay';
 import { useMarketCatalog, useMarketData } from '../lib/useMarketData';
 import { Icon } from '../components/Icon';
 import { MarketView } from '../components/MarketView';
@@ -10,13 +11,36 @@ import { ResurfaceCard } from '../components/LearningFeatures';
 import { ButtonLink, Card, EmptyOrError, Eyebrow, Skeleton } from '../components/ui';
 import { NotFound } from './YourSpace';
 
+const decimalString = /^-?\d+(\.\d+)?$/;
+
+/** Plain-language verdict for a replay limit outcome. Raw reason codes
+ * (MAX_ALLOCATION, …) are never shown to learners. */
+function replayVerdict(reason: string) {
+  switch (reason) {
+    case 'MAX_ALLOCATION': return 'This goes past the lesson’s limit — one asset can only make up so much of the portfolio.';
+    case 'INSUFFICIENT_CASH': return 'The example portfolio didn’t have enough cash for that buy.';
+    case 'MAX_BUY': return 'This goes past the lesson’s limit for a single buy.';
+    case 'ASSET_ALLOWLIST': return 'This asset isn’t allowed in the lesson.';
+    default: return !reason || /^[A-Z][A-Z0-9_]*$/.test(reason)
+      ? 'This goes past the lesson’s limit.'
+      : `This goes past the lesson’s limit: ${reason.replace(/\.*$/, '')}.`;
+  }
+}
+
+function replayDate(date: string) {
+  const parsed = new Date(`${date}T00:00:00Z`);
+  return Number.isNaN(parsed.getTime())
+    ? date
+    : parsed.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
 /** Server replay preview (public endpoints, Phase 0 observed 200). RAY only:
  * the API's recorded replay covers one fixed lesson, not arbitrary assets. */
 function ReplayPreviewCard() {
   const [state, setState] = useState<
     | { kind: 'loading' }
     | { kind: 'error' }
-    | { kind: 'ready'; date: string; priceUsd: string; unitsBought: string; allowed: boolean; reason: string; afterAllocation: string }
+    | { kind: 'ready'; date: string; amount: string; priceUsd: string; unitsBought: string; allowed: boolean; reason: string; afterAllocation: string }
   >({ kind: 'loading' });
 
   useEffect(() => {
@@ -43,6 +67,7 @@ function ReplayPreviewCard() {
         setState({
           kind: 'ready',
           date,
+          amount,
           priceUsd: preview.priceUsd ?? 'Unavailable',
           unitsBought: preview.unitsBought ?? '—',
           allowed: preview.allowed === true,
@@ -59,7 +84,7 @@ function ReplayPreviewCard() {
   }, []);
 
   return (
-    <Card className="p-6">
+    <Card className="p-5 sm:p-6">
       <Eyebrow>Replay a past decision</Eyebrow>
       <h2 className="mt-1 text-title">What if you had practised this buy?</h2>
       {state.kind === 'loading' && <p className="mt-2 text-caption font-bold text-ink-soft">Loading the recorded replay…</p>}
@@ -70,17 +95,25 @@ function ReplayPreviewCard() {
       )}
       {state.kind === 'ready' && (
         <>
-          <p className="mt-2 text-caption font-bold text-ink-soft">
-            On <span className="num">{state.date}</span>, RAY’s completed daily price was{' '}
-            <span className="num">{state.priceUsd.startsWith('$') ? state.priceUsd : formatMarketUsd(state.priceUsd)}</span>.
-            A $20 practice buy would have got about <span className="num">{state.unitsBought} RAY</span>, and RAY would have
-            been <span className="num">{state.afterAllocation}%</span> of the example portfolio.
+          <p className="mt-3 text-body text-ink-soft">
+            On <span className="num font-extrabold text-ink">{replayDate(state.date)}</span>, RAY cost{' '}
+            <span className="num font-extrabold text-ink">{decimalString.test(state.priceUsd) ? displayValue(state.priceUsd) : state.priceUsd}</span>.
           </p>
-          <p className="mt-2 text-caption text-ink-muted">
-            {state.allowed
-              ? 'That buy fits the lesson’s limit.'
-              : `That buy goes past the lesson’s limit${state.reason ? `: ${state.reason}` : ''}.`}
-            {' '}Recorded past prices, not a forecast. Source: GeckoTerminal via the replay service.
+          <div className="mt-2 space-y-1.5 text-body text-ink-soft">
+            <p>
+              A <span className="num font-extrabold text-ink">{decimalString.test(state.amount) ? displayValue(state.amount) : `$${state.amount}`}</span> practice
+              buy would have bought about{' '}
+              <span className="num font-extrabold text-ink">{decimalString.test(state.unitsBought) ? `${fixed(state.unitsBought, 1)} RAY` : '—'}</span>.
+            </p>
+            <p>
+              That would have made RAY about{' '}
+              <span className="num font-extrabold text-ink">{decimalString.test(state.afterAllocation) ? displayValue(state.afterAllocation, false, 1) : '—'}</span>{' '}
+              of the example portfolio.
+            </p>
+          </div>
+          <p className="mt-3 text-caption font-bold text-ink-muted">
+            {state.allowed ? 'This fits within the lesson’s limit.' : replayVerdict(state.reason)}{' '}
+            Recorded past price, not a forecast. Source: GeckoTerminal via the replay service.
           </p>
         </>
       )}
@@ -153,7 +186,7 @@ export function AssetDetail() {
       )}
 
       {catalog.status === 'loading' && (
-        <Card className="mt-6 p-6" aria-hidden="true">
+        <Card className="mt-6 p-5 sm:p-6" aria-hidden="true">
           <Skeleton className="h-7 w-40" />
           <Skeleton className="mt-4 h-10 w-52" />
           <Skeleton className="mt-6 h-64 w-full" />
@@ -167,7 +200,7 @@ export function AssetDetail() {
             <MarketView key={instrument.id} instrument={instrument} onAskWhy={question => setPrefill(current => ({ token: current.token + 1, text: question }))} />
             {instrument.classification !== 'tokenized-equity-exposure' && <AssetResurface instrument={instrument} />}
 
-            <Card className="p-6">
+            <Card className="p-5 sm:p-6">
               <div className="flex items-start gap-3">
                 <Icon name="info" size={22} className="mt-0.5 text-learn-text" />
                 <div>
@@ -195,7 +228,7 @@ export function AssetDetail() {
           <div className="min-w-0 space-y-6">
             <TradePanel instrument={instrument} />
 
-            <Card className="p-6">
+            <Card className="p-5 sm:p-6">
               <Eyebrow>Your notebook</Eyebrow>
               <h2 className="mt-1 text-title">What’s your next question?</h2>
               <ReflectionForm className="mt-4" instrumentId={instrument.id} prefillToken={prefill.token} prefillText={prefill.text} />

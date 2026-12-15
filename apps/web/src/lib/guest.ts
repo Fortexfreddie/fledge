@@ -1,5 +1,5 @@
 import {
-  financialReceiptSchema, practiceReadSchema, tradeCommandSchema,
+  financialReceiptSchema, practiceQuotesSchema, practiceReadSchema, tradeCommandSchema,
   type FinancialReceipt, type InstrumentId, type PracticeObservation, type PracticeRead, type PracticeRound,
   type PrivateBuyContent, type Rules, type SnapshotSet
 } from '@fledge/contracts';
@@ -91,12 +91,18 @@ function latch(data: GuestRound, marks: SnapshotSet, now: number) {
 
 async function prices(ids: InstrumentId[], target?: InstrumentId) {
   const marks: SnapshotSet = {};
-  await Promise.all(ids.map(async id => {
-    // Force server revalidation for preview, confirm and rules, including
-    // registration changes. Never substitute the last displayed number.
-    const q = await getMarketPrice(id, true).catch(() => null);
+  // Never substitute displayed prices. A portfolio can span the entire paper
+  // list: fetch all current marks in one bounded, uncached server request.
+  if (ids.length > 1) {
+    const result = await requestJson(`/api/v1/instruments/quotes?ids=${ids.join(',')}`, practiceQuotesSchema.parse,
+      { public: true }).catch(() => null);
+    for (const s of result?.snapshots ?? []) {
+      if (ids.includes(s.instrumentId) && !snapshotEligibility(s, Date.now(), practicePolicy)) marks[s.instrumentId] = s;
+    }
+  } else if (ids[0]) {
+    const id = ids[0], q = await getMarketPrice(id, true).catch(() => null);
     if (q?.valuationEnabled && (id !== target || q.tradeEnabled) && !snapshotEligibility(q.snapshot, Date.now(), practicePolicy)) marks[id] = q.snapshot;
-  }));
+  }
   // A display request may have been in flight before the learner confirmed.
   // Get a new, uncached registration decision after *all* quote reads settle.
   if (target) {

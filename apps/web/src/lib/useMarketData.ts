@@ -29,7 +29,7 @@ export function subscribePrices(fn: () => void) {
   };
 }
 
-function useRequest<T>(key: string, load: (refresh: boolean) => Promise<T>, refresh = false) {
+function useRequest<T>(key: string, load: (refresh: boolean, needed: () => boolean) => Promise<T>, refresh = false) {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ key: string; attempt: number; value: RequestState<T> }>(() => ({ key, attempt: 0, value: loading() }));
   useEffect(() => {
@@ -38,7 +38,7 @@ function useRequest<T>(key: string, load: (refresh: boolean) => Promise<T>, refr
     function run(manual = false) {
       if (!key || busy) return;
       busy = true;
-      void load(manual).then(data => {
+      void load(manual, () => current).then(data => {
         if (current) setResult({ key, attempt, value: { status: 'ready', data, error: '' } });
       }).catch((error: unknown) => {
         if (current) setResult(previous => ({ key, attempt, value: { status: 'error',
@@ -66,8 +66,8 @@ export function useMarketCatalog() {
     instruments: catalog.data.instruments.map(item => ({ ...item, tradeEnabled: false, valuationEnabled: false })) } };
   return catalog;
 }
-export function useMarketPrice(instrumentId: string) {
-  const price = useRequest<PriceResponse>(instrumentId, refresh => getMarketPrice(instrumentId, refresh), true);
+export function useMarketPrice(instrumentId: string, row?: { near: boolean }) {
+  const price = useRequest<PriceResponse>(instrumentId, (refresh, needed) => getMarketPrice(instrumentId, refresh, row && needed), row?.near ?? true);
   const snapshot = price.data?.snapshot;
   const [, expire] = useState(0);
   useEffect(() => {
@@ -83,5 +83,15 @@ export function useMarketPrice(instrumentId: string) {
 export function useMarketData(instrument: CatalogInstrument, range?: HistoryRange, enabled = true, ohlc = false) {
   const price = useMarketPrice(enabled ? instrument.id : '');
   const history = useRequest<HistoryResponse>(enabled ? `${instrument.id}:${range ?? 'default'}:${ohlc}` : '', refresh => getMarketHistory(instrument, refresh, range, ohlc));
+  return { price, history };
+}
+
+// Sorting needs one field across the filtered set. Only nearby rows also get
+// the other field and subscribe to subsequent price refreshes.
+export function useMarketRow(instrument: CatalogInstrument, near: boolean, sort: string) {
+  const price = useMarketPrice(near || sort === 'price' ? instrument.id : '', { near });
+  const showHistory = near || (sort === 'day' && instrument.classification !== 'tokenized-equity-exposure');
+  const history = useRequest<HistoryResponse>(showHistory ? `${instrument.id}:row` : '',
+    (refresh, needed) => getMarketHistory(instrument, refresh, undefined, false, needed));
   return { price, history };
 }

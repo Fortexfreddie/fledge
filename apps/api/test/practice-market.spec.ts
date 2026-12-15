@@ -1,9 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import type { ReferenceSnapshot } from '@fledge/contracts';
-import { practiceMarkets, practicePolicy, practiceSource, previewDeadline, snapshotEligibility } from '@fledge/simulation-core';
+import { historicalSampleId, type ReferenceSnapshot } from '@fledge/contracts';
+import { originalPracticeMarkets, phase9PracticeMarkets, practiceMarkets, practicePolicy, practiceSource, previewDeadline, snapshotEligibility } from '@fledge/simulation-core';
 import { approval, candidates, catalog } from '../src/modules/market/registry';
 import { SolanaTokenAdapter } from '../src/modules/market/adapters';
 import { ProviderClient } from '../src/modules/market/provider-client';
+import { MarketService } from '../src/modules/market/market.service';
+import { parseConfig } from '../src/platform/config';
+import type { Database } from '../src/platform/database';
 
 const now = Date.UTC(2026, 11, 14, 2);
 const at = (seconds: number) => new Date(now + seconds * 1000).toISOString();
@@ -16,7 +19,37 @@ describe('paper source gate (deterministic inputs only)', () => {
     expect(catalog(stored, true).filter(c => c.tradeEnabled).map(c => c.id)).toEqual(practiceMarkets);
     expect(catalog(stored, false).some(c => c.tradeEnabled)).toBe(false);
     expect(catalog(stored.map(r => ({ ...r, metadata: { ...r.metadata, mint: 'wrong' } })), true).some(c => c.tradeEnabled)).toBe(false);
-    expect(catalog(stored.map(r => ({ ...r, tradeEnabled: false })), true).filter(c => !c.tradeEnabled && c.valuationEnabled)).toHaveLength(5);
+    expect(catalog(stored.map(r => ({ ...r, tradeEnabled: false })), true).filter(c => !c.tradeEnabled && c.valuationEnabled)).toHaveLength(29);
+  });
+  test('the original approvals and bare catalog metadata cannot grant new markets practice permission', () => {
+    const additions = candidates.slice(8);
+    const rows = additions.map(c => ({ id: c.id, metadata: { ...c }, tradeEnabled: true, validationStatus: 'validated' }));
+    const markets = catalog([...stored.filter(r => originalPracticeMarkets.some(id => id === r.id)), ...rows], true);
+    expect(markets.filter(c => c.tradeEnabled || c.valuationEnabled).map(c => c.id)).toEqual(originalPracticeMarkets);
+    expect(phase9PracticeMarkets).toHaveLength(24);
+    for (const c of additions) {
+      expect(!!approval(c)).toBe(c.id !== 'amazon-xstock');
+      expect(historicalSampleId.safeParse(c.id).success).toBe(['chainlink', 'dogecoin'].includes(c.id));
+      expect(markets.find(m => m.id === c.id)).toMatchObject({ browseEnabled: true, valuationEnabled: false, tradeEnabled: false,
+        disabledReasons: [c.id === 'amazon-xstock' ? 'OPEN-02_UNIT_VALIDATION' : 'SOURCE_NOT_VALIDATED'] });
+    }
+  });
+  test('a full portfolio uses two requests and omits only missing, stale or unregistered marks', async () => {
+    const upstream = jest.spyOn(globalThis, 'fetch').mockImplementation(async input => {
+      const params = new URL(String(input)).searchParams;
+      const keys = (params.get('ids') ?? params.get('contract_addresses'))!.split(',');
+      return Response.json(Object.fromEntries(keys.filter(k => k !== practiceSource('orca')!.mint).map(k => [k,
+        { usd: '0.00012450000000000001', last_updated_at: Math.floor(Date.now() / 1000) - (k === 'dogecoin' ? 95 : 1) }])));
+    });
+    try {
+      const service = new MarketService({ value: parseConfig({ NODE_ENV: 'test', COINGECKO_PRO_API_KEY: 'fixture' }) }, {} as Database);
+      jest.spyOn(service, 'registration').mockResolvedValue(catalog(stored, true));
+      const quotes = await service.quotes(candidates.map(c => c.id));
+      expect(Object.keys(quotes).sort()).toEqual(practiceMarkets.filter(id => id !== 'orca' && id !== 'dogecoin').sort());
+      expect(quotes['star-atlas']).toMatchObject({ ...practiceSource('star-atlas'), decimalPrice: '0.00012450000000000001' });
+      expect((await service.price('star-atlas')).snapshot).toEqual(quotes['star-atlas']);
+      expect(upstream).toHaveBeenCalledTimes(2);
+    } finally { upstream.mockRestore(); }
   });
   test.each(practiceMarkets)('%s requires exact aggregate provenance and both independent timestamps', instrumentId => {
     const valid: ReferenceSnapshot = { ...practiceSource(instrumentId)!, instrumentId, snapshotId: randomUUID(), currency: 'USD',

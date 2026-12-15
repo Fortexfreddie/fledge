@@ -4,7 +4,7 @@ import { classificationLabel, type CatalogInstrument, type MarketAttribution } f
 import { readablePrice, scaledPrice } from '../lib/marketNumbers';
 import { seriesChange, windowChange } from '../lib/marketView';
 import { selectHistory } from '../lib/chart';
-import { useMarketData } from '../lib/useMarketData';
+import { useMarketRow } from '../lib/useMarketData';
 import { useNearViewport } from '../lib/useNearViewport';
 import { Icon } from './Icon';
 import { Sparkline } from './Sparkline';
@@ -15,12 +15,12 @@ const TradeDrawer = lazy(() => import('./TradeTicket').then(m => ({ default: m.T
 type Values = { price?: string; day: number | null };
 type Watch = { selectedId: string; onSelect: (id: string) => void };
 
-function Row({ instrument, watch, onTrade, sorted, report }: {
-  instrument: CatalogInstrument; watch?: Watch; onTrade: (id: string) => void; sorted: boolean;
+function Row({ instrument, watch, onTrade, sort, report }: {
+  instrument: CatalogInstrument; watch?: Watch; onTrade: (id: string) => void; sort: string;
   report: (id: string, price: string | undefined, day: number | null) => void;
 }) {
   const { ref, near } = useNearViewport<HTMLLIElement>('160px', false);
-  const { price, history } = useMarketData(instrument, undefined, sorted || near);
+  const { price, history } = useMarketRow(instrument, near, sort);
   const h = history.data?.history;
   const interval = (h?.window?.intervalSeconds ?? (instrument.mint ? 86400 : 3600)) * 1000;
   const recent = useMemo(() => {
@@ -29,12 +29,15 @@ function Row({ instrument, watch, onTrade, sorted, report }: {
     const completed = h.sourceKind === 'solana-token' ? h.points.filter(p => Date.parse(p.at) + interval <= end) : h.points;
     return selectHistory(completed, 'week');
   }, [h, interval]);
-  const day = instrument.replayEnabled ? windowChange(recent, 1) : null;
-  const movement = instrument.replayEnabled ? seriesChange(recent) : null;
+  const comparable = instrument.classification !== 'tokenized-equity-exposure';
+  const day = comparable ? windowChange(recent, 1) : null;
+  const movement = comparable ? seriesChange(recent) : null;
   const snapshot = price.data?.snapshot;
   const { id, name, symbol } = instrument;
   const selected = watch?.selectedId === id;
-  useEffect(() => { if (sorted) report(id, snapshot?.decimalPrice, day); }, [sorted, id, snapshot, day, report]);
+  useEffect(() => {
+    if (sort === 'price' || sort === 'day') report(id, snapshot?.decimalPrice, day);
+  }, [sort, id, snapshot, day, report]);
   const identity = <><Coin symbol={symbol} size="sm" /><span className="min-w-0">
     <span className="block text-body font-extrabold leading-tight">{name}</span>
     <span className="block text-caption text-ink-soft">{symbol}{selected && ' · Selected'}</span>
@@ -54,7 +57,8 @@ function Row({ instrument, watch, onTrade, sorted, report }: {
     <span className="market-trend">{pending ? <Skeleton className="h-8 w-24" /> : <Sparkline points={recent} intervalMs={interval} />}</span>
     <span className="market-actions flex flex-wrap items-center justify-end gap-2">
       {watch && instrument.tradeEnabled && <button type="button" className="btn btn-secondary btn-sm" aria-label={`Practice trading ${name}`} onClick={() => onTrade(id)}>Trade</button>}
-      {!instrument.tradeEnabled && <span>Browse only</span>}
+      {!watch && instrument.replayEnabled ? <Link to={`/replay/${id}?from=/explore`} className="inline-flex min-h-11 items-center font-extrabold text-brand-text underline" aria-label={`Replay ${name}`}>Replay</Link>
+        : !instrument.tradeEnabled && <span>{instrument.replayEnabled ? 'Chart & replay' : 'Browse only'}</span>}
       <Link to={link} state={{ fromMarket: !watch }} className="btn btn-secondary btn-sm" aria-label={watch ? `Explore ${name}` : `View chart for ${name}`}>{watch ? 'Explore' : 'View chart'}<Icon name="caret" size={14} /></Link>
     </span>
     <MarketSources compact snapshot={snapshot} history={h} />
@@ -88,7 +92,7 @@ export function MarketRows({ instruments, watch, sort = 'catalog' }: { instrumen
         <span className="text-right">24h</span><span className="text-right">Shown</span><span>Past week</span>
       </div>
       <ol aria-label={watch ? 'Market watch' : 'Market registry'}>
-        {list.map(instrument => <Row key={instrument.id} instrument={instrument} watch={watch} onTrade={setDrawer} sorted={sorted} report={report} />)}
+        {list.map(instrument => <Row key={instrument.id} instrument={instrument} watch={watch} onTrade={setDrawer} sort={sort} report={report} />)}
       </ol>
     </div>
     {drawer && <Suspense fallback={<p role="status">Opening practice…</p>}><TradeDrawer instrument={drawer} onClose={() => setDrawer(null)} /></Suspense>}

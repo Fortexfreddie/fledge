@@ -132,24 +132,24 @@ export function RangePill({ active, onClick, children }: { active: boolean; onCl
   );
 }
 
-const coinTints: Record<string, { background: string; color: string }> = {
-  BTC: { background: '#FFE2B8', color: '#7A3E00' },
-  ETH: { background: '#DCE3FF', color: '#2F3F9E' },
-  SOL: { background: '#EBDDFF', color: '#5B2AA3' },
-  TSLAX: { background: '#FFDDD6', color: '#8C2E14' },
-  NVDAX: { background: '#D8EFD9', color: '#1F5A28' },
-  AAPLX: { background: '#E3E6EA', color: '#333A45' },
-  JUP: { background: '#E9F0D5', color: '#455C0F' },
-  RAY: { background: '#FFD9EC', color: '#8A2157' }
-};
+const coinTints = [
+  { symbols: ['BTC', 'ORCA', 'HNT', 'DOGE', 'AMZNX'], background: '#FFE2B8', color: '#7A3E00' },
+  { symbols: ['ETH', 'LINK', 'DBR', 'MET', 'AUDIO'], background: '#DCE3FF', color: '#2F3F9E' },
+  { symbols: ['SOL', 'PYTH', 'W', 'MPLX', 'POLIS'], background: '#EBDDFF', color: '#5B2AA3' },
+  { symbols: ['TSLAX', 'RENDER', 'ATLAS'], background: '#FFDDD6', color: '#8C2E14' },
+  { symbols: ['NVDAX', 'JTO', 'KMNO', 'GRASS', 'PUMP'], background: '#D8EFD9', color: '#1F5A28' },
+  { symbols: ['AAPLX', 'IO', 'TNSR', 'PRCL'], background: '#E3E6EA', color: '#333A45' },
+  { symbols: ['JUP', 'MNDE', 'ACS'], background: '#E9F0D5', color: '#455C0F' },
+  { symbols: ['RAY', 'ME', 'NOS'], background: '#FFD9EC', color: '#8A2157' }
+];
 
 /** A coin badge shows the ticker on a tint. No brand logos. */
 export function Coin({ symbol, size = 'md', className = '' }: { symbol: string; size?: 'sm' | 'md' | 'lg'; className?: string }) {
-  const tint = coinTints[symbol.toUpperCase()] ?? { background: '#EEF0E8', color: '#44503E' };
+  const tint = coinTints.find(group => group.symbols.includes(symbol.toUpperCase())) ?? { background: '#EEF0E8', color: '#44503E' };
   return (
     <span
       className={cx('coin', size === 'lg' && 'coin-lg', size === 'sm' && 'coin-sm', className)}
-      style={{ backgroundColor: tint.background, color: tint.color }}
+      style={{ backgroundColor: tint.background, color: tint.color, minWidth: symbol.length > 4 ? `${symbol.length + 1}ch` : undefined }}
       aria-hidden="true"
     >
       {symbol.toUpperCase()}

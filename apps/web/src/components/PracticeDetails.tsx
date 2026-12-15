@@ -1,13 +1,12 @@
 import { useState } from 'react';
-import { attribution, type FinancialReceipt, type PracticePreview, type Rules } from '@fledge/contracts';
-import { assets } from '../lib/content';
+import { attribution, marketIdentity, type InstrumentId, type FinancialReceipt, type PracticePreview, type Rules } from '@fledge/contracts';
 import { formatMarketUsd } from '../lib/market';
 import { displayValue } from '../lib/replay';
 import { mapTradeError } from '../lib/trading';
 import { usePractice } from './PracticeProvider';
 import { Button } from './ui';
 
-export const symbol = (id: string) => assets.find(asset => asset.id === id)?.symbol ?? id;
+export const symbol = (id: InstrumentId) => marketIdentity[id][1];
 export const when = (iso: string) => new Date(iso).toLocaleString();
 export const usd = (amount?: string | null) => amount == null ? 'Unavailable' : displayValue(amount);
 export const percent = (amount?: string | null) => amount == null ? 'Unavailable' : displayValue(amount, false, 2);

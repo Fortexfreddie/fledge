@@ -3,15 +3,15 @@ import {
   learningHomeResponseSchema, learningNotebookActionResponseSchema, learningNotebookActionSchema, learningNotebookResponseSchema,
   learningPreferencesResponseSchema, learningPreferencesSchema, learningSampleCheckSchema, learningSampleResponseSchema,
   startLearningAttemptSchema, type LearningAttemptAction, type LearningAttemptView, type LearningHome, type LearningNotebookAction,
-  type LearningNotebookEntry, type StartLearningAttempt, learningCatalogSchema, guestFeedbackSchema
-} from '../../../../packages/contracts/src/learning.ts';
-import { comparisonLessonSchema, dailyObservationSchema } from '../../../../packages/contracts/src/market.ts';
+  type LearningNotebookEntry, type StartLearningAttempt, learningCatalogSchema, guestFeedbackSchema,
+  comparisonLessonSchema, dailyObservationSchema
+} from '@fledge/contracts';
 import { ApiError, isOpaqueId, requestJson, type AccountScope } from './api.ts';
 
 export type {
   LearningActionResult, LearningAttemptAction, LearningAttemptView, LearningCard, LearningCourse, LearningHome,
   LearningMission, LearningNotebookAction, LearningNotebookEntry, LearningQuestion, LearningSource, StartLearningAttempt
-} from '../../../../packages/contracts/src/learning.ts';
+} from '@fledge/contracts';
 
 const root = '/api/v1/learning';
 const publicRead = { status: 200, public: true };

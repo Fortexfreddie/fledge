@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { attribution, historyPlan, instrumentId, type HistoryRange, type InstrumentId, type ReplaySource, type ReferenceSnapshot, type SnapshotSet } from '@fledge/contracts';
+import { attribution, historyPlan, instrumentId, type HistoryRange, type InstrumentId, type MarketBatch, type ReplaySource, type ReferenceSnapshot, type SnapshotSet } from '@fledge/contracts';
 import { practicePolicy, practiceSource, snapshotEligibility } from '@fledge/simulation-core';
 import { Database, type Transaction } from '../../platform/database';
 import { instruments } from '../../platform/schema';
@@ -14,9 +14,9 @@ import { ChartStudies } from '../learning/chart-study';
 @Injectable()
 export class MarketService {
   readonly studies = new ChartStudies();
-  private readonly cache = new BoundedCache(24, 20000);
+  private readonly cache = new BoundedCache(candidates.length, 20000);
   private readonly histories = new BoundedCache(40, 300000);
-  private readonly historySources = new BoundedCache(32, 300000);
+  private readonly historySources = new BoundedCache(candidates.length, 300000);
   private readonly failures = new Map<string, { until: number; error: ApiError }>();
   readonly configured: boolean;
   private readonly coin: CoinReferenceAdapter;
@@ -33,6 +33,19 @@ export class MarketService {
     catch { return catalog([], true); } // public browsing survives unavailable storage
   }
   async catalog() { return { contractVersion: '1', instruments: await this.registration(), attribution }; }
+  // Same cache keys, source checks and per-quote permissions as detail reads.
+  // One missing market must not invalidate its neighbours or trigger a fallback.
+  async rows({ ids, field }: MarketBatch) {
+    const rows = await Promise.all(ids.map(async id => {
+      try {
+        return { id, data: field === 'price' ? await this.price(id) : await this.history(id) };
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 503) throw error;
+        return { id, data: null, code: error.code };
+      }
+    }));
+    return { contractVersion: '1', field, rows };
+  }
   private candidate(id: string) {
     const parsed: InstrumentId = instrumentId.parse(id);
     const candidate = candidates.find((v) => v.id === parsed);
@@ -54,7 +67,7 @@ export class MarketService {
     });
     // For public/guest quotes read permissions after provider I/O. Signed-in
     // operations also re-read registrations inside their final transaction.
-    const entry = (registry ?? await this.registration()).find(c => c.id === id)!;
+    const entry = (registry ?? (basis ? await this.registration() : catalog())).find(c => c.id === id)!;
     const snapshot: ReferenceSnapshot = basis && entry.valuationEnabled ? { ...raw, unitBasisVersion: basis.unitBasisVersion,
       validationStatus: 'validated', freshnessStatus: 'eligible', policyVersion: practicePolicy.freshness.version } : raw;
     const issue = entry.valuationEnabled ? snapshotEligibility(snapshot, Date.now(), practicePolicy) : null;
@@ -71,6 +84,13 @@ export class MarketService {
         if (quote.valuationEnabled) result[id] = quote.snapshot;
       } catch (error) { if (!(error instanceof ApiError) || error.status !== 503) throw error; }
     }));
+    // Registrations and freshness may change while another feed is pending.
+    if (Object.keys(result).length) {
+      const current = await this.registration(), now = Date.now();
+      for (const id of ids) {
+        if (!current.some(c => c.id === id && c.valuationEnabled) || snapshotEligibility(result[id], now, practicePolicy)) delete result[id];
+      }
+    }
     return result;
   }
   async history(id: string, range?: HistoryRange, ohlc = false) {

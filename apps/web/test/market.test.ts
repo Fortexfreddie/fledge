@@ -3,7 +3,8 @@ import { describe, it } from 'node:test';
 import { historyGeometry, selectHistory, timeTicks, validBar } from '../src/lib/chart.ts';
 import { formatPercent, formatPriceString, observedRange, sparkline, windowChange, largestStep } from '../src/lib/marketView.ts';
 import { readablePrice, observedChange } from '../src/lib/marketNumbers.ts';
-import { formatMarketUsd, parseCatalog, parseHistory, parsePrice } from '../src/lib/market.ts';
+import { formatMarketUsd, getMarketPrice, parseCatalog, parseHistory, parsePrice } from '../src/lib/market.ts';
+import { instrumentId, marketBatchSize } from '@fledge/contracts';
 
 const attribution = { label: 'Data provided by CoinGecko', url: 'https://www.coingecko.com/en/api' };
 const envelope = { contractVersion: '1', tradeEnabled: false, valuationEnabled: false, disabledReasons: ['OPEN-01'], attribution };
@@ -85,6 +86,34 @@ describe('public market response boundary', () => {
       caveat: 'Market reference, not a Solana token.', tradeEnabled: false, valuationEnabled: false, browseEnabled: true, replayEnabled: true, validationStatus: 'unvalidated', disabledReasons: ['OPEN-01']
     };
     assert.throws(() => parseCatalog({ ...envelope, instruments: [instrument, instrument] }));
+    assert.throws(() => parseCatalog({ ...envelope, instruments: [{ ...instrument, id: 'chainlink', tradeEnabled: true,
+      valuationEnabled: true, validationStatus: 'validated', disabledReasons: [] }] }));
+  });
+  it('serializes a full price sort in bounded batches, skips unmounted rows and shares pending detail reads', async t => {
+    const batches: string[][] = [];
+    let active = 0, peak = 0;
+    t.mock.method(globalThis, 'fetch', async (path: string) => {
+      const url = new URL(path, 'http://localhost');
+      assert.equal(url.pathname, '/api/v1/instruments/rows');
+      assert.equal(url.searchParams.get('field'), 'price');
+      const ids = url.searchParams.get('ids')!.split(',');
+      batches.push(ids);
+      peak = Math.max(peak, ++active);
+      await Promise.resolve();
+      active--;
+      return Response.json({ contractVersion: '1', field: 'price', rows: ids.map(id => ({ id,
+        data: { ...envelope, snapshot: { ...snapshot, instrumentId: id } } })) });
+    });
+    const ids = instrumentId.options.filter(id => id !== 'amazon-xstock');
+    const quotes = ids.map(id => getMarketPrice(id, false, () => id !== 'chainlink'));
+    const skipped = getMarketPrice('amazon-xstock', false, () => false);
+    const [result, detail] = await Promise.all([Promise.all(quotes), getMarketPrice('chainlink'), assert.rejects(skipped)]);
+    assert.equal(detail.snapshot.instrumentId, 'chainlink');
+    assert.deepEqual(result.map(q => q.snapshot.instrumentId), ids);
+    assert.equal(peak, 1);
+    assert.equal(batches.length, Math.ceil(ids.length / marketBatchSize));
+    assert.ok(batches.every(batch => batch.length <= marketBatchSize));
+    assert.deepEqual(batches.flat(), ids);
   });
 });
 

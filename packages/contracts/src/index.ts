@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { instrumentId, type InstrumentId } from './market';
+import { attribution, historicalSampleId, instrumentId, marketCount, type InstrumentId } from './market';
 import { guidedTerms, privateBuyContentSchema } from './family';
 
 export * from './learning';
@@ -23,7 +23,7 @@ export const accountStateSchema = z.strictObject({
 export type AccountState = z.infer<typeof accountStateSchema>;
 
 export const rulesSchema = z.strictObject({
-  allowlist: z.array(instrumentId).max(8).refine((v) => new Set(v).size === v.length).nullable(),
+  allowlist: z.array(instrumentId).max(marketCount).refine((v) => new Set(v).size === v.length).nullable(),
   maxBuyUsd: positiveDecimal.nullable(),
   maxAllocationPercent: positiveDecimal.nullable(),
   lossThresholdUsd: positiveDecimal.nullable()
@@ -96,6 +96,9 @@ export const snapshotSchema = z.strictObject({
   policyVersion: z.string().min(1).max(100)
 });
 export type ReferenceSnapshot = z.infer<typeof snapshotSchema>;
+export const practiceQuotesSchema = z.strictObject({ contractVersion: z.literal(CONTRACT_VERSION),
+  snapshots: z.array(snapshotSchema).max(marketCount), attribution: z.strictObject({ label: z.literal(attribution.label), url: z.literal(attribution.url) })
+}).refine(({ snapshots }) => new Set(snapshots.map(s => s.instrumentId)).size === snapshots.length);
 
 // A recorded candle supplies a completed interval. It need not identify the
 // last trade's precise time or the instant when the provider was queried.
@@ -118,7 +121,7 @@ export const historicalReplaySnapshotSchema = snapshotSchema.omit({ retrievedAt:
 export type HistoricalReplaySnapshot = z.infer<typeof historicalReplaySnapshotSchema>;
 // A coin-wide observation is an instant, not a candle, pool or exchange pair.
 export const historicalSampleSchema = snapshotSchema.extend({
-  sourceKind: z.literal('historical-sample'), instrumentId: z.enum(['bitcoin', 'ethereum', 'solana']),
+  sourceKind: z.literal('historical-sample'), instrumentId: historicalSampleId,
   sourceId: z.literal('coingecko:coin-market-chart:daily'), mint: z.null(), pool: z.null(),
   providerUpdatedAt: z.null(), lastTradeAt: z.null(), observedAt: instant,
   validationStatus: z.literal('historical-replay'), freshnessStatus: z.literal('observed')
@@ -178,9 +181,9 @@ export const practiceValuationSchema = z.discriminatedUnion('status', [
     holdings: z.array(marked.extend({ allocationPercent: z.null() })) })
 ]);
 export const practiceObservationSchema = z.strictObject({ observationId: opaqueId, roundId: opaqueId, roundVersion: stateVersionSchema,
-  policyVersion: z.string(), observedAt: instant, valuation: practiceValuationSchema, snapshots: z.array(snapshotSchema).max(8) });
+  policyVersion: z.string(), observedAt: instant, valuation: practiceValuationSchema, snapshots: z.array(snapshotSchema).max(marketCount) });
 export type PracticeObservation = z.infer<typeof practiceObservationSchema>;
-export const practiceReadSchema = z.object({ round: practiceRoundSchema, positions: z.array(practicePositionSchema).max(8), observation: practiceObservationSchema.optional() });
+export const practiceReadSchema = z.object({ round: practiceRoundSchema, positions: z.array(practicePositionSchema).max(marketCount), observation: practiceObservationSchema.optional() });
 export type PracticeRead = z.infer<typeof practiceReadSchema>;
 export const practiceListSchema = z.strictObject({ contractVersion: z.literal('1'), activeRoundId: opaqueId.nullable(), rounds: z.array(practiceRoundSchema), nextCursor: opaqueId.nullable() });
 export const practiceHistorySchema = z.strictObject({ contractVersion: z.literal('1'), receipts: z.array(financialReceiptSchema), nextCursor: historyCursor.nullable() });

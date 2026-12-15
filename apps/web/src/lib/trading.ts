@@ -122,6 +122,7 @@ const messages: Record<string, string> = {
   NOT_FOUND: 'This practice record wasn’t found for the signed-in account. Refresh your portfolio or sign in again.',
   INVALID_RESPONSE: 'The practice service returned an unexpected result. Refresh to check your saved round.',
   'OPEN-02_UNIT_VALIDATION': 'Token splits, dividends and unit changes aren’t verified. You can still explore the chart.',
+  PRACTICE_NOT_APPROVED: 'Practice trading is unavailable for this asset. Explore its chart or compare past dates in Market Replay.',
   RETRY_REQUIRED: 'Your round is busy. Retry the original request in a moment.',
   'OPEN-01_SOURCE_COVERAGE': 'We do not have reliable enough price coverage for this asset yet.',
   SOURCE_NOT_VALIDATED: 'This source isn’t eligible for practice right now.',

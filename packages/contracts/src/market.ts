@@ -1,7 +1,59 @@
 import { z } from 'zod';
 
-export const instrumentId = z.enum(['tesla-xstock', 'nvidia-xstock', 'apple-xstock', 'bitcoin', 'ethereum', 'solana', 'jupiter-exchange-solana', 'raydium']);
+export const instrumentId = z.enum([
+  'tesla-xstock', 'nvidia-xstock', 'apple-xstock', 'bitcoin', 'ethereum', 'solana', 'jupiter-exchange-solana', 'raydium',
+  'jito-governance-token', 'orca', 'kamino', 'pyth-network', 'render-token', 'helium', 'wormhole', 'grass', 'io',
+  'meteora', 'pump-fun', 'debridge', 'metaplex', 'nosana', 'tensor', 'marinade', 'magic-eden',
+  'star-atlas', 'star-atlas-dao', 'parcl', 'access-protocol', 'audius', 'chainlink', 'dogecoin', 'amazon-xstock'
+]);
 export type InstrumentId = z.infer<typeof instrumentId>;
+/** Public identities used in the registry, saved receipts and portfolio lessons. */
+export const marketIdentity: Readonly<Record<InstrumentId, readonly [name: string, symbol: string, solanaMint?: string]>> = {
+  'tesla-xstock': ['Tesla xStock', 'TSLAX', 'XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB'],
+  'nvidia-xstock': ['NVIDIA xStock', 'NVDAX', 'Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh'],
+  'apple-xstock': ['Apple xStock', 'AAPLX', 'XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp'],
+  bitcoin: ['Bitcoin', 'BTC'],
+  ethereum: ['Ethereum', 'ETH'],
+  solana: ['Solana', 'SOL'],
+  'jupiter-exchange-solana': ['Jupiter', 'JUP', 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN'],
+  raydium: ['Raydium', 'RAY', '4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R'],
+  'jito-governance-token': ['Jito', 'JTO', 'jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL'],
+  orca: ['Orca', 'ORCA', 'orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE'],
+  kamino: ['Kamino', 'KMNO', 'KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS'],
+  'pyth-network': ['Pyth Network', 'PYTH', 'HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3'],
+  'render-token': ['Render', 'RENDER', 'rndrizKT3MK1iimdxRdWabcF7Zg7AR5T4nud4EkHBof'],
+  helium: ['Helium', 'HNT', 'hntyVP6YFm1Hg25TN9WGLqM12b8TQmcknKrdu1oxWux'],
+  wormhole: ['Wormhole', 'W', '85VBFQZC9TZkfaptBWjvUw7YbZjy52A6mjtPGjstQAmQ'],
+  grass: ['Grass', 'GRASS', 'Grass7B4RdKfBCjTKgSqnXkqjwiGvQyFbuSCUJr3XXjs'],
+  io: ['io.net', 'IO', 'BZLbGTNCSFfoth2GYDtwr7e4imWzpR5jqcUuGEwr646K'],
+  meteora: ['Meteora', 'MET', 'METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL'],
+  'pump-fun': ['Pump.fun', 'PUMP', 'pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn'],
+  debridge: ['deBridge', 'DBR', 'DBRiDgJAMsM95moTzJs7M9LnkGErpbv9v6CUR1DXnUu5'],
+  metaplex: ['Metaplex', 'MPLX', 'METAewgxyPbgwsseH8T16a39CQ5VyVxZi9zXiDPY18m'],
+  nosana: ['Nosana', 'NOS', 'nosXBVoaCTtYdLvKY6Csb4AC8JCdQKKAaWYtx2ZMoo7'],
+  tensor: ['Tensor', 'TNSR', 'TNSRxcUxoT9xBG3de7PiJyTDYu7kskLqcpddxnEJAS6'],
+  marinade: ['Marinade', 'MNDE', 'MNDEFzGvMt87ueuHvVU9VcTqsAP5b3fTGPsHuuPA5ey'],
+  'magic-eden': ['Magic Eden', 'ME', 'MEFNBXixkEbait3xn9bkm8WsJzXtVsaJEn4c8Sam21u'],
+  'star-atlas': ['Star Atlas', 'ATLAS', 'ATLASXmbPQxBUYbxPsV97usA3fPQYEqzQBUHgiFCUsXx'],
+  'star-atlas-dao': ['Star Atlas DAO', 'POLIS', 'poLisWXnNRwC6oBu1vHiuKQzFjGL4XDSu4g9qjz9qVk'],
+  parcl: ['Parcl', 'PRCL', '4LLbsb5ReP3yEtYzmXewyGjcir5uXtKFURtaEUVC2AHs'],
+  'access-protocol': ['Access Protocol', 'ACS', '5MAYDfq5yxtudAhtfyuMBuHZjgAbaS9tbEyEQYAhDS5y'],
+  audius: ['Audius', 'AUDIO', '9LzCMqDgTKYz9Drzqnpgee3SGa89up3a247ypMj2xrqM'],
+  chainlink: ['Chainlink', 'LINK'],
+  dogecoin: ['Dogecoin', 'DOGE'],
+  'amazon-xstock': ['Amazon xStock', 'AMZNX', 'Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg']
+};
+export const marketCount = instrumentId.options.length;
+// Only these coin-wide markets can produce instantaneous daily samples.
+export const historicalSampleId = instrumentId.extract(['bitcoin', 'ethereum', 'solana', 'chainlink', 'dogecoin']);
+export const marketBatchSize = 4;
+const distinctIds = (max: number) => z.array(instrumentId).min(1).max(max).refine(ids => new Set(ids).size === ids.length);
+export const marketBatchQuery = z.strictObject({
+  field: z.enum(['price', 'history']),
+  ids: z.string().max(256).transform(raw => raw.split(',')).pipe(distinctIds(marketBatchSize))
+});
+export type MarketBatch = z.infer<typeof marketBatchQuery>;
+export const practiceQuotesQuery = z.strictObject({ ids: z.string().max(1024).transform(raw => raw.split(',')).pipe(distinctIds(marketCount)) });
 export const attribution = { label: 'Data provided by CoinGecko', url: 'https://www.coingecko.com/en/api' } as const;
 const credit = z.strictObject({ label: z.literal(attribution.label), url: z.literal(attribution.url) });
 const version = z.literal('1');

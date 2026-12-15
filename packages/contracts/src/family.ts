@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { instrumentId, recordedLessonSchema, recordedPreviewSchema, replayAmount, replayLimit } from './market';
+import { instrumentId, marketCount, recordedLessonSchema, recordedPreviewSchema, replayAmount, replayLimit } from './market';
 
 // Contact details stay out of the navigation summary except for the owner's
 // sign-in address (used in Account and before disclosing it to a guardian).
@@ -15,7 +15,7 @@ const contact = z.strictObject({ accountId: z.uuid(), email: z.email() });
 export const guidedTerms = z.strictObject({
   mode: z.literal('guided-v1'), startingCash: replayAmount, exceptions: z.boolean(),
   rules: z.strictObject({
-    allowlist: z.array(instrumentId).max(8).refine(ids => new Set(ids).size === ids.length),
+    allowlist: z.array(instrumentId).max(marketCount).refine(ids => new Set(ids).size === ids.length),
     maxBuyUsd: replayAmount, maxAllocationPercent: z.string().regex(/^(?:100(?:\.0{1,2})?|(?:0|[1-9]\d?)(?:\.\d{1,2})?)$/).refine(v => /[1-9]/.test(v)),
     lossThresholdUsd: replayAmount.nullable()
   })

@@ -25,24 +25,36 @@ The Learn [allocation challenge](MARKET_MISSIONS.md) uses two independent histor
 
 ## Market capability
 
-All eight IDs and applicable mints were checked in bounded provider validation. The five selected feeds supplied advancing update times in two samples. Prices below are source policies, not guarantees of present availability. `GET /api/v1/instruments` describes registrations; `/:id/price` applies additional per-observation checks. A configured provider or a successful readiness response cannot authorize a trade.
+The catalog has 33 assets, of which 29 crypto markets support practice after explicit database registration. The 24 additions supplied fresh USD quotes with advancing update times in live checks. `GET /api/v1/instruments` describes registrations; `/:id/price` applies per-observation checks. `GET /api/v1/instruments/quotes?ids=…` returns eligible valuation marks for distinct registered IDs and omits missing or stale data. A configured provider or a successful readiness response cannot authorize a trade.
 
-| Instrument | Current USD basis | Browse / Phase 3 Lab | Solo valuation and fills |
+| Instrument | Current USD basis | Browse / Replay Lab | Valuation and fills |
 | --- | --- | --- | --- |
 | BTC `bitcoin` | CoinGecko coin-wide BTC; no wrapped mint | Yes / yes | Eligible when fresh |
 | ETH `ethereum` | CoinGecko coin-wide ETH; no wrapped mint | Yes / yes | Eligible when fresh |
 | SOL `solana` | Native SOL; no SPL or wrapped substitute | Yes / yes | Eligible when fresh |
 | JUP `jupiter-exchange-solana` | Solana aggregate, exact `JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN` | Yes / yes | Eligible when fresh |
 | RAY `raydium` | Solana aggregate, exact `4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R` | Yes / yes, plus guided replay | Eligible when fresh |
+| 22 new Solana protocol tokens, from JTO and ORCA to ACS and AUDIO | Solana aggregate, exact [registered mint](../packages/contracts/src/market.ts) per asset | Yes / yes, fixed USDC pools | Eligible when registered and fresh |
+| LINK `chainlink`, DOGE `dogecoin` | CoinGecko coin-wide USD, no wrapped substitute | Yes / yes, daily coin samples | Eligible when registered and fresh |
 | TSLAX `tesla-xstock` | Tokenized equity exposure, unverified adjustment basis | Yes / no | Blocked |
 | NVDAX `nvidia-xstock` | Tokenized equity exposure, unverified adjustment basis | Yes / no | Blocked |
 | AAPLX `apple-xstock` | Tokenized equity exposure, unverified adjustment basis | Yes / no | Blocked |
+| AMZNX `amazon-xstock` | Tokenized equity exposure, unverified adjustment basis | Yes / no | Blocked |
 
-BTC, ETH and SOL use `/simple/price`; JUP and RAY use `/simple/token_price/solana` with exact-case mints. Both request full precision and `last_updated_at`. The earlier routed token observations lacked reliable timestamps. History, candles, pool prices and last-trade times cannot substitute for missing current updates. The three xStocks remain unavailable pending verified unit changes, splits, dividends and other corporate actions. [CoinGecko attribution](https://www.coingecko.com/en/api) appears with market data.
+BTC, ETH, SOL, LINK and DOGE use `/simple/price`; the 24 Solana protocol tokens use `/simple/token_price/solana` with exact-case mints. Both request full precision and `last_updated_at`. One portfolio read can use a single batch per feed. History, pool prices and last-trade times cannot substitute for missing current updates. All four xStocks are browse-only pending verified unit changes, splits, dividends and other corporate actions. [CoinGecko attribution](https://www.coingecko.com/en/api) appears with market data.
 
 `cg-aggregate-usd-v1` requires positive bounded USD, an exact registered identity and unit version, provider age **under 90s**, retrieval age **under 60s**, and provider update no later than retrieval, which cannot be in the future. The 20s price cache does not extend either clock. Reviews expire at the earliest of 30s from creation or either freshness deadline. Confirmation revalidates the accepted facts and current marks; a changed mark can block a rule check but never silently reprice the order. A complete valuation needs every nonzero holding. Missing coverage suppresses totals and returns, blocks buys and preserves existing loss pauses. An independently eligible sale remains possible.
 
-Fresh databases default to disabled instruments. The explicitly authorized one-time [registration script](../apps/api/scripts/approve-paper.ts) updated five existing registrations locally. It is not startup logic. Neither startup nor tests should reactivate a revoked instrument. Tests using simulated registrations do so only in a temporary isolated schema.
+### Activate paper markets
+
+Deploy the matching API and web revisions. In the **Render backend shell**, from the repository root with the deployed build and production database configured, run:
+
+```sh
+pnpm db:migrate
+pnpm --filter @fledge/api exec ts-node --project tsconfig.tools.json scripts/approve-paper.ts --approved-new-24
+```
+
+The migration seeds missing assets as disabled. The [approval command](../apps/api/scripts/approve-paper.ts) enables the 24 new crypto markets together and preserves the original five approvals. On a fresh database, opt in to those original five separately with the same command using `--approved-five`. Confirm that `/api/v1/instruments` reports 29 enabled markets when both sets are registered. Registration changes take effect without restarting the API; refresh Markets to see them.
 
 ## Accounting and audit findings
 

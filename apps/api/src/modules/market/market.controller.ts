@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { historyRange, instrumentId, marketHistoryQuery, type HistoryRange } from '@fledge/contracts';
+import { attribution, historyRange, instrumentId, marketBatchQuery, marketHistoryQuery, practiceQuotesQuery, type HistoryRange, type MarketBatch } from '@fledge/contracts';
 import { z } from 'zod';
 import { ZodPipe } from '../../platform/zod.pipe';
 import { MarketService } from './market.service';
@@ -12,6 +12,17 @@ export class MarketController {
   @Get()
   @ApiOperation({ summary: 'Registered sources; each practice quote is separately checked for eligibility' })
   catalog(@Query(new ZodPipe(z.strictObject({}))) _query: unknown) { return this.market.catalog(); }
+  @Get('quotes')
+  @ApiOperation({ summary: 'Fresh registered valuation marks only; missing prices are omitted' })
+  @ApiQuery({ name: 'ids', description: 'Distinct, comma-separated instrument IDs' })
+  async quotes(@Query(new ZodPipe(practiceQuotesQuery)) query: z.infer<typeof practiceQuotesQuery>) {
+    return { contractVersion: '1', snapshots: Object.values(await this.market.quotes(query.ids)), attribution };
+  }
+  @Get('rows')
+  @ApiOperation({ summary: 'Read up to four market rows, with independent availability for each asset' })
+  @ApiQuery({ name: 'ids', description: 'Distinct, comma-separated instrument IDs' })
+  @ApiQuery({ name: 'field', enum: ['price', 'history'] })
+  rows(@Query(new ZodPipe(marketBatchQuery)) query: MarketBatch) { return this.market.rows(query); }
   @Get(':id/price')
   price(@Param('id', new ZodPipe(instrumentId)) id: string, @Query(new ZodPipe(z.strictObject({}))) _query: unknown) { return this.market.price(id); }
   @Get(':id/history')

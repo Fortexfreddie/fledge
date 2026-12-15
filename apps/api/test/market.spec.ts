@@ -2,6 +2,7 @@ import { ProviderClient } from '../src/modules/market/provider-client';
 import { CoinReferenceAdapter, SolanaTokenAdapter, checkIdentity } from '../src/modules/market/adapters';
 import { BoundedCache } from '../src/modules/market/cache';
 import { candidates } from '../src/modules/market/registry';
+import { replayInstrument } from '../src/modules/market/replay-source';
 import { overallValidationStatus } from '../src/modules/market/validation-report';
 import { historyPlan, marketHistoryQuery } from '@fledge/contracts';
 import { MarketService } from '../src/modules/market/market.service';
@@ -16,6 +17,33 @@ function mockFetch(body: string, status = 200, headers: Record<string, string> =
 }
 
 describe('CoinGecko source adapters with deterministic mocked HTTP only', () => {
+  test('row batches reuse detail history and chart lessons; a missing token cannot poison a neighbour', async () => {
+    const mint = 'orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE';
+    const end = Math.floor(Date.now() / 86400000) * 86400;
+    const upstream = jest.spyOn(globalThis, 'fetch').mockImplementation(async input => String(input).includes(`/tokens/${mint}/ohlcv/day?`)
+      ? Response.json({ meta: { base: { address: mint } }, data: { attributes: { ohlcv_list: [1, 2, 3].map(n => [end - n * 86400, 2, 4, 1, '2.123456789123456789', 1]) } } })
+      : new Response('', { status: 403 }));
+    try {
+      const service = new MarketService({ value: parseConfig({ NODE_ENV: 'test', COINGECKO_PRO_API_KEY: 'fixture' }) }, {} as Database);
+      const [batch, detail] = await Promise.all([service.rows({ field: 'history', ids: ['orca', 'kamino'] }), service.history('orca')]);
+      expect(batch.rows).toEqual([{ id: 'orca', data: detail }, { id: 'kamino', data: null, code: 'PROVIDER_ACCESS_DENIED' }]);
+      expect(detail.history).toMatchObject({ mint, pool: null, sourceId: 'coingecko:solana-most-liquid-pool-token-ohlcv' });
+      expect(detail.history.points[0]?.price).toBe('2.123456789123456789');
+      expect(detail.lessons).toMatchObject({ line: { count: 3 }, candles: { count: 3 } });
+      expect(upstream).toHaveBeenCalledTimes(2);
+    } finally { upstream.mockRestore(); }
+  });
+  test('a known mint cannot be replayed against a different pool, even before fetching', async () => {
+    const orca = candidates.find(c => c.id === 'orca')!;
+    const replay = replayInstrument(orca);
+    if (!replay.eligible || replay.source.kind !== 'pool-close') throw new Error('Missing ORCA replay');
+    expect(replay.source.pool).toBe('2p7nYbtPBgtmY69NsE8DAW6szpRJn7tQvDnqvoEWQvjY');
+    const fetch = mockFetch('{}');
+    const token = new SolanaTokenAdapter(new ProviderClient({ key: 'test', fetch }));
+    await expect(token.dailyPool(orca, { ...replay.source, pool: '5Z66YYYaTmmx1R4mATAGLSc8aV4Vfy5tNdJQzk1GP9RF' }, +current / 1000, 7))
+      .rejects.toMatchObject({ code: 'INVALID_PROVIDER_RESPONSE' });
+    expect(fetch).not.toHaveBeenCalled();
+  });
   test('query is closed and bounded; 365 days is not available from a rotating token pool', async () => {
     for (const query of [{ range: '0' }, { range: '31' }, { range: 'all' }, { range: ['7', '30'] }, { interval: 'daily' }, { type: 'synth' }, { days: '7' }]) {
       expect(marketHistoryQuery.safeParse(query).success).toBe(false);

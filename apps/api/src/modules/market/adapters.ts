@@ -3,6 +3,7 @@ import Decimal from 'decimal.js';
 import { historyPlan, positiveDecimal, snapshotSchema, type HistoryPlan, type HistoryRange, type HistoryWindow, type MarketHistoryPoint, type ReferenceSnapshot, type ReplaySource } from '@fledge/contracts';
 import { ApiError } from '../../platform/errors';
 import type { CandidateInstrument } from './registry';
+import { replayPools } from './replay-source';
 import { ProviderClient } from './provider-client';
 
 function object(value: unknown): Record<string, unknown> {
@@ -45,6 +46,24 @@ export interface MarketHistory {
 
 abstract class Adapter {
   constructor(protected readonly client: ProviderClient, protected readonly now: () => Date = () => new Date()) {}
+  // Coalesce simultaneous cache misses for the same endpoint. Each caller
+  // reads its own exact-case key, so a missing or bad row fails in isolation.
+  private readonly batches = new Map<string, { keys: Set<string>; response: Promise<Record<string, unknown>> }>();
+  protected async simplePrice(endpoint: string, key: string) {
+    let batch = this.batches.get(endpoint);
+    if (!batch) {
+      const keys = new Set<string>();
+      const response = Promise.resolve().then(async () => {
+        this.batches.delete(endpoint);
+        const ids = [...keys].map(encodeURIComponent).join(',');
+        return object(await this.client.get(`${endpoint}${ids}&vs_currencies=usd&include_last_updated_at=true&precision=full`));
+      });
+      batch = { keys, response };
+      this.batches.set(endpoint, batch);
+    }
+    batch.keys.add(key);
+    return object((await batch.response)[key]);
+  }
   // For rolling samples use an elapsed lookback. For OHLC use N opening
   // slots including the currently forming interval. The upstream limit alone
   // is insufficient because days without swaps are omitted.
@@ -82,8 +101,7 @@ abstract class Adapter {
 export class CoinReferenceAdapter extends Adapter {
   async price(instrument: CandidateInstrument) {
     if (instrument.sourcePattern !== 'coin-reference' || instrument.mint !== null) throw invalid();
-    const raw = object(await this.client.get(`/simple/price?ids=${encodeURIComponent(instrument.id)}&vs_currencies=usd&include_last_updated_at=true&precision=full`));
-    const data = object(raw[instrument.id]);
+    const data = await this.simplePrice('/simple/price?ids=', instrument.id);
     return this.snapshot(instrument, price(data.usd), 'coingecko:coin-reference', timestamp(data.last_updated_at), null);
   }
   async history(instrument: CandidateInstrument, range?: HistoryRange, ohlc = false) {
@@ -133,8 +151,7 @@ export class SolanaTokenAdapter extends Adapter {
   // routed GeckoTerminal price, the chart's pool or a fallback for either.
   async aggregate(instrument: CandidateInstrument) {
     if (instrument.classification !== 'solana-protocol-token' || !instrument.mint || instrument.network !== 'solana') throw invalid();
-    const raw = object(await this.client.get(`/simple/token_price/solana?contract_addresses=${instrument.mint}&vs_currencies=usd&include_last_updated_at=true&precision=full`));
-    const data = object(raw[instrument.mint]);
+    const data = await this.simplePrice('/simple/token_price/solana?contract_addresses=', instrument.mint);
     return this.snapshot(instrument, price(data.usd), 'coingecko:solana-mint-aggregate', timestamp(data.last_updated_at), null);
   }
   async price(instrument: CandidateInstrument) {
@@ -160,7 +177,8 @@ export class SolanaTokenAdapter extends Adapter {
     return this.candles(instrument, data, 'coingecko:solana-most-liquid-pool-token-ohlcv', plan.sourceLimit);
   }
   async dailyPool(instrument: CandidateInstrument, source: Extract<ReplaySource, { kind: 'pool-close' }>, until: number, limit: number) {
-    if (instrument.network !== 'solana' || instrument.mint !== source.mint || instrument.classification !== 'solana-protocol-token') throw invalid();
+    if (instrument.network !== 'solana' || instrument.mint !== source.mint || instrument.classification !== 'solana-protocol-token'
+      || replayPools[instrument.id] !== source.pool) throw invalid();
     const data = object(await this.client.get(`/onchain/networks/solana/pools/${source.pool}/ohlcv/day?aggregate=1&before_timestamp=${until - 1}&limit=${limit}&currency=usd&token=base&include_empty_intervals=false`));
     const meta = object(data.meta), base = object(meta.base), quote = object(meta.quote);
     if (base.address !== instrument.mint || base.symbol !== instrument.symbol || base.coingecko_coin_id !== instrument.id

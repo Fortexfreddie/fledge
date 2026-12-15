@@ -17,7 +17,8 @@ const filters = [
   { id: 'all', label: 'All assets' },
   { id: 'equity', label: 'Equity exposure' },
   { id: 'crypto', label: 'Crypto references' },
-  { id: 'solana', label: 'Solana ecosystem' }
+  { id: 'solana', label: 'Solana ecosystem' },
+  { id: 'replay', label: 'Replay available' }
 ] as const;
 
 function ReplayEntry() {
@@ -88,10 +89,15 @@ export function Explore() {
     const result =
       catalog.data?.instruments.filter(
         item =>
-          (category === 'all' || groups[item.classification] === category) &&
-          `${item.name} ${item.symbol} ${classificationLabel(item.classification)}`.toLowerCase().includes(search)
+          item.browseEnabled && (category === 'all' || groups[item.classification] === category || (category === 'replay' && item.replayEnabled)) &&
+          `${item.name} ${item.symbol} ${item.id} ${classificationLabel(item.classification)}`.toLowerCase().includes(search)
       ) ?? [];
-    return sort === 'name' ? [...result].sort((first, second) => first.name.localeCompare(second.name)) : result;
+    if (sort === 'name') return result.sort((first, second) => first.name.localeCompare(second.name));
+    if (search && sort === 'catalog') {
+      const exact = (symbol: string) => Number(symbol.toLowerCase() === search);
+      return result.sort((a, b) => exact(b.symbol) - exact(a.symbol));
+    }
+    return result;
   }, [catalog.data, query, category, sort]);
 
   return (
@@ -100,7 +106,7 @@ export function Explore() {
         <Eyebrow className="lg:col-span-2">Markets</Eyebrow>
         <h1 className="col-span-2 mt-2 text-heading sm:text-display">Know what you're looking at.</h1>
         <p className="col-span-2 mt-4 max-w-2xl text-body text-ink-soft lg:col-span-1">
-          Eight different starting points. Explore their prices, history, and what each asset represents.
+          Explore prices and charts, then pick two past dates to see how the same holding changed.
         </p>
         <ReplayEntry />
       </header>

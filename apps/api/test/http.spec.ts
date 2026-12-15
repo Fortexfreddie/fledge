@@ -6,6 +6,7 @@ import { configureApp, createAdapter } from '../src/bootstrap';
 import { AppConfig, parseApiConfig, parseConfig } from '../src/platform/config';
 import { TradingRuntime } from '../src/modules/trading/runtime';
 import { safeError } from '../src/platform/errors';
+import { instrumentId } from '@fledge/contracts';
 
 describe('Fastify public foundation and deny-by-default private HTTP', () => {
   let app: NestFastifyApplication;
@@ -27,11 +28,11 @@ describe('Fastify public foundation and deny-by-default private HTTP', () => {
     expect(response.statusCode).toBe(503);
     expect(response.json()).toMatchObject({ code: 'NOT_READY', details: { liveReferenceFills: 'disabled' } });
   });
-  test('catalog has all eight exact identities; all remain disabled', async () => {
+  test('the catalog covers every contract ID once and defaults to disabled practice', async () => {
     const response = await app.inject('/api/v1/instruments');
     expect(response.statusCode).toBe(200);
     const body = response.json();
-    expect(body.instruments).toHaveLength(8);
+    expect(body.instruments.map((i: { id: string }) => i.id)).toEqual(instrumentId.options);
     expect(body.instruments.every((i: { tradeEnabled: boolean; validationStatus: string }) => !i.tradeEnabled && i.validationStatus === 'unvalidated')).toBe(true);
     expect(body.instruments.find((i: { id: string }) => i.id === 'bitcoin').mint).toBeNull();
     expect(body.instruments.find((i: { id: string }) => i.id === 'solana').mint).toBeNull();
@@ -47,6 +48,15 @@ describe('Fastify public foundation and deny-by-default private HTTP', () => {
   test('instrument inputs are allowlisted and queries cannot proxy arbitrary sources', async () => {
     expect((await app.inject('/api/v1/instruments/evil-token/price')).statusCode).toBe(400);
     expect((await app.inject('/api/v1/instruments/bitcoin/price?url=https://evil.example')).statusCode).toBe(400);
+  });
+  test('catalog batches reject excessive, ambiguous and unsupported inputs; unavailable rows have no quote', async () => {
+    const root = '/api/v1/instruments/rows?field=price&ids=';
+    for (const invalid of ['orca,orca', 'jitosol', 'kamino,', 'bitcoin,orca,kamino,chainlink,dogecoin', 'orca&range=1', 'orca&ids=kamino']) {
+      expect((await app.inject(root + invalid)).statusCode).toBe(400);
+    }
+    expect((await app.inject(root + 'orca,chainlink')).json().rows).toEqual(['orca', 'chainlink'].map(id => ({ id, data: null, code: 'PROVIDER_NOT_CONFIGURED' })));
+    expect((await app.inject('/api/v1/instruments/quotes?ids=orca,orca')).statusCode).toBe(400);
+    expect((await app.inject('/api/v1/instruments/quotes?ids=' + instrumentId.options.join(','))).json().snapshots).toEqual([]);
   });
   test.each([
     ['GET', '/api/v1/rounds'], ['POST', '/api/v1/rounds'], ['GET', '/api/v1/auth/me'],

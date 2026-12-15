@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { Test } from '@nestjs/testing';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type { TradeCommand } from '@fledge/contracts';
-import { noRules } from '@fledge/simulation-core';
+import { noRules, phase9PracticeMarkets, practiceSource } from '@fledge/simulation-core';
 import { AppModule } from '../src/app.module';
 import { configureApp, createAdapter } from '../src/bootstrap';
 import { AppConfig, parseConfig } from '../src/platform/config';
@@ -57,7 +57,7 @@ describe('real PostgreSQL: fixture solo trading, isolation and transaction integ
     );
     expect(crossReferences.rows[0]?.count).toBe('0');
     const catalog = await pg.database.pool!.query<{ count: string }>('select count(*) from instruments where trade_enabled=false and validation_status=$1', ['unvalidated']);
-    expect(catalog.rows[0]?.count).toBe('8');
+    expect(catalog.rows[0]?.count).toBe(String(candidates.length));
   });
   test('AC-03: accepted buy persists fill, journal, cash, position, private content and durable result together', async () => {
     const p = await preview(trade('buy', '10'));
@@ -389,6 +389,38 @@ describe('real PostgreSQL: fixture solo trading, isolation and transaction integ
       expect((await app.inject('/health/ready')).statusCode).toBe(200);
     } finally { await app.close(); }
   });
+
+  test('signed-in paper buys and full closes persist for all 24 new registered markets', async () => {
+    const originals = (await pg.db.select().from(instruments)).filter(row => phase9PracticeMarkets.some(id => row.id === id));
+    const upstream = jest.spyOn(globalThis, 'fetch').mockImplementation(async input => {
+      const params = new URL(String(input)).searchParams;
+      const keys = (params.get('ids') ?? params.get('contract_addresses'))!.split(',');
+      return Response.json(Object.fromEntries(keys.map(key => [key, { usd: '0.000125', last_updated_at: Math.floor(Date.now() / 1000) }])));
+    });
+    try {
+      for (const id of phase9PracticeMarkets) {
+        const metadata = approval(candidates.find(c => c.id === id)!)!;
+        await pg.db.update(instruments).set({ metadata, validationStatus: 'validated', tradeEnabled: true }).where(eq(instruments.id, id));
+      }
+      const market = new MarketService({ value: parseConfig({ NODE_ENV: 'test', COINGECKO_PRO_API_KEY: 'fixture' }) }, pg.database);
+      const paper = new TradingService(pg.database, new TradingRuntime(market), new Clock());
+      const owner = await pg.actor();
+      const { roundId: id } = await paper.createRound(owner, { contractVersion: '1', startingCash: '100' });
+      for (const action of ['buy', 'sell'] as const) for (const instrumentId of phase9PracticeMarkets) {
+        const command = action === 'buy' ? trade('buy', '1', instrumentId) : { contractVersion: '1', action, instrumentId, closePosition: true };
+        const draft = await paper.createPreview(owner, id, command);
+        if (draft.status !== 'ready') throw new Error('Expected preview');
+        expect(await paper.confirm(owner, draft.preview.previewId, randomUUID())).toMatchObject({ status: 'filled',
+          receipt: { instrumentId, action, units: '8000', snapshot: practiceSource(instrumentId) } });
+      }
+      const history = await paper.history(owner, id, { limit: 100 });
+      expect(history.receipts).toHaveLength(48);
+      expect(history.receipts.at(-1)?.resultingCash).toBe('100');
+    } finally {
+      upstream.mockRestore();
+      for (const row of originals) await pg.db.update(instruments).set(row).where(eq(instruments.id, row.id));
+    }
+  }, 30000);
 
   test('paper policy with mocked HTTP: late revocation blocks public quotes and locked confirmations; exact dust settles in NUMERIC', async () => {
     const coin = candidates.find(c => c.id === 'bitcoin')!;

@@ -21,17 +21,19 @@ function scenario(history: ReplayHistory): ReplayScenario {
 
 describe('stateless Market Replay Lab over HTTP (deterministic provider transport)', () => {
   let app: NestFastifyApplication, now: number, prices: string[], upstream: jest.SpiedFunction<typeof fetch>;
-  let rejected = false, badMint = false;
+  let rejected = false, badMint = false, badQuote = false;
+  const jito = { id: 'jito-governance-token', symbol: 'JTO', mint: 'jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL', pool: '93MjUKNKxazKmgS3GBX2Gj2BttEjJUyi7NYeyDHdHSc2' };
   beforeAll(async () => {
     upstream = jest.spyOn(globalThis, 'fetch').mockImplementation(async input => {
       const url = new URL(String(input));
       if (rejected) return new Response('', { status: 403 });
       if (url.pathname.includes('/pools/')) {
-        const ray = url.pathname.includes(rayReplaySource.pool);
+        const coin = url.pathname.includes(jito.pool) ? jito : url.pathname.includes(rayReplaySource.pool)
+          ? { id: 'raydium', symbol: 'RAY', mint: rayReplaySource.mint }
+          : { id: 'jupiter-exchange-solana', symbol: 'JUP', mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN' };
         return Response.json({ meta: {
-          base: { address: badMint ? 'wrong' : ray ? rayReplaySource.mint : 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN',
-            symbol: ray ? 'RAY' : 'JUP', coingecko_coin_id: ray ? 'raydium' : 'jupiter-exchange-solana' },
-          quote: { address: rayReplaySource.quoteMint, symbol: 'USDC', coingecko_coin_id: 'usd-coin' }
+          base: { address: badMint ? coin.mint.toLowerCase() : coin.mint, symbol: coin.symbol, coingecko_coin_id: coin.id },
+          quote: { address: badQuote ? rayReplaySource.quoteMint.toLowerCase() : rayReplaySource.quoteMint, symbol: 'USDC', coingecko_coin_id: 'usd-coin' }
         }, data: { attributes: { ohlcv_list: [0, 2, 7].map(i => [(start + i * day) / 1000, 2, 5, 1, 2 + i % 3, 50]) } } });
       }
       return Response.json({ prices: prices.map((price, i) => [start + i * day, price]) });
@@ -45,16 +47,31 @@ describe('stateless Market Replay Lab over HTTP (deterministic provider transpor
   beforeEach(() => {
     now = (now || start + 7 * day) + 16 * 60000;
     prices = ['4', '8', '2', '4', '1', '3', '6'];
-    rejected = badMint = false;
+    rejected = badMint = badQuote = false;
   });
   afterAll(async () => { upstream.mockRestore(); await app?.close(); });
   const read = async (id = 'bitcoin') => replayHistorySchema.parse((await app.inject(historyUrl(id))).json());
   const send = (payload: object) => app.inject({ method: 'POST', url: `${root}/preview`, headers: { origin }, payload });
   const preview = async (s: ReplayScenario) => replayResultSchema.parse((await send(s)).json());
 
-  test('discovers five sources separately from trading, with unit blockers for each equity', async () => {
+  test('Markets and Lab agree on the verified replay set, with unit blockers for every equity', async () => {
     const catalog = replayCatalogSchema.parse((await app.inject(`${root}/instruments`)).json());
-    expect(catalog.instruments.filter(i => i.eligible).map(i => i.symbol)).toEqual(['BTC', 'ETH', 'SOL', 'JUP', 'RAY']);
+    const markets = (await app.inject('/api/v1/instruments')).json().instruments;
+    expect(markets.map((m: { id: string; replayEnabled: boolean }) => [m.id, m.replayEnabled])).toEqual(catalog.instruments.map(i => [i.id, i.eligible]));
+    expect(catalog.instruments.filter(i => i.eligible).map(i => i.symbol)).toEqual([
+      'BTC', 'ETH', 'SOL', 'JUP', 'RAY', 'JTO', 'ORCA', 'KMNO', 'PYTH', 'RENDER', 'HNT', 'W', 'GRASS', 'IO', 'MET', 'PUMP',
+      'DBR', 'MPLX', 'NOS', 'TNSR', 'MNDE', 'ME', 'ATLAS', 'POLIS', 'PRCL', 'ACS', 'AUDIO', 'LINK', 'DOGE'
+    ]);
+    const pools = new Set<string>();
+    for (const i of catalog.instruments.filter(i => i.eligible)) {
+      expect(i.days).toEqual(['7', '30', '90']);
+      if (i.source.kind === 'pool-close') {
+        expect(i.source.quoteMint).toBe(rayReplaySource.quoteMint);
+        expect(markets.find((m: { id: string }) => m.id === i.id)).toMatchObject({ mint: i.source.mint, network: 'solana', sourcePattern: 'solana-token', unitBasis: 'raw-token' });
+        pools.add(i.source.pool);
+      }
+    }
+    expect(pools.size).toBe(24);
     for (const i of catalog.instruments.filter(i => !i.eligible)) {
       expect(i.reason).toBe('UNIT_HISTORY_UNVERIFIED');
       expect((await app.inject(historyUrl(i.id))).statusCode).toBe(422);
@@ -79,12 +96,25 @@ describe('stateless Market Replay Lab over HTTP (deterministic provider transpor
     expect((await send(scenario(a))).json()).toMatchObject({ code: 'REPLAY_OBSERVATION_CHANGED' });
     expect(upstream).toHaveBeenCalledTimes(3);
   });
-  test.each(['jupiter-exchange-solana', 'raydium'])('pins both mints and the exact %s pool; omits in-progress and missing days', async id => {
+  test.each(['jupiter-exchange-solana', 'raydium', jito.id])('pins both mints and the exact %s pool; omits in-progress and missing days', async id => {
     const h = await read(id);
+    if (id === jito.id) expect(h.instrument.source).toMatchObject({ mint: jito.mint, pool: jito.pool, quoteSymbol: 'USDC' });
     expect(h.coverage).toMatchObject({ status: 'partial', missing: ['2026-12-02', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07'] });
     expect(String(upstream.mock.calls[0]![0])).toContain(`/pools/${h.instrument.source.pool}/ohlcv/day?aggregate=1&before_timestamp=${(start + 7 * day) / 1000 - 1}`);
     expect(h.observations[1]).toMatchObject({ completed: true, periodEnd: '2026-12-04T00:00:00.000Z' });
     expect((await preview(scenario(h))).before.holdingValueUsd).toBe('40');
+    expect(upstream).toHaveBeenCalledTimes(1);
+  });
+  test.each(['chainlink', 'dogecoin'])('%s uses midnight samples in guest previews without a mint or close', async id => {
+    const h = await read(id);
+    expect(String(upstream.mock.calls[0]![0])).toContain(`/coins/${id}/market_chart/range?vs_currency=usd`);
+    expect(h.instrument.source).toMatchObject({ kind: 'coin-sample', network: null, mint: null, pool: null, unitBasis: 'coin' });
+    expect(h.observations[1]).toMatchObject({ completed: null, periodEnd: null, at: '2026-12-02T00:00:00.000Z' });
+    expect(await preview(scenario(h))).toMatchObject({ initial: { units: '5', cashUsd: '80' }, before: { units: '5', cashUsd: '80', holdingValueUsd: '40' } });
+  });
+  test('the right JTO base does not excuse a mismatched USDC mint', async () => {
+    badQuote = true;
+    expect((await app.inject(historyUrl(jito.id))).json().code).toBe('INVALID_PROVIDER_RESPONSE');
     expect(upstream).toHaveBeenCalledTimes(1);
   });
   test('rejects an incompatible pool and preserves upstream denial without retry storms', async () => {
@@ -98,7 +128,7 @@ describe('stateless Market Replay Lab over HTTP (deterministic provider transpor
     prices = ['123'];
     expect((await read('ethereum')).coverage.status).toBe('insufficient');
     prices = [];
-    expect((await read('solana')).coverage).toMatchObject({ from: null, to: null, status: 'insufficient' });
+    expect((await read('dogecoin')).coverage).toMatchObject({ from: null, to: null, status: 'insufficient' });
   });
   test('only choices are accepted; wrong markets, reversed dates and supplied prices cannot be used', async () => {
     const s = scenario(await read());

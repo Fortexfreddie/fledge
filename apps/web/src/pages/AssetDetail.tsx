@@ -165,7 +165,7 @@ export function AssetDetail() {
         <div className="mt-6 grid gap-6 lg:grid-cols-3">
           <div className="min-w-0 space-y-6 lg:col-span-2">
             <MarketView key={instrument.id} instrument={instrument} onAskWhy={question => setPrefill(current => ({ token: current.token + 1, text: question }))} />
-            {instrument.replayEnabled && <AssetResurface instrument={instrument} />}
+            {instrument.classification !== 'tokenized-equity-exposure' && <AssetResurface instrument={instrument} />}
 
             <Card className="p-6">
               <div className="flex items-start gap-3">

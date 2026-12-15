@@ -15,23 +15,7 @@ const learning = require('../apps/api/dist/modules/learning/content.js');
 const web = createRequire(path.join(root, 'apps/web/package.json'));
 const { preview } = await import(pathToFileURL(web.resolve('vite')));
 const attribution = { label: 'Data provided by CoinGecko', url: 'https://www.coingecko.com/en/api' };
-const instruments = [
-  ['tesla-xstock', 'TSLAX', 'Tesla xStock', 'tokenized-equity-exposure'],
-  ['nvidia-xstock', 'NVDAX', 'NVIDIA xStock', 'tokenized-equity-exposure'],
-  ['apple-xstock', 'AAPLX', 'Apple xStock', 'tokenized-equity-exposure'],
-  ['bitcoin', 'BTC', 'Bitcoin', 'crypto-market-reference'],
-  ['ethereum', 'ETH', 'Ethereum', 'crypto-market-reference'],
-  ['solana', 'SOL', 'Solana', 'native-solana'],
-  ['jupiter-exchange-solana', 'JUP', 'Jupiter', 'solana-protocol-token'],
-  ['raydium', 'RAY', 'Raydium', 'solana-protocol-token']
-].map(([id, symbol, name, classification]) => ({
-  id, symbol, name, classification, sourcePattern: ['bitcoin', 'ethereum', 'solana'].includes(id) ? 'coin-reference' : 'solana-token',
-  unitBasis: id === 'solana' ? 'native-SOL' : ['bitcoin', 'ethereum'].includes(id) ? 'coin' : 'raw-token',
-  network: ['bitcoin', 'ethereum'].includes(id) ? null : 'solana', mint: null,
-  caveat: classification === 'tokenized-equity-exposure' ? 'Tokenized equity exposure is not direct share ownership. Issuer terms, token units, and coverage require verification.' : 'Market reference only. Source, units, and coverage require verification.',
-  tradeEnabled: false, valuationEnabled: false, browseEnabled: true, replayEnabled: classification !== 'tokenized-equity-exposure',
-  validationStatus: 'unvalidated', disabledReasons: ['OPEN-01_SOURCE_COVERAGE']
-}));
+const instruments = require('../apps/api/dist/modules/market/registry.js').catalog();
 const envelope = { contractVersion: '1', tradeEnabled: false, valuationEnabled: false, disabledReasons: instruments[0].disabledReasons, attribution };
 let mode = 'normal';
 const requests = [];
@@ -45,6 +29,15 @@ function response(url) {
   const segments = new URL(url).pathname.split('/');
   const error = message => ({ status: 503, body: { code: 'PROVIDER_UNAVAILABLE', message } });
   if (segments.length === 4 && segments[3] === 'instruments') return mode === 'catalog-error' ? error('Catalog unavailable.') : { body: { contractVersion: '1', attribution, instruments: mode === 'catalog-empty' ? [] : instruments } };
+  if (segments[4] === 'rows') {
+    const params = new URL(url).searchParams;
+    const field = params.get('field'), ids = params.get('ids').split(',');
+    assert.ok(['price', 'history'].includes(field) && ids.length <= 4 && ids.length === new Set(ids).size);
+    return { body: { contractVersion: '1', field, rows: ids.map(id => {
+      const result = response(`${origin}/api/v1/instruments/${id}/${field}`);
+      return { id, data: result.status ? null : result.body };
+    }) } };
+  }
   const instrument = instruments.find(item => item.id === segments[4]);
   if (!instrument) return error('This endpoint is outside the market fixture.');
   const params = new URL(url).searchParams;
@@ -111,7 +104,7 @@ try {
     if (route.request().method() === 'GET' && url.pathname === '/api/v1/learning/catalog') return route.fulfill({ json: learning.catalog });
     if (route.request().method() === 'GET' && url.pathname === '/api/v1/learning/course') return route.fulfill({ json: learning.getLearningCourse(url.searchParams.get('contentVersion') ?? undefined) });
     if (url.pathname === '/api/v1/replay/lesson') return route.fulfill({ status: 503, json: { code: 'PROVIDER_UNAVAILABLE' } });
-    if (route.request().method() !== 'GET' || !/^\/api\/v1\/instruments(?:\/[^/]+\/(?:price|history(?:\?range=(?:15m|30m|1h|4h|12h|1|7|30|90|365)(?:&type=ohlc)?)?))?$/.test(url.pathname + url.search)) unexpectedRequests.push(url.pathname + url.search);
+    if (route.request().method() !== 'GET' || !/^\/api\/v1\/instruments(?:\/rows\?field=(?:price|history)&ids=[a-z,-]+|\/[^/]+\/(?:price|history(?:\?range=(?:15m|30m|1h|4h|12h|1|7|30|90|365)(?:&type=ohlc)?)?))?$/.test(url.pathname + url.search)) unexpectedRequests.push(url.pathname + url.search);
     if (mode === 'pending' && (url.search === '?range=30' || url.pathname.endsWith('ethereum/history'))) await new Promise(resolve => setTimeout(resolve, 700));
     if (mode === 'slow' && url.pathname.endsWith('/history')) await new Promise(resolve => setTimeout(resolve, 1000));
     if (mode === 'offline') return route.abort('internetdisconnected');
@@ -180,7 +173,9 @@ try {
     await page.getByText(/1H · ~5 min samples/).waitFor();
     assert.equal(await firstPlot.getAttribute('aria-valuemax'), '13');
     await page.getByText('View price data · 13 observations').click();
-    assert.equal(await page.locator('tbody tr').count(), 13);
+    const table = page.getByRole('region', { name: 'Price history table' });
+    await table.waitFor(); // The details toggle mounts the table asynchronously.
+    assert.equal(await table.locator('tbody tr').count(), 13);
     await click('Candles');
     await page.getByText(/4H · 30 min candle ends/).waitFor();
     assert.deepEqual(await periods.getByRole('button').allTextContents(), ['4H', '12H', '24H', '7D', '30D', '90D', '1Y']);
@@ -254,14 +249,37 @@ try {
   await check('Empty catalog stops loading', async () => assert.match(await page.locator('main').innerText(), /No assets are available/));
   mode = 'catalog-error'; await load();
   await check('Catalog error has no mock fallback', async () => assert.equal(await page.locator('[data-reference-price]').count(), 0));
-  mode = 'normal'; await load('/explore');
+  mode = 'normal';
+  const registryStart = requests.length;
+  await load('/explore');
+  await check('Only nearby rows load; price and day sorts request distinct missing fields in small batches', async () => {
+    const rows = field => requests.slice(registryStart).filter(path => path.startsWith(`/api/v1/instruments/rows?field=${field}&`))
+      .flatMap(path => new URL(path, origin).searchParams.get('ids').split(','));
+    assert.ok(rows('price').length > 0 && rows('price').length < instruments.length);
+    assert.ok(rows('history').length > 0 && rows('history').length < instruments.length);
+    const sort = page.getByRole('combobox', { name: /Order by/ });
+    const allPrices = page.waitForResponse(r => r.url().includes('/rows?field=price&') && rows('price').length >= instruments.length);
+    await sort.selectOption('price');
+    await allPrices;
+    assert.deepEqual(rows('price').sort(), instruments.map(i => i.id).sort());
+    assert.ok(rows('history').length < instruments.length);
+    const comparable = instruments.filter(i => i.classification !== 'tokenized-equity-exposure');
+    const allChanges = page.waitForResponse(r => r.url().includes('/rows?field=history&') && comparable.every(i => rows('history').includes(i.id)));
+    await sort.selectOption('day');
+    await allChanges;
+    const histories = rows('history');
+    assert.equal(new Set(histories).size, histories.length);
+    assert.ok(comparable.every(i => histories.includes(i.id)));
+    assert.equal(rows('price').length, instruments.length);
+    await sort.selectOption('catalog');
+  });
   await check('Search and group filters still work', async () => {
     await page.getByRole('searchbox').fill(' BTC ');
     assert.equal(await page.locator('main li').count(), 1);
     await page.getByRole('searchbox').fill('unmatched');
     await page.getByRole('button', { name: 'Clear search and filters' }).click();
     await page.getByRole('button', { name: 'Equity exposure', exact: true }).click();
-    assert.equal(await page.locator('main li').count(), 3);
+    assert.equal(await page.locator('main li').count(), instruments.filter(i => i.classification === 'tokenized-equity-exposure').length);
   });
   await check('Sorting, filtered detail and Back/Forward', async () => {
     await click('All assets'); await page.getByRole('combobox').selectOption('price');

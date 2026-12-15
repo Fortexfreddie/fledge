@@ -393,7 +393,7 @@ async function learningStudies({ page }) {
   await see(p, /Exit learning mode/i);
   await p.getByLabel('Selected observation').selectOption('0');
   await click(p, /Check answer/i);
-  await see(p, /Observation 3 reached \$5 USD per unit/i);
+  await see(p, /Observation 3 reached 5 USD per unit/i);
   await click(p, /Try again/i);
   await p.getByLabel('Selected observation').selectOption('2');
   await click(p, /Check answer/i);
@@ -656,10 +656,12 @@ async function run(browser, test) {
           ...practiceSource(instrumentId), instrumentId, currency:'USD', decimalPrice:'5', providerUpdatedAt:now, retrievedAt:now,
           snapshotId:crypto.randomUUID(), lastTradeAt:null, validationStatus:'validated', freshnessStatus:'eligible', policyVersion:practicePolicy.freshness.version
         } };
+      };
       if (test === learningStudies) market.history = async (rawId, range, ohlc = false) => {
         const instrument = candidates.find(item => item.id === rawId);
         assert.ok(instrument?.sourcePattern === 'solana-token');
         const plan = historyPlan(instrument.sourcePattern, range, ohlc), retrievedAt = new Date().toISOString();
+        assert.ok(plan);
         const step = plan.intervalSeconds * 1000, end = Math.floor(Date.parse(retrievedAt) / step) * step;
         const timestamps = [end - 5 * step, end - 4 * step, end - 2 * step, end - step];
         const candles = [
@@ -677,7 +679,6 @@ async function run(browser, test) {
           window: { range: plan.range, requestedFrom, requestedTo: retrievedAt, basis: plan.basis, intervalSeconds: plan.intervalSeconds }, points };
         return { contractVersion: '1', tradeEnabled: false, disabledReasons: ['HISTORICAL_ONLY'], attribution,
           lessons: { line: market.studies.open(history, false), candles: market.studies.open(history, true) }, history };
-      };
       };
       builder.overrideProvider(MarketService).useValue(market);
     }

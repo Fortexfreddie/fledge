@@ -6,6 +6,12 @@ The account menu opens Family & invitations for both starting views. Parent dash
 
 Historical-only RAY invitations, lessons and read-only archives remain available. Browser checks use disposable Chrome contexts, an isolated API and test schemas. Current guided trading in `scripts/check-family-ui.mjs` uses clearly marked fictional prices. Run separately from integration and end-to-end suites. Screenshots are local under `.local/family-review/`. No push notifications, verified guardianship, automatic guest import, physical device testing or beginner comprehension study.
 
+## Phase 7E/7F · Portfolio and chart learning
+
+`/learn/portfolio` is the combined guest/account journey. Account activities use owner-pinned private attempts with zero XP; guest activities use device-local evidence and shared simulation math. The seven-day recap uses saved records only, keeps private trade reasons owner-only, and supports an optional reflection. The recorded RAY lesson is available without registration. `MarketView` offers **Learn from this chart** when the returned supported history includes a lesson ticket; chart questions reuse that exact visible history and its text table, with keyboard/touch selection, retry, hint, exit and expired-ticket recovery.
+
+The recorded lesson uses historical prices and hypothetical allocations. The local guest smoke check verified touch, keyboard grading and reflow at normal and enlarged text with reduced motion enabled. See [the 7E/7F handoff](LEARNING_7EF_STATUS.md) for test results, the unfinished dedicated chart-browser rerun and remaining release validation.
+
 ## Phase 7C · Local review pilot
 
 The Phase 6 Nunito/Inter workspace, interactive history charts and current practice controls are the visual baseline. Learn now has one backend catalog, temporary guest checks, server-owned account progress, private course notes and a [two-pool historical mission](MARKET_MISSIONS.md). Replay has guided and exploratory entry, stepping and a cash comparison. The old browser lessons and local XP are retired; reflections remain readable. See [curriculum, evidence and limitations](LEARNING_CURRICULUM.md). The sections below are historical records.

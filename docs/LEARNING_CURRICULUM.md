@@ -1,4 +1,12 @@
-# Learning pilot • 7A–7C
+# Learning pilot • 7A–7F
+
+## Phases 7E/7F
+
+Portfolio studies now use the existing practice ledger, saved observations, fills, positions, rule versions and private notebook. Signed-in activities are owner-scoped `practice` attempts pinned to the evidence used to create them. Guest activities use device-local records and shared decimal simulation math. These activities award zero XP and no learning-day credit; they do not create trades or observations.
+
+The in-app recap uses the preceding seven days or the shorter active-round duration, reports only saved evidence, keeps rounds separate, and labels incomplete coverage. It does not sample while the app is closed or infer profit from starting cash. Private reasons remain visible only to the learner.
+
+Chart studies are available for supported returned market-history windows and teach extrema, declines, candle parts, interval volume, missing observations, timeframes and uncertainty. Grading uses a bounded, expiring server ticket for the exact returned window and makes no second provider request. See the [Phase 7E/7F handoff](LEARNING_7EF_STATUS.md) for the activity and financial-concept matrices and validation status.
 
 ## Baseline audit (Phase 6, December 14, 2026)
 
@@ -34,7 +42,7 @@ This is a sequence for review, not eight published courses. Check the pilot befo
 | `two-pools-v1` | [Two historical portfolios](MARKET_MISSIONS.md), decision, amount experiment and new numerical example. |
 | `crypto-history-v2` | Six existing crypto missions, revised checks, sources and volume table; two extra challenges. `crypto-history-v1` retained for old references. |
 
-All have server checks, account credit, private notes and follow-up questions. The separate daily observation is unscored, finite and provider-dependent. Guest checks are temporary; ideas are only stored when explicitly saved. Family expansion, portfolio-specific learning, direct chart assessment, Token Detective and the rest of the curriculum await review.
+The authored courses have server checks, account credit, private notes and follow-up questions. Daily observations are separate, unscored and provider-dependent. Guest checks are temporary; ideas are stored only when explicitly saved. Portfolio and chart studies are separate unscored surfaces; they do not alter authored XP or reviews. Guest-to-account migration, explicit sharing, provider retention permission and unaided beginner comprehension remain separate work or validation.
 
 ## Unassisted tasks for adult beginner reviewers
 

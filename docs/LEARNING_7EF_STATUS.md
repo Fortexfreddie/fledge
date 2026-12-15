@@ -1,6 +1,6 @@
 # Portfolio and chart learning — Phase 7E/7F handoff
 
-Uncommitted implementation status, December 15, 2026. These additions use the existing practice ledger and learning infrastructure. They do not enable real investing or change financial execution policy. The development UI is not evidence of release readiness, provider availability, or unaided learner comprehension.
+Implementation handoff, December 15, 2026. These additions use the existing practice ledger and learning infrastructure. They do not enable real investing or change financial execution policy.
 
 ## Where to try it
 
@@ -19,7 +19,7 @@ For account examples, sign in to a disposable development account, create a virt
 
 | Educational activity | Required data | Guest support | Account support | CoinGecko dependency | XP behavior |
 | --- | --- | --- | --- | --- | --- |
-| Cash and total value | Complete saved valuation; cash plus marked holdings | IndexedDB observation or fixed example | Owner-only server observation | Current eligible source marks needed to create a personal observation | 0 |
+| Cash and total value | Complete saved valuation; cash plus marked holdings | IndexedDB observation or fixed example | Owner-only server observation | Eligible marks are needed at the saved check if the round has holdings | 0 |
 | Fractional units | Positive position below one unit; when available, original purchase receipt | Device-local position and receipt | Owner-only positions and receipts | Original accepted-price receipt, not a fresh quote | 0 |
 | Weighted-average cost | Original in-round buys, current remaining units and basis | Device-local receipts and position | Owner-only receipts, position and basis | No new request; accepted prices are historical trade terms | 0 |
 | Sale and realized result | Recorded sale proceeds and removed cost basis | Device-local receipt | Owner-only receipt | No new request; accepted sale terms | 0 |
@@ -48,10 +48,27 @@ Missing, incomplete, unsupported, unreconciled, stale or source-incompatible per
 | Chart vocabulary | Select extrema, declines and candle parts; compare available volume, coverage, gaps and periods | High/low/close, interval and range differ; volume is interval traded value, not liquidity; missing observations are unknown; history cannot guarantee future prices |
 | Learning reflection | Optionally save an idea or weekly thought | Reflection is learner-owned; account notes remain private and guest notes remain on this device |
 
+## Beginner review tasks
+
+1. Without registering, find the RAY example from Learn. Pick the higher close, explain what the two dates and prices represent, and say which numbers are hypothetical.
+2. Follow the cash, try a different mix, then answer the new falling-price question. Explain why a 10% fall in one holding need not mean a 10% fall in the whole portfolio.
+3. Save one idea, reopen the notebook, then open the weekly recap. Explain what stays on this device and what you can learn even when there are no trades or saved price checks.
+4. Open a supported chart in learning mode. Find a high using the keyboard or touch and confirm it in the price table. Explain what a gap does and does not tell you. If history is unavailable, find the recorded example instead.
+5. With a disposable signed-in learner and existing eligible practice evidence, open a personal question and the weekly recap. Explain one receipt or saved valuation. In a separate linked guardian view, confirm that neither the private reason, note, attempt nor XP appears.
+
+For an unaided review, record where the learner hesitates and what they can explain with new numbers before offering help. The tasks are review instructions, not results from learner research.
+
 ## Verification and boundaries
 
-Completed checks so far: `pnpm typecheck`, `pnpm lint`, `pnpm build`; the 30-test market suite; four isolated-PostgreSQL portfolio-study integration tests; and nine deterministic chart/math tests. **Do not read that list as full Phase 7E/7F acceptance.** The updated production build and app-wide regressions, dedicated browser journeys across all required viewport sizes, full PostgreSQL suites, screen-reader/usability review, and live-provider availability still require final verification. The previously run all-market Jest suite found and then verified the fix for non-deterministic chart ticket IDs.
+| Check | Result |
+| --- | --- |
+| `pnpm typecheck`, `pnpm lint`, `pnpm build` | Passed; the build emitted a large-chunk warning. |
+| `pnpm test` | Passed: 215 Jest and 75 web tests. |
+| `pnpm test:integration` | Passed: 128 tests across 12 suites, including the end-to-end specs and four new portfolio-study cases; 3 min 17 s with isolated PostgreSQL schemas. |
+| Local no-registration demo | Passed: recorded chart selection by touch and keyboard, and public grading in Chrome with reduced motion enabled. No page overflow at normal and 200% text across sampled widths from 320 to 1440 px. API readiness and Vite routing confirmed. |
+| Connected chart availability | A SOL 7-day history request returned 169 points and six line-chart questions at handoff. This is a spot check, not an uptime guarantee. |
+| `node scripts/check-family-ui.mjs learningStudies` | Reached the fixture-backed chart after completing the recorded guest walkthrough. The final run stopped on an assertion that expected `$5 USD` instead of `5 USD`. The assertion is corrected; the whole journey was not rerun after that correction. |
 
-No new dependency, database migration, provider-history archive, financial authorization, trade enablement, Phase 7G work, commit, or push is part of this handoff. Signed-in study attempts reuse the existing private `practice` record and notebook, pin evidence to the attempt, record zero XP, and never expose the answer key in responses. Family authorization does not grant access to these attempts or notes.
+Signed-in studies reuse the existing private `practice` record and notebook, pin evidence to the attempt, record zero XP, and do not expose the answer key. Family authorization does not grant access to those attempts or notes. No new dependency, migration, provider-history archive or change to financial execution policy was needed.
 
-CoinGecko terms and distribution rights for retaining recorded provider-derived history remain a pre-public-release review item. Static code checks do not establish provider uptime or beginner comprehension.
+Full browser sign-off, assistive-technology review and unaided learner comprehension remain unverified. Confirm CoinGecko retention and distribution rights for the recorded provider-derived data before public release.

@@ -20,6 +20,7 @@ The registry is in `apps/api/src/modules/learning/content.ts`. Static courses an
 Base path: `/api/v1/learning`.
 
 - Public: `GET /catalog`, `GET /course`, `GET /practice`, `GET /market/*` and the legacy `POST /sample/check`. No progress writes or persistent XP. Send no private text on public routes.
+- Portfolio/chart routes: `GET /portfolio` is owner-only. `GET /market/movement` and `/market/movement/check` support the recorded no-registration RAY activity; `/market/chart/check` grades a short-lived ticket issued with a validated chart-history response. These studies award no XP or learning-day credit and create no trade, observation or authored course award.
 - Everything else uses the signed-in account's HttpOnly cookie. Use `credentials: 'include'` and JSON for writes. The frontend and API must use allowed same-site origins. Parent role or a family link grants **no** access to someone else's learning records.
 - All bodies include `contractVersion: "1"`. Unknown fields, client scores/XP and client account IDs are rejected. GETs have no body.
 - Every private mutation needs `Idempotency-Key` (8–128 letters, digits, `_`, `.`, `:`, `-`). Keep the key and exact JSON when retrying one command. Generate a new key for a different action. Reusing a key with different input returns `409 IDEMPOTENCY_CONFLICT`.
@@ -228,6 +229,8 @@ Save a card or optional discovery even without taking its quiz:
 Returns `{ contractVersion, type, itemId, version, entry, xpAwarded: 0 }`; removal has `entry: null`. The personal text is cleared and the item disappears from the list. A tombstone version remains to stop a stale tab or old save retry resurrecting it. An explicit later save must use the current version (`LEARNING_NOTEBOOK_CHANGED` includes it if needed).
 
 Notebook command journals contain no copy of personal note text. Unlike immutable answer results, notebook command retries return the **current** entry/version (possibly removed), so removed or superseded text is not served from an old idempotency response. Deletion does not subtract XP or remove course completion.
+
+Portfolio activities reuse private `practice` attempts; their evidence and answer key remain owner-scoped and the saved attempt awards zero XP. Portfolio-study notebook entries contain authored learning explanations and an optional learner note, not private buy reasons or full market-history archives. Chart-study notes save authored concepts only; the chart ticket and answer are not a course award.
 
 ## 5. Learning days, reviews and wins
 

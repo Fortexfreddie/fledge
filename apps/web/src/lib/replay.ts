@@ -13,6 +13,7 @@ const root = '/api/v1/replay';
 const missions = ['coin-prices', 'blockchain-programs', 'solana-pools'];
 export function replayReturn(search: string, asset?: string) {
   const from = new URLSearchParams(search).get('from');
+  if (from === '/learn' || from === '/learn/three-dollars') return { to: from, label: 'Back to Learn' };
   if (from === '/explore') return { to: from, label: 'All markets' };
   const market = from?.match(/^\/explore\/([a-z-]+)$/)?.[1];
   const mission = from?.match(/^\/learn\/crypto\/missions\/([a-z-]+)$/)?.[1];

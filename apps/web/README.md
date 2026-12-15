@@ -20,7 +20,7 @@ Open **http://localhost:5173/portfolio** with the API on port 3000 and PostgreSQ
 
 - `src/App.tsx`: shared shell, routing, navigation, skip link, and focus restoration.
 - `src/components/AccountControl.tsx`, `SessionProvider.tsx`, `FamilyProvider.tsx`: global sign-in and sign-out, owner-scoped session and relationship state. `src/pages/Account.tsx` manages the profile and starting view.
-- `src/pages/Family.tsx`, `src/components/FamilyInvitations.tsx`, `FamilyLesson.tsx` and `src/lib/family.ts`: private code review, linked learners, guided RAY decisions and learner archives. See [Phase 5 acceptance](../../docs/ACCOUNT_FAMILY.md).
+- `src/pages/Family.tsx`, `FamilyInvitations.tsx`, `Guardrails.tsx`, `GuidedPractice.tsx` and `src/lib/family.ts`: agreement review, scoped parent controls, requests and learner confirmation through the regular TradeTicket. `FamilyLesson.tsx` retains historical RAY. See [Phase 7D walkthrough](../../docs/ACCOUNT_FAMILY.md). After building, run `node scripts/check-family-ui.mjs` separately from other PostgreSQL tests. Guided price examples are isolated fictional fixtures; the development app requires actual eligible observations.
 - `src/styles/app.css`: Tailwind theme and shared components, responsive layouts, reduced motion, and forced colors.
 - `src/components`: reusable buttons/links, icons, asset rows, portfolio overview, learning state, and reflection form.
 - `src/pages`: Home, Explore, asset detail, Portfolio, Learn, lesson detail, Your space, and missing-page handling.
@@ -33,7 +33,7 @@ Open **http://localhost:5173/portfolio** with the API on port 3000 and PostgreSQ
 
 See [Paper trading](../../docs/PAPER_TRADING.md) for market approvals, exact settlement, rules, browser storage and recovery. The ticket needs an eligible current reference. A history point, replay outcome or display estimate cannot authorize a fill. The account client uses server previews. Guests use the same simulation package, saving atomically in IndexedDB. Signing in never imports guest history.
 
-Short lesson knowledge checks and standalone reflections remain browser-local. The signed-in crypto course, account XP and course notebook are server-backed. Browser data deletion removes unsynced local records.
+Open [Learn](http://localhost:5173/learn) or the [recorded market comparison](http://localhost:5173/learn/three-dollars). `CourseProvider` restores account progress; `learningApi` fetches the public catalog, a selected version and server feedback. The same activities support temporary guest answers and account attempts. Browser-only reflections retain their legacy guest/account keys and never provide XP. Clearing site data removes unsynced ideas. `node scripts/check-learning-ui.mjs guest` checks public journeys with the running services; run `node scripts/check-learning-ui.mjs account` separately for a disposable account. Screenshots go to ignored `.local/pilot/`.
 
 The backend owns email/password authentication with HttpOnly cookie sessions. Follow [AUTHENTICATION.md](../../docs/AUTHENTICATION.md): send JSON with `credentials: 'include'` for account flows, use allowed same-site origins and keep session tokens out of local storage.
 

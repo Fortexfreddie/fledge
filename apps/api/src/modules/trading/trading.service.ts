@@ -3,9 +3,12 @@ import { and, asc, desc, eq, gt, lt, sql } from 'drizzle-orm';
 import { createHash, randomUUID } from 'node:crypto';
 import {
   createRoundSchema, financialReceiptSchema, financialHistoryQuerySchema, idempotencyKeySchema,
-  tradeCommandSchema, type FinancialReceipt, type ReferenceSnapshot, type Rules, type TradeCommand
+  requestException, tradeCommandSchema, type FinancialReceipt, type ReferenceSnapshot, type Rules, type TradeCommand
 } from '@fledge/contracts';
-import { averageCost, calculateTrade, heldInstruments, noRules, previewDeadline, requireSnapshot, shouldLatchPause, validateAmount, validateRules, valuePortfolio, type Portfolio } from '@fledge/simulation-core';
+import { averageCost, heldInstruments, noRules, previewDeadline, requireSnapshot, shouldLatchPause, validateAmount, validateRules, valuePortfolio, type Portfolio } from '@fledge/simulation-core';
+import { evaluate } from '../family/purchase';
+import { staleAuthority } from '../family/authority';
+import { exceptions } from '../../platform/schema';
 import { Database, type Transaction } from '../../platform/database';
 import { ApiError } from '../../platform/errors';
 import { cashJournal, fills, idempotency, learnerStates, learningContent, positions, previewLearning, previews, rounds, snapshots, ruleRevisions } from '../../platform/schema';
@@ -64,6 +67,23 @@ export class TradingService {
   }
 
   async createPreview(actorId: string, roundId: string, input: unknown) {
+    const result = await this.prepare(actorId, roundId, input);
+    if (result.status === 'requested') throw staleAuthority();
+    return result;
+  }
+
+  async ask(actorId: string, raw: unknown) {
+    const input = requestException.parse(raw);
+    // A projection needs a structurally valid engine command. No private content
+    // is requested, stored, or attached to this calculation-only branch.
+    const result = await this.prepare(actorId, input.roundId, { contractVersion: '1', action: 'buy', instrumentId: input.instrumentId,
+      amountUsd: input.amountUsd, privateContent: { reason: 'other' } }, input);
+    if (result.status === 'blocked') throw new ApiError(409, result.code, result.message);
+    if (result.status !== 'requested') throw staleAuthority();
+    return { requestId: result.requestId };
+  }
+
+  private async prepare(actorId: string, roundId: string, input: unknown, ask?: ReturnType<typeof requestException.parse>) {
     const command = tradeCommandSchema.parse(input), policy = this.runtime.policy();
     const initial = await this.ownedRound(actorId, roundId);
     if (initial.status !== 'active') throw new ApiError(409, 'ROUND_ARCHIVED', 'Archived rounds are read-only.');
@@ -86,7 +106,10 @@ export class TradingService {
         await this.bump(tx, actorId);
         return this.blockedPause(); // domain outcome commits; never throw here
       }
-      const terms = calculateTrade({ ...portfolio, paused }, command, accepted, data, round.rules, now.getTime(), policy);
+      const evaluated = await evaluate(tx, round, { ...portfolio, paused }, command, accepted, data, now, policy, ask ?? 'preview');
+      if (evaluated.requestId) return { status: 'requested' as const, requestId: evaluated.requestId };
+      const { terms, grant } = evaluated;
+      if (!terms) throw staleAuthority();
       if (paused && !round.paused) {
         await tx.update(rounds).set({ paused: true, pauseReason: 'loss', stateVersion: sql`${rounds.stateVersion} + 1` }).where(eq(rounds.id, roundId));
         await this.bump(tx, actorId);
@@ -98,8 +121,9 @@ export class TradingService {
         // JSONB key order is not stable; compare the validated fields canonically.
         if (!saved || canonical(saved.facts) !== canonical(accepted)) throw new ApiError(409, 'SNAPSHOT_CONFLICT', 'Snapshot identity was reused.');
       }
-      const id = randomUUID(), expiresAt = new Date(previewDeadline(accepted, now.getTime(), policy));
+      const id = randomUUID(), expiresAt = new Date(Math.min(previewDeadline(accepted, now.getTime(), policy), grant?.expiresAt.getTime() ?? Infinity));
       const financialCommand = {
+        ...(grant && { approvalId: grant.id }),
         contractVersion: command.contractVersion, instrumentId: command.instrumentId, action: command.action,
         amountUsd: command.amountUsd, closePosition: command.closePosition
       };
@@ -112,6 +136,7 @@ export class TradingService {
       return {
         status: 'ready' as const,
         preview: {
+          ...(grant && { approvalId: grant.id }),
           contractVersion: '1', previewId: id, roundId, instrumentId: command.instrumentId, action: command.action,
           amountUsd: terms.amountUsd, units: terms.units, acceptedPrice: terms.acceptedPrice, closePosition: command.closePosition,
           position: terms.position, basisRemovedUsd: terms.basisRemovedUsd, realizedPnlUsd: terms.realizedPnlUsd,
@@ -187,7 +212,8 @@ export class TradingService {
         }
         return this.blockedPause();
       }
-      const terms = calculateTrade({ ...portfolio, paused }, command, snapshot.facts, data, round.rules, now.getTime(), policy);
+      const { terms, grant } = await evaluate(tx, round, { ...portfolio, paused }, command, snapshot.facts, data, now, policy, 'confirm');
+      if (!terms) throw staleAuthority();
       if (canonical(terms.position) !== canonical(preview.terms.position)) throw new ApiError(409, 'PREVIEW_INVALIDATED', 'The position changed.');
       // Fresh valuation may change allocation outcomes, but immutable economic
       // terms may never change. Price, cash, units and basis stay accepted.
@@ -196,6 +222,7 @@ export class TradingService {
       }
       const id = randomUUID();
       const [fill] = await tx.insert(fills).values({
+        approvalId: grant?.id,
         id, previewId, roundId: round.id, ownerId: actorId, instrumentId: command.instrumentId,
         snapshotId: snapshot.id, action: command.action, amountUsd: terms.amountUsd, units: terms.units,
         acceptedPrice: terms.acceptedPrice, roundingResidualUsd: terms.roundingResidualUsd,
@@ -213,14 +240,20 @@ export class TradingService {
       await tx.update(rounds).set({ cash: terms.resultingCash, paused: terms.pauseAfterFill, pauseReason: terms.pauseAfterFill ? round.pauseReason ?? 'loss' : null, stateVersion: sql`${rounds.stateVersion} + 1` }).where(eq(rounds.id, round.id));
       if (privateData) await tx.insert(learningContent).values({ fillId: id, ownerId: actorId, content: privateData.content });
       await tx.update(previews).set({ consumedAt: now }).where(eq(previews.id, previewId));
+      if (grant) {
+        const [used] = await tx.update(exceptions).set({ status: 'used' }).where(and(eq(exceptions.id, grant.id),
+          eq(exceptions.status, 'approved'), gt(exceptions.expiresAt, this.clock.now()))).returning({ id: exceptions.id });
+        if (!used) throw staleAuthority();
+      }
       await tx.insert(idempotency).values({ actorId, operation, key, digest, resultFillId: id, createdAt: now });
       await this.bump(tx, actorId);
       return { status: 'filled' as const, receipt: this.projectReceipt(fill, snapshot.facts) };
     }, { isolationLevel: 'read committed' });
   }
 
-  private projectReceipt(fill: Fill, snapshot: ReferenceSnapshot): FinancialReceipt {
+  projectReceipt(fill: Fill, snapshot: ReferenceSnapshot): FinancialReceipt {
     return financialReceiptSchema.parse({
+      ...(fill.approvalId && { approvalId: fill.approvalId }),
       contractVersion: '1', receiptId: fill.id, previewId: fill.previewId, roundId: fill.roundId,
       instrumentId: fill.instrumentId, action: fill.action, amountUsd: fill.amountUsd,
       units: fill.units, acceptedPrice: fill.acceptedPrice, roundingResidualUsd: fill.roundingResidualUsd,
@@ -269,13 +302,13 @@ export class TradingService {
     };
   }
 
-  /** Phase 1 service-only solo controls, used to test prospective rule changes.
-   * Guided authority and lifecycle endpoints are not implemented here. */
+  /** Phase 1 service-only solo controls, used to test prospective rule changes. */
   async reviseSoloRules(actorId: string, roundId: string, input: Rules) {
     const policy = this.runtime.policy(), rules = validateRules(input, policy.numeric);
     await this.database.requireDb().transaction(async (tx) => {
       const { round, learner } = await this.lockRound(tx, actorId, roundId);
       this.active(round, learner.activeRoundId);
+      if (round.guidedLinkId) throw new ApiError(403, 'GUIDED_CONTROLS', 'Only the linked parent can change this guided round.');
       await tx.update(rounds).set({ rules, ruleVersion: sql`${rounds.ruleVersion} + 1`, stateVersion: sql`${rounds.stateVersion} + 1` }).where(eq(rounds.id, roundId));
       await tx.insert(ruleRevisions).values({ roundId, version: round.ruleVersion + 1, rules, changedByAccountId: actorId, createdAt: this.clock.now() });
       await this.bump(tx, actorId);

@@ -26,11 +26,13 @@ export class GuidedLessonService {
 
   async read(accountId: string, linkId: string) {
     const { link, role } = await getFamilyLink(this.database.requireDb(), linkId, accountId, false, true);
+    if (!link.historical) throw new ApiError(404, 'FAMILY_LINK_NOT_FOUND', 'No shared historical lesson.');
     return view(link, role);
   }
 
   async preview(accountId: string, linkId: string, date: RayReplayDate, amountUsd: string) {
     const { link } = await getFamilyLink(this.database.requireDb(), linkId, accountId, false);
+    if (!link.historical) throw new ApiError(404, 'FAMILY_LINK_NOT_FOUND', 'No shared historical lesson.');
     if (link.lessonState.outcome) throw new ApiError(409, 'LESSON_COMPLETE', 'This lesson already has a final decision.');
     return quoteReplayBuy(date, amountUsd, link.limitPercent);
   }
@@ -40,6 +42,7 @@ export class GuidedLessonService {
     return this.database.requireDb().transaction(async (tx) => {
       // Unlink acquires the same locks. Membership and link status are read again after waiting.
       const { link, role } = await getFamilyLink(tx, linkId, accountId, true);
+      if (!link.historical) throw new ApiError(404, 'FAMILY_LINK_NOT_FOUND', 'No shared historical lesson.');
       if (link.lessonVersion !== action.expectedVersion) {
         assertLessonActionRole(role, action.type, 'family');
         if (action.expectedVersion === link.lessonVersion - 1 && link.lessonLastCommandRole === role && link.lessonLastCommandDigest === digest) {

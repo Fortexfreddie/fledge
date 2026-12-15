@@ -1,8 +1,27 @@
-# Phase 5 · Account and family acceptance
+# Guided practice · Phase 7D
+
+The parent guides; the learner trades with virtual USD. Linking is voluntary. A starting view is a navigation preference, not proof of identity, age or guardianship. A person can guide multiple learners and also have a separate portfolio of their own. Only one active guardian per learner. Each link has its own rules, cash, holdings and requests.
+
+## Two-browser walkthrough
+
+1. With the migrated API and Vite running, use **http://localhost:5173** throughout. Open two separate browser profiles, not two tabs. Register fictional Parent and Teen accounts at `/sign-up` with different emails and disposable passphrases (15+ characters). No invitation email is sent.
+2. Parent: open `/parent` → **Invite a learner**. Try $100 starting cash, $15 per purchase and 25% per asset. Change the example total to $120: the whole position can now be about $30. Choose eligible assets such as SOL and BTC, optionally pause at a $10 loss and allow one-time requests. Review settings and visibility. Create the code, copy it privately and hide it. Open codes can be cancelled; they work once within 72 hours. Only the creation response contains the code.
+3. Learner: optionally start a signed-in round and make an eligible purchase before linking. Record cash, units, costs and history. In **Family & invitations** (`/family`) review the code. Check the inviter. Leave unaccepted and refresh the parent view: no access. Review again, then accept. Verify the same active round and receipts in `/portfolio`. If there was no active round, a new one starts at the agreed amount. A changed round or proposal requires fresh review. Guest practice stays in its browser.
+4. The parent can now see the learner’s email, active round (including earlier holdings, cost, results and latest ten transactions), agreed settings, requests and deliberately shared messages. Learner reasons, notes, reflections, notebook, attempts, answers and XP are private. Previous independent rounds are outside this permission. No sharing of learning data is available.
+5. On a new $100 round, open `/explore/solana`, enter $20, choose a private reason and review. Check the $5 excess and the smaller amount that fits. Ask once with a separate message. Parent: **Refresh family** → select that learner → **Decline**. Check no cash moved. Repeat, approve once, then refresh as learner. Follow **Review SOL purchase**, choose a reason and get a new price preview. Only **Confirm practice buy** spends cash. Expect $80 cash and a receipt with one-time use. If the price is unavailable wait for an eligible observation; never use a chart price. Other permitted trades remain possible while waiting.
+6. Add a second learner, using different settings. Check the selected email and separate requests. Change future rules: outstanding permissions and old previews stop working. Pause purchases, check eligible sales, then review and resume. A reached loss threshold must clear or be revised first. Reset only after reading the confirmation; it archives the previous round without selling and starts a distinct balance. No top-up or profit.
+7. Either participant: **End family link** → **Confirm unlink**. Refresh both profiles. The guardian loses access, requests and unused approvals close, the learner retains archived trading history and can start independently. The other learner is unaffected. Copies already viewed cannot be recalled.
+8. For historical-only practice, choose **Just want a historical exercise?** instead. Existing RAY links retain their exact terms. **Offer guided practice** generates a separate code for that link’s learner to review under **Extend this link**. Until acceptance no current portfolio is shared. The optional public `/replay/guided/raydium` is also available without linking.
+
+See [API and expiration policy](FAMILY_API.md), [paper accounting](PAPER_TRADING.md) and the [SRS](SRS.md). Updates use manual refresh and visible-page rechecks, not live notifications. No automatic guest import, identity verification, email delivery or parent access to private learning records. Browser checks cannot measure unaided comprehension.
+
+## Historical Phase 5 acceptance record
 
 Review against `checkpoint/phase-4-approved` (`4620c8b639505485ba04ad359506e7c99dd1c8c9`) on `work/fledge-integration`. This slice connects existing cookie accounts and the signed-in historical RAY lesson. No new profile field, schema migration, dependency, market, trading policy or XP rule is required.
 
 ## What the status means
+
+The remainder describes the historical-only implementation prior to 7D. Current practice follows the walkthrough above.
 
 | Session or relationship | Evidence | Next action |
 | --- | --- | --- |
@@ -22,7 +41,7 @@ An account may have relationships in both directions. A role is neither an age c
 
 The **Parent starting view does not replace or disable that account’s own Markets, solo portfolio, learning or notebook. A practice buy shown on Markets or in a solo portfolio belongs to the signed-in person and changes only their own virtual balance.** “No learners linked” means no learner currently shares a guided family exercise with this account. It does not mean the account cannot practise solo or view public material. A family link exposes only the learner’s separate guided lesson; it does not grant access to the learner’s solo portfolio or authority to confirm the learner’s purchase.
 
-## Two-browser walkthrough
+## Historical two-browser walkthrough (Phase 5)
 
 1. On the configured development installation, run `pnpm db:start`, `pnpm build`, `pnpm start`, then `pnpm dev:web` in a second terminal. Use [localhost:5173](http://localhost:5173/). Do not mix loopback hostnames. Use separate browser profiles for different people; two normal tabs share the same cookie. Use fictional addresses and unique disposable passphrases of at least 15 characters.
 2. Open **Guest · Sign in** on Workspace. Test Tab, Enter and Escape. Visit Learn and Portfolio while signed out. Guest rounds stay in this origin's IndexedDB. Guest reflections stay in this browser. Sign-in never copies them into the account.

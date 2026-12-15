@@ -99,8 +99,8 @@ function TradePanel({ instrument }: { instrument: CatalogInstrument }) {
     <>
       <TradeTicket instrument={instrument} />
       <div>
-        <ButtonLink to="/learn/price-and-risk" variant="ghost" size="sm">
-          Understand prices and risk
+        <ButtonLink to="/learn/daily" variant="ghost" size="sm">
+          Compare two Solana price moves
           <Icon name="arrow" size={14} />
         </ButtonLink>
       </div>

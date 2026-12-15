@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { scaledPrice } from '../lib/marketNumbers';
 import type { MarketHistoryPoint } from '../lib/market';
-import { useLearning } from './LearningProvider';
 import { PriceChart } from './PriceChart';
 import { Button, Card } from './ui';
 
@@ -19,7 +18,6 @@ export function ReplayGuessCard({
   retrievedAt?: string;
   className?: string;
 }) {
-  const { recordPrediction } = useLearning();
   const [guess, setGuess] = useState<'higher' | 'lower' | null>(null);
   const [finished, setFinished] = useState(false);
   const visibleCount = Math.ceil(points.length * 0.8);
@@ -35,7 +33,6 @@ export function ReplayGuessCard({
 
   const finish = () => {
     setFinished(true);
-    recordPrediction();
   };
 
   return (
@@ -71,7 +68,7 @@ export function ReplayGuessCard({
             Prices are hard to predict, even for experts. The point is noticing how certain it felt before the reveal.
           </p>
           {finished ? (
-            <p className="mt-3 text-caption font-extrabold text-brand-text">Finished — thank you for practising. Practice credit added.</p>
+            <p className="mt-3 text-caption font-extrabold text-brand-text">Practice complete. Predictions aren’t scored or saved.</p>
           ) : (
             <Button type="button" className="mt-3 w-full" onClick={finish}>
               Finish the exercise

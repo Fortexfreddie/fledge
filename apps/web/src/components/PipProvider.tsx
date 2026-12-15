@@ -85,12 +85,19 @@ interface TourStep {
   resolve: () => HTMLElement | null;
 }
 
-export function PipProvider({ children }: { children: ReactNode }) {
+export function PipProvider({ children, reading = false }: { children: ReactNode; reading?: boolean }) {
   const [persisted, setPersisted] = useState<PipPersisted>(() => loadPersisted().state);
   const [storageBroken] = useState(() => loadPersisted().broken);
   const [message, setMessage] = useState<PipMessage | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [tourStep, setTourStep] = useState<number | null>(null);
+  useEffect(() => {
+    if (reading) {
+      setMessage(null);
+      setMenuOpen(false);
+      setTourStep(null);
+    }
+  }, [reading]);
   const [lookAt, setLookAt] = useState<{ x: number; y: number } | null>(null);
   const sessionCountRef = useRef(0);
   const lastUnpromptedRef = useRef(0);

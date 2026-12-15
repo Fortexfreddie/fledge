@@ -1,13 +1,10 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { lessonIds } from '../lib/content';
 import { emptyLearning, loadLearning, saveLearning, type LearningState } from '../lib/model';
 
 interface LearningContextValue {
   ready: boolean;
   state: LearningState;
   storageIssue: string;
-  completeLesson: (lessonId: string) => boolean;
-  recordPrediction: () => boolean;
   addReflection: (text: string, instrumentId?: string) => string;
   deleteReflection: (reflectionId: string) => boolean;
 }
@@ -31,21 +28,6 @@ export function LearningProvider({ children, storageKey, ready }: { children: Re
     return saved;
   }
 
-  function completeLesson(lessonId: string): boolean {
-    if (!ready) return false;
-    if (!lessonIds.includes(lessonId)) return false;
-    if (state.completedLessonIds.includes(lessonId)) return true;
-    return persist({
-      ...state,
-      completedLessonIds: [...state.completedLessonIds, lessonId],
-      completedAt: { ...state.completedAt, [lessonId]: new Date().toISOString() }
-    });
-  }
-
-  function recordPrediction(): boolean {
-    return persist({ ...state, predictionsMade: Math.min(10000, state.predictionsMade + 1) });
-  }
-
   function addReflection(text: string, instrumentId?: string): string {
     if (!ready) return 'We couldn’t check which notebook to use. Your draft hasn’t been saved. Please try again.';
     const trimmed = text.trim();
@@ -63,7 +45,7 @@ export function LearningProvider({ children, storageKey, ready }: { children: Re
     return persist({ ...state, reflections: state.reflections.filter(reflection => reflection.id !== reflectionId) });
   }
 
-  return <LearningContext value={{ ready, state: ready ? state : emptyLearning(), storageIssue: ready ? storageIssue : '', completeLesson, recordPrediction, addReflection, deleteReflection }}>{children}</LearningContext>;
+  return <LearningContext value={{ ready, state: ready ? state : emptyLearning(), storageIssue: ready ? storageIssue : '', addReflection, deleteReflection }}>{children}</LearningContext>;
 }
 
 export function useLearning(): LearningContextValue {

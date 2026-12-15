@@ -6,7 +6,7 @@ import { useSession } from './SessionProvider';
 import { Icon } from './Icon';
 import { Button, cx } from './ui';
 
-export const coursePath = '/learn/crypto';
+export const coursePath = '/learn';
 export const courseLink = 'inline-flex min-h-11 items-center gap-1 text-caption font-extrabold text-brand-text underline underline-offset-2';
 
 export function CourseHeading({ children }: { children: string }) {
@@ -15,7 +15,7 @@ export function CourseHeading({ children }: { children: string }) {
     document.title = `${children} | Fledge`;
     heading.current?.focus({ preventScroll: true });
   }, [children]);
-  return <h1 ref={heading} tabIndex={-1} className="mt-2 text-heading focus:outline-none sm:text-display">{children}</h1>;
+  return <h1 ref={heading} tabIndex={-1} className="mt-2 text-heading focus:outline-none">{children}</h1>;
 }
 
 export function BackLink({ to = coursePath, children = 'Back to course' }: { to?: string; children?: string }) {
@@ -78,10 +78,12 @@ export function Sources({ sources }: { sources: LearningSource[] }) {
     <details className="mt-2">
       <summary className="min-h-11 cursor-pointer py-3 text-caption font-extrabold text-brand-text">Sources ({sources.length})</summary>
       <ul>
-        {sources.map(({ url, label }, index) => (
-          <li key={index}>
+        {sources.map(({ url, label, date, publisher, technical, evidence }, index) => (
+          <li key={index} className="mb-2 text-caption text-ink-soft">
+            {publisher && <p>{publisher} · {date}</p>}
+            {evidence && <p>{evidence}</p>}
             <a href={url} className={courseLink} target="_blank" rel="noopener noreferrer">
-              {label} <Icon name="outward" size={14} /><span className="sr-only"> (opens in a new tab)</span>
+              {technical && 'Technical record: '}{label}{url.endsWith('.zip') && ' (ZIP download)'} <Icon name="outward" size={14} /><span className="sr-only"> (opens in a new tab)</span>
             </a>
           </li>
         ))}
@@ -91,7 +93,7 @@ export function Sources({ sources }: { sources: LearningSource[] }) {
 }
 
 export function Quiz({ question, answer, hint, lastChoice, locked, feedback, children }: {
-  question: LearningQuestion;
+  question: Omit<LearningQuestion, 'xp'>;
   answer: (choiceId: string) => void;
   hint?: () => void;
   lastChoice?: string | null;
@@ -103,10 +105,22 @@ export function Quiz({ question, answer, hint, lastChoice, locked, feedback, chi
   const first = useRef<HTMLInputElement>(null);
   const [selected, setSelected] = useState(lastChoice ?? '');
   const [missing, setMissing] = useState(false);
+  const [edited, setEdited] = useState(false);
+  const message = useRef<HTMLParagraphElement>(null);
+  const waiting = useRef(false);
+  useEffect(() => {
+    if (!locked && waiting.current) {
+      waiting.current = false;
+      message.current?.focus();
+    }
+  }, [locked]);
+  function change(value: string) { setSelected(value); setMissing(false); setEdited(true); }
   function submit(event: FormEvent) {
     event.preventDefault();
     if (locked) return;
-    if (selected) answer(selected);
+    if (selected && (question.kind !== 'usd' || /^(0|[1-9]\d{0,5})(\.\d{1,2})?$/.test(selected))) {
+      setEdited(false); waiting.current = true; answer(selected);
+    }
     else {
       setMissing(true);
       first.current?.focus();
@@ -116,6 +130,10 @@ export function Quiz({ question, answer, hint, lastChoice, locked, feedback, chi
     <form className="mt-3" onSubmit={submit} noValidate>
       <fieldset aria-describedby={id} disabled={locked} className="min-w-0">
         <legend className="text-body font-extrabold">{question.prompt}</legend>
+        {question.kind === 'usd' && <label className="mt-4 block text-caption font-bold">Your answer (virtual USD)
+          <input className="field num mt-1" ref={first} autoComplete="off" inputMode="decimal" maxLength={9} value={selected}
+            onChange={event => change(event.target.value)} aria-invalid={missing} aria-describedby={id} />
+        </label>}
         <div className="mt-3 space-y-2">
           {question.choices.map((option, index) => (
             <label key={option.id} className={cx(
@@ -123,19 +141,19 @@ export function Quiz({ question, answer, hint, lastChoice, locked, feedback, chi
               selected === option.id ? 'border-learn bg-learn-tint text-learn-text' : 'border-line bg-white text-ink'
             )}>
               <input type="radio" name="answer" value={option.id} className="mt-0.5 shrink-0" ref={index ? undefined : first}
-                checked={selected === option.id} onChange={() => { setSelected(option.id); setMissing(false); }} />
+                checked={selected === option.id} onChange={() => change(option.id)} />
               <span>{option.text}</span>
             </label>
           ))}
         </div>
       </fieldset>
-      <p id={id} role="status" className="mt-3 text-caption font-bold text-ink-soft">
-        {missing ? 'Choose an answer, then check it.' : feedback}
+      <p id={id} ref={message} tabIndex={-1} role="status" className="mt-3 scroll-mb-32 text-body font-bold text-ink-soft">
+        {missing ? (question.kind === 'usd' ? 'Enter a dollar amount such as 10 or 10.50, without a $ sign.' : 'Choose an answer, then check it.') : edited ? null : feedback}
       </p>
       {children}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={locked}>Check answer <Icon name="check" size={16} /></Button>
-        {hint && <Button disabled={locked} variant="ghost" onClick={() => { setMissing(false); hint(); }}><Icon name="help" size={16} />Hint</Button>}
+        {hint && <Button disabled={locked} variant="ghost" onClick={() => { setMissing(false); setEdited(false); waiting.current = true; hint(); }}><Icon name="help" size={16} />Hint</Button>}
       </div>
     </form>
   );

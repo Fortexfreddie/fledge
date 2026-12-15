@@ -29,7 +29,7 @@ export interface PracticeClient {
 
 export function parsePreview(raw: unknown, roundId: string, command: TradeCommand) {
   const p = practicePreviewSchema.parse(raw);
-  if (p.roundId !== roundId || p.instrumentId !== command.instrumentId || p.action !== command.action || p.closePosition !== command.closePosition ||
+  if (p.approvalId !== command.approvalId || p.roundId !== roundId || p.instrumentId !== command.instrumentId || p.action !== command.action || p.closePosition !== command.closePosition ||
     p.position.instrumentId !== p.instrumentId || p.position.unitBasisVersion !== p.snapshot.unitBasisVersion || p.snapshot.instrumentId !== p.instrumentId ||
     p.snapshot.decimalPrice !== p.acceptedPrice || p.policyVersion !== practiceNumeric.version || !matchesPracticeSource(p.snapshot) ||
     snapshotEligibility(p.snapshot, Date.parse(p.expiresAt) - 1, practicePolicy) ||
@@ -88,7 +88,7 @@ export function accountPractice(scope: AccountScope): PracticeClient {
     },
     confirm: (pair, review) => requestJson(`/api/v1/trade-previews/${pair.previewId}/confirm`, raw => {
       const receipt = checkReceipt(raw, pair.roundId);
-      if (receipt.previewId !== pair.previewId || (review && (review.preview.snapshot.snapshotId !== receipt.snapshot.snapshotId ||
+      if (receipt.previewId !== pair.previewId || (review && (receipt.approvalId !== review.preview.approvalId || review.preview.snapshot.snapshotId !== receipt.snapshot.snapshotId ||
         (['amountUsd', 'units', 'acceptedPrice', 'instrumentId', 'action', 'resultingCash', 'realizedPnlUsd', 'basisRemovedUsd', 'roundingResidualUsd'] as const)
           .some(key => review.preview[key] !== receipt[key])))) throw new Error('Receipt mismatch');
       return receipt;
@@ -112,6 +112,9 @@ export function accountPractice(scope: AccountScope): PracticeClient {
 }
 
 const messages: Record<string, string> = {
+  GUIDED_CONTROLS: 'Only your linked parent can change these rules or start a new guided round.',
+  GUIDANCE_CHANGED: 'This approval or agreement changed. Check Family & invitations and review again.',
+  EXCEPTION_UNNECESSARY: 'This amount now fits your rules. Review again without using an approval.',
   NETWORK: 'The practice service couldn’t be reached. Check your connection and refresh your portfolio.',
   TIMEOUT: 'The practice service took too long to respond. Check your portfolio before retrying.',
   DATABASE_UNAVAILABLE: 'Practice storage is unavailable. Refresh your portfolio when the service recovers.',

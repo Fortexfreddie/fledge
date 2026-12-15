@@ -207,7 +207,7 @@ Example: with $100 total value and no fees, a $20 purchase is a 20% position eve
 
 | ID | Requirement |
 | --- | --- |
-| LNK-01 | A signed-in guardian must be able to create a private, single-use invitation. A learner must sign in before completing pairing, with guest-data migration available. An expired, cancelled, already-used, or unauthorized invitation must not create a link; expiry duration remains OPEN-04. |
+| LNK-01 | A signed-in guardian can create a private, single-use invitation valid for 72 hours. The learner must sign in to complete pairing. Expired, cancelled, already-used or unauthorized invitations cannot create a link. Guest-data migration remains a separate requirement; no guest data is automatically attached. |
 | LNK-02 | Before accepting, the learner must see who they are linking with, the proposed practice rules, and what the guardian will be allowed to see. Access/rules activate only after explicit acceptance. Invitation possession alone must not grant access to the learner's data. |
 | LNK-03 | A learner must have no more than one active primary guardian. One guardian may manage multiple separately linked learners without combining portfolios, budgets, or approvals. Accepting a new invitation must not silently replace an existing guardian. |
 | LNK-04 | Pairing an existing solo learner must preserve their round, starting balance, holdings, and trade history. Accepted rules apply going forward, including a loss pause if its threshold is already reached by a valid valuation. No forced sale or new funding is created by pairing. |
@@ -221,7 +221,7 @@ Example: with $100 total value and no fees, a $20 purchase is a 20% position eve
 | REQ-02 | The linked guardian must be able to approve once, revise rules for future buys, or decline with an optional explanation. Approval is bounded to that learner, instrument, round, maximum spend, and identified rule breaches. Changing a rule or approving a request must not execute a trade. |
 | REQ-03 | A learner must be able to see the in-app response, cancel a pending request, and continue other permitted trades while waiting. A pending/approved request does not guarantee that cash, holdings, prices, or eligibility will still be unchanged when used. |
 | REQ-04 | Before using approval, refresh/revalidate the preview and obtain learner confirmation. Insufficient cash, insufficient units, invalid prices, other unapproved rule breaches, and an active loss pause remain blockers. A larger buy or different asset/round requires separate authorization. |
-| REQ-05 | A successful approved fill consumes the permission once; retries must not reuse it for another fill. Ending the round or unlinking cancels outstanding requests and invalidates unused approvals. Expiry durations and precise behavior after rule revisions remain OPEN-04; stale authority must never silently become blanket approval. |
+| REQ-05 | A successful approved fill consumes the permission once; retries cannot reuse it for another fill. Ending the round or unlinking cancels outstanding requests and approvals. Every agreement revision invalidates them. Only maximum purchase and allocation breaches can be covered, when enabled. |
 
 ### 6.8 Optional loss pause
 
@@ -241,6 +241,8 @@ Example: with $100 total value and no fees, a $20 purchase is a 20% position eve
 | RND-04 | After unlinking, the learner may start a new solo round or accept another guardian invitation. Other learners linked to the former guardian must be unaffected. Do not claim guardian controls prevent a learner from choosing a separate solo experience or using another service. |
 
 ### 6.10 Learning content and privacy
+
+**7C implementation note:** the [pilot](LEARNING_CURRICULUM.md) permits guest checks and optional local idea saves. Account attempts, notes, XP and reviews are private and server-backed. Daily comparison is unscored. No learning prerequisite, purchase, prediction, return or approval is needed to earn question credit. The broader agreed pairing, migration and recap requirements remain distinct from pilot delivery.
 
 | ID | Requirement |
 | --- | --- |
@@ -348,7 +350,7 @@ These items are explicitly unresolved. Do not describe the draft as fully implem
 | OPEN-01 | Authenticated catalog and endpoint coverage | Obtain the hackathon key and test the eight candidate instruments' prices, history coverage, IDs/mints, source availability, and plan permissions. Document which checks passed. Do not enable a failing asset or silently substitute another feed. Required before final catalog/feature acceptance. |
 | OPEN-02 | Equity-token units and corporate actions | Verify raw token-unit versus normalized/share-basis prices and historical adjustments, including splits/rebases. Select and document a consistent approach across fills, units, cost, charts, and performance. If an instrument cannot be supported accurately, agree a scope change. Required before accepting its trading/accounting. |
 | OPEN-03 | Price freshness and snapshot validity | Check actual endpoint update behavior/provider timestamps. Define per-source maximum age, preview validity, and sufficient valuation freshness for allocation/loss checks. A recent retrieval alone is not proof of a recent trade or market update. Required before stale-data/confirmation tests can pass. |
-| OPEN-04 | Invitation and exception lifetime | Agree expiration durations and exact invalidation/revalidation behavior after rule changes. Single use, round/learner/asset scope, explicit acceptance, no automatic trade, and invalidation on unlink/round end are already fixed. Required before pairing/approval acceptance. |
+| OPEN-04 | Resolved for guided-v1 (7D) | 72-hour invitation; 24 hours to decide, then 24 hours from approval to use. One open request per asset and link. The server checks current permission, learner, round, agreement revision, instrument, maximum spend, breaches, market eligibility and pause at preview and confirmation. Historical RAY authority remains separate. [Consent and controls](FAMILY_API.md) |
 | OPEN-05 | Numerical precision and amount validation | Agree virtual USD input precision, fractional-unit precision, minimum representable amounts, and rounding/reconciliation rules that support small budgets and BTC fractions without negative balances or phantom value. Required before accounting acceptance. |
 | OPEN-06 | Personal-data lifecycle and real-user privacy | Determine authentication data, storage/retention/deletion behavior, applicable launch geography, and child-privacy obligations without treating no age question as compliance. Archiving does not override lawful deletion. Required before real-user deployment/research; use fictional profiles for the hackathon demo. |
 | OPEN-07 | Product-need and usability validation | Test whether learners/guardians understand the practice model, tokenized exposure, privacy boundaries, and rule/request flow. Record feedback without claiming educational effectiveness or real-investing readiness from simulated returns. |

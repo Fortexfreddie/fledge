@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { bigserial, boolean, check, foreignKey, index, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
-import type { AccountRole, LearningNotebookEntry, PrivateBuyContent, ReferenceSnapshot, Rules, TradeCommand } from '@fledge/contracts';
+import type { AccountRole, GuidedTerms, GuidedRequest, Restriction, LearningNotebookEntry, PrivateBuyContent, ReferenceSnapshot, Rules, TradeCommand } from '@fledge/contracts';
 import type { TradeCalculation, Valuation } from '@fledge/simulation-core';
 import type { ReplayState } from '../modules/replay/replay-workflow';
 import type { PinnedLearningActivity } from '../modules/learning/content';
@@ -72,6 +72,7 @@ export const learnerStates = pgTable('learner_states', {
 });
 
 export const familyInvitations = pgTable('family_invitations', {
+  proposal: jsonb('proposal').$type<{ terms: GuidedTerms; upgradeLinkId?: string }>(),
   id: uuid('id').primaryKey(),
   guardianId: uuid('guardian_id').notNull().references(() => accounts.id),
   tokenHash: text('token_hash').notNull().unique(),
@@ -87,6 +88,7 @@ export const familyInvitations = pgTable('family_invitations', {
 ]);
 
 export const familyLinks = pgTable('family_links', {
+  guidedRevision: integer('guided_revision'), historical: boolean('historical').notNull().default(true),
   id: uuid('id').primaryKey(),
   invitationId: uuid('invitation_id').notNull().unique().references(() => familyInvitations.id),
   guardianId: uuid('guardian_id').notNull().references(() => accounts.id),
@@ -111,7 +113,10 @@ export const familyLinks = pgTable('family_links', {
 ]);
 
 export const rounds = pgTable('rounds', {
+  // Drizzle detects missing left-joined rows from the first column. Keep the
+  // non-null identity first so independent rounds survive list projections.
   id: uuid('id').primaryKey(), ownerId: uuid('owner_id').notNull().references(() => learnerStates.accountId),
+  guidedLinkId: uuid('guided_link_id').references(() => familyLinks.id),
   startingCash: numeric('starting_cash').notNull(), cash: numeric('cash').notNull(),
   status: text('status', { enum: ['active', 'archived'] }).notNull().default('active'),
   paused: boolean('paused').notNull().default(false),
@@ -137,6 +142,34 @@ export const instruments = pgTable('instruments', {
   validationStatus: text('validation_status').notNull().default('unvalidated'),
   tradeEnabled: boolean('trade_enabled').notNull().default(false)
 }, (t) => [check('no_unvalidated_trading', sql`NOT ${t.tradeEnabled} OR ${t.validationStatus} = 'validated'`)]);
+
+export const agreements = pgTable('guided_agreements', {
+  linkId: uuid('link_id').notNull().references(() => familyLinks.id), revision: integer('revision').notNull(),
+  invitationId: uuid('invitation_id').notNull().references(() => familyInvitations.id),
+  roundId: uuid('round_id').notNull(), learnerId: uuid('learner_id').notNull(),
+  ruleVersion: integer('rule_version').notNull(), terms: jsonb('terms').$type<GuidedTerms>().notNull(),
+  consent: text('consent').notNull(), changedAt: time('changed_at').notNull()
+}, t => [
+  primaryKey({ columns: [t.linkId, t.revision] }),
+  unique('guided_scope').on(t.linkId, t.revision, t.roundId, t.learnerId),
+  foreignKey({ name: 'guided_owner', columns: [t.roundId, t.learnerId], foreignColumns: [rounds.id, rounds.ownerId] }),
+  check('guided_version', sql`${t.revision} > 0 AND ${t.ruleVersion} >= 0 AND ${t.terms}->>'mode' = 'guided-v1'`)
+]);
+
+export const exceptions = pgTable('guided_requests', {
+  id: uuid('id').primaryKey(), linkId: uuid('link_id').notNull(), revision: integer('revision').notNull(),
+  learnerId: uuid('learner_id').notNull(), roundId: uuid('round_id').notNull(),
+  instrumentId: text('instrument_id').notNull().references(() => instruments.id),
+  impact: jsonb('impact').$type<Restriction>().notNull(), status: text('status').$type<GuidedRequest['status']>().notNull(),
+  sharedMessage: text('shared_message'), guardianMessage: text('guardian_message'),
+  createdAt: time('created_at').notNull(), expiresAt: time('expires_at').notNull(), decidedAt: time('decided_at')
+}, t => [
+  foreignKey({ name: 'guided_request_scope', columns: [t.linkId, t.revision, t.roundId, t.learnerId],
+    foreignColumns: [agreements.linkId, agreements.revision, agreements.roundId, agreements.learnerId] }),
+  uniqueIndex('guided_open_asset').on(t.linkId, t.instrumentId).where(sql`${t.status} IN ('pending','approved')`),
+  index('guided_activity').on(t.linkId, t.createdAt),
+  check('guided_status', sql`${t.status} IN ('pending','approved','declined','expired','cancelled','invalidated','used') AND ${t.expiresAt} > ${t.createdAt}`)
+]);
 
 export const snapshots = pgTable('reference_snapshots', {
   id: uuid('id').primaryKey(), instrumentId: text('instrument_id').notNull().references(() => instruments.id),
@@ -166,6 +199,7 @@ export const previewLearning = pgTable('preview_learning', {
 
 export const fills = pgTable('fills', {
   id: uuid('id').primaryKey(), sequence: bigserial('sequence', { mode: 'bigint' }).notNull().unique(),
+  approvalId: uuid('approval_id').unique().references(() => exceptions.id),
   previewId: uuid('preview_id').notNull().unique().references(() => previews.id),
   roundId: uuid('round_id').notNull().references(() => rounds.id), ownerId: uuid('owner_id').notNull().references(() => accounts.id),
   instrumentId: text('instrument_id').notNull().references(() => instruments.id),

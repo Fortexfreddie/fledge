@@ -66,7 +66,8 @@ function observationId(key: unknown) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-function snapshot({ instrument, retrievedAt }: ReplayHistory, point: ReplayObservation): Extract<SimulationSnapshot, { validationStatus: 'historical-replay' }> {
+type Evidence = Pick<ReplayHistory, 'instrument' | 'retrievedAt'>;
+function snapshot({ instrument, retrievedAt }: Evidence, point: ReplayObservation): Extract<SimulationSnapshot, { validationStatus: 'historical-replay' }> {
   const { id, source } = instrument;
   const common = {
     instrumentId: id, snapshotId: point.id, decimalPrice: point.priceUsd, currency: 'USD',
@@ -145,18 +146,41 @@ export class LabService {
     const comparison = history.observations.find(o => o.id === scenario.comparisonId);
     if (!opening || !comparison) throw new ApiError(409, 'REPLAY_OBSERVATION_CHANGED', 'Reload history and select two available observations.');
     if (opening.date >= comparison.date) throw new ApiError(400, 'VALIDATION_ERROR', 'The comparison must be later than the opening.');
+    return replayResultSchema.parse({ scenario, opening, comparison, ...evaluateReplay(history, opening, comparison, scenario) });
+  }
+}
+
+export const replayPolicyVersion = policy.numeric.version;
+
+/** A change of policy, source, dates or decimal closes must never silently reprice a published lesson. */
+export function recordedPair(id: InstrumentId, retrievedAt: string, prices: readonly [string, string], ids: readonly [string, string]) {
+  const instrument = catalog.instruments.find(i => i.id === id);
+  if (!instrument?.eligible || instrument.source.kind !== 'pool-close') throw new Error('Unknown recorded market');
+  const { source } = instrument;
+  function point(index: 0 | 1): ReplayObservation {
+    const start = Date.UTC(2026, 11, 5 + index), end = start + day, at = new Date(start).toISOString();
+    const priceUsd = prices[index];
+    if (Date.parse(retrievedAt) < end || observationId([policy.numeric.version, id, source, 'USD', at, end, priceUsd]) !== ids[index]) {
+      throw new Error('Recorded observation identity changed');
+    }
+    return { id: ids[index], date: isoDate(start), at, priceUsd, periodEnd: new Date(end).toISOString(), completed: true };
+  }
+  return { instrument, retrievedAt, opening: point(0), comparison: point(1) };
+}
+
+export function evaluateReplay(history: Evidence, opening: ReplayObservation, comparison: ReplayObservation,
+  scenario: Pick<ReplayScenario, 'startingCashUsd' | 'openingBuyUsd' | 'limitPercent' | 'amountUsd'>) {
     const ledger = singleAsset(policy, scenario.startingCashUsd, scenario.openingBuyUsd, snapshot(history, opening));
     const mark = snapshot(history, comparison);
     const initial = ledger.describe(snapshot(history, opening)), before = ledger.describe(mark);
     const cap = { ...noRules, maxAllocationPercent: scenario.limitPercent };
     const room = new D(scenario.limitPercent).minus(before.allocationPercent);
-    return replayResultSchema.parse({
-      scenario, opening, comparison, initial, before, openingResidualUsd: ledger.openingResidualUsd,
+    return {
+      initial, before, openingResidualUsd: ledger.openingResidualUsd,
       priceChangePercent: new D(comparison.priceUsd).minus(opening.priceUsd).times(100).div(opening.priceUsd).toFixed(),
       portfolioChangeUsd: new D(before.portfolioValueUsd).minus(initial.portfolioValueUsd).toFixed(),
       alreadyOverLimit: room.lt(0), availableAllocationPercent: D.max(room, 0).toFixed(), maxAllowedBuyUsd: ledger.maximum(mark, cap),
       purchase: scenario.amountUsd ? ledger.preview(mark, scenario.amountUsd, cap) : null,
       unitScale: policy.numeric.unitScale, modeledFeesAndSlippage: false, attribution
-    });
-  }
+    };
 }

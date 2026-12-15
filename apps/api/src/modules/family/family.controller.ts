@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiBody, ApiCookieAuth, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
-import { acceptedOffer, cancelledOffer, endedLink, familyOffer, familyOverview, issuedOffer, opaqueId, parentDashboard } from '@fledge/contracts';
+import { acceptedOffer, cancelledOffer, endedLink, familyOffer, familyOverview, guidedInvitation, guidedOffer, issuedGuidance, issuedOffer, opaqueId, parentDashboard } from '@fledge/contracts';
 import { z } from 'zod';
 import { ApiErrorResponse } from '../../platform/api-error-response';
 import { Actor, OwnerGuard, type VerifiedActor } from '../../platform/identity';
@@ -8,11 +8,13 @@ import { openApiSchema, ZodPipe } from '../../platform/zod.pipe';
 import { tokenSchema } from '../auth/security';
 import { lessonAllocationLimitSchema, replayTerms } from '../replay/lesson-math';
 import { FamilyService } from './family.service';
+import { guidedAction, guidedPractice, guidedScope, type GuidedAction } from '@fledge/contracts';
+import { GuidanceService } from './guidance.service';
 
-const create = z.strictObject({ limitPercent: lessonAllocationLimitSchema.default(replayTerms.limitPercent) });
+const create = z.union([guidedInvitation, z.strictObject({ limitPercent: lessonAllocationLimitSchema.default(replayTerms.limitPercent) })]);
 const preview = z.strictObject({ token: tokenSchema });
 const confirmed = z.strictObject({ confirmed: z.literal(true) });
-const accept = confirmed.extend({ token: tokenSchema, invitationId: opaqueId });
+const accept = confirmed.extend({ token: tokenSchema, invitationId: opaqueId, consent: guidedOffer.shape.consent.optional() });
 
 @ApiTags('Account family connections')
 @ApiCookieAuth('session')
@@ -22,7 +24,22 @@ const accept = confirmed.extend({ token: tokenSchema, invitationId: opaqueId });
 @UseGuards(OwnerGuard)
 @Controller('api/v1/family')
 export class FamilyController {
-  constructor(private readonly families: FamilyService) {}
+  constructor(private readonly families: FamilyService, private readonly guidance: GuidanceService) {}
+
+  @Post('links/:id/practice')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Refresh this guided round and evaluate its loss limit' })
+  @ApiOkResponse({ schema: openApiSchema(guidedPractice) })
+  refresh(@Actor() actor: VerifiedActor, @Param('id', new ZodPipe(opaqueId)) id: string, @Body(new ZodPipe(z.strictObject({}))) _body: unknown) {
+    return this.guidance.refresh(actor.accountId, id);
+  }
+
+  @Post('links/:id/practice/actions')
+  @HttpCode(200)
+  @ApiBody({ schema: openApiSchema(guidedAction) })
+  act(@Actor() actor: VerifiedActor, @Param('id', new ZodPipe(opaqueId)) id: string, @Body(new ZodPipe(guidedAction)) body: GuidedAction) {
+    return this.guidance.act(actor.accountId, id, body);
+  }
 
   @Get()
   @ApiOperation({ summary: 'Recover your active family connections and the links to your archived learner lessons' })
@@ -30,18 +47,19 @@ export class FamilyController {
   family(@Actor() actor: VerifiedActor) { return this.families.family(actor.accountId); }
 
   @Post('invitations')
-  @ApiOperation({ summary: 'Create a private one-use invitation with an allocation limit, valid for 72 hours' })
+  @ApiOperation({ summary: 'Propose guided-v1 practice or a historical lesson, valid for 72 hours' })
   @ApiBody({ schema: openApiSchema(create) })
-  @ApiCreatedResponse({ description: 'Shows what the recipient will see, plus the invitation token for manual sharing. The server returns the token once.', schema: openApiSchema(issuedOffer) })
+  @ApiCreatedResponse({ description: 'Invitation token returned once for manual sharing.', schema: openApiSchema(z.union([issuedGuidance, issuedOffer])) })
   invite(@Actor() actor: VerifiedActor, @Body(new ZodPipe(create)) body: z.infer<typeof create>) {
-    return this.families.invite(actor.accountId, body.limitPercent);
+    // The non-null historical column is unused for guided-only links.
+    return 'terms' in body ? this.families.invite(actor.accountId, replayTerms.limitPercent, body) : this.families.invite(actor.accountId, body.limitPercent);
   }
 
   @Post('invitations/preview')
   @HttpCode(200)
   @ApiOperation({ summary: 'Review the inviting account email, financial terms and sharing permissions before acceptance' })
   @ApiBody({ schema: openApiSchema(preview) })
-  @ApiOkResponse({ schema: openApiSchema(familyOffer) })
+  @ApiOkResponse({ schema: openApiSchema(z.union([guidedOffer, familyOffer])) })
   @ApiErrorResponse(404, 'FAMILY_INVITATION_UNAVAILABLE when the private code is unknown, expired, cancelled or already accepted.')
   @ApiErrorResponse(409, 'FAMILY_SELF_LINK when the same account issued the invite.')
   preview(@Actor() actor: VerifiedActor, @Body(new ZodPipe(preview)) body: z.infer<typeof preview>) {
@@ -50,13 +68,13 @@ export class FamilyController {
 
   @Post('invitations/accept')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Accept the reviewed invitation and start one account-linked historical lesson' })
+  @ApiOperation({ summary: 'Accept reviewed terms for the learner’s round or historical lesson' })
   @ApiBody({ schema: openApiSchema(accept) })
   @ApiOkResponse({ schema: openApiSchema(acceptedOffer) })
   @ApiErrorResponse(404, 'FAMILY_INVITATION_UNAVAILABLE when the code and reviewed invitation ID do not match an available invitation.')
   @ApiErrorResponse(409, 'FAMILY_ALREADY_LINKED or FAMILY_SELF_LINK. End the existing connection before accepting a different guardian.')
   accept(@Actor() actor: VerifiedActor, @Body(new ZodPipe(accept)) body: z.infer<typeof accept>) {
-    return this.families.accept(actor.accountId, body.token, body.invitationId);
+    return this.families.accept(actor.accountId, body.token, body.invitationId, body.consent);
   }
 
   @Post('invitations/:id/cancel')
@@ -72,13 +90,13 @@ export class FamilyController {
 
   @Post('links/:id/unlink')
   @HttpCode(200)
-  @ApiOperation({ summary: 'End an active connection, cancel outstanding permission and archive the lesson for the learner' })
+  @ApiOperation({ summary: 'End a connection, cancel outstanding permission and archive guided records' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiBody({ schema: openApiSchema(confirmed) })
+  @ApiBody({ schema: openApiSchema(confirmed.extend({ guided: guidedScope.optional() })) })
   @ApiOkResponse({ schema: openApiSchema(endedLink) })
   @ApiErrorResponse(404, 'FAMILY_LINK_NOT_FOUND if the connection is inactive or belongs to another account.')
-  unlink(@Actor() actor: VerifiedActor, @Param('id', new ZodPipe(opaqueId)) id: string, @Body(new ZodPipe(confirmed)) _confirmation: unknown) {
-    return this.families.unlink(actor.accountId, id);
+  unlink(@Actor() actor: VerifiedActor, @Param('id', new ZodPipe(opaqueId)) id: string, @Body(new ZodPipe(confirmed.extend({ guided: guidedScope.optional() }))) body: { guided?: z.infer<typeof guidedScope> }) {
+    return this.families.unlink(actor.accountId, id, body.guided);
   }
 }
 

@@ -50,6 +50,13 @@
       "when": 1797092830203,
       "tag": "0006_learning_first_answer",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797274480664,
+      "tag": "0007_guided_practice",
+      "breakpoints": true
     }
   ]
 }

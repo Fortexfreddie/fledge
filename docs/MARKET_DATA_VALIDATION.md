@@ -1,4 +1,6 @@
-# CoinGecko authenticated validation — December 6, 2026
+# CoinGecko authenticated validation - December 6, 2026
+
+**December 14 update:** the running Lab returned validated RAY and JUP fixed-pool histories and both `$3` previews. [Observation identity, exact prices and boundaries](MARKET_MISSIONS.md). The daily question used December 12–13 closes, separate from the recorded December 5–6 mission. This adds no current-price policy or instrument approval.
 
 **Phase 4 update (December 14):** [Current eligibility and evidence](PAPER_TRADING.md#market-capability) supersede the original gates below for five selected USD references. In particular, the JUP and RAY current sources changed to timestamped exact-mint aggregates. The original on-chain observations below were never promoted to executable quotes.
 

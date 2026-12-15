@@ -60,7 +60,7 @@ export function AccountControl() {
         <Link className={row} to="/account">Your account <Icon name="caret" size={16} /></Link>
         {(session.account.role === 'parent' || family.profile?.linkedLearners || family.profile?.openInvitations || family.profile?.lastLinkEndedAt) ?
           <Link className={row} to="/parent">Parent dashboard <Icon name="caret" size={16} /></Link> : null}
-        <Link className={row} to="/family">{family.profile?.hasParent ? 'My guided lesson' : 'Family & invitations'} <Icon name="caret" size={16} /></Link>
+        <Link className={row} to="/family">Family &amp; invitations <Icon name="caret" size={16} /></Link>
         {family.error && <Button variant="ghost" onClick={() => void family.refresh()}>Retry family status</Button>}
         <Button className="mt-2 w-full" variant="secondary" disabled={!!pending} onClick={() => void signOut()}>{pending === 'sign-out' ? 'Signing out…' : 'Sign out'}</Button>
         {error && <p role="alert" className="mt-3 text-caption text-loss">{error}</p>}

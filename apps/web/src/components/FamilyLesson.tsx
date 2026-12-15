@@ -233,7 +233,7 @@ export function GuidedLesson({ client, link }: { client: FamilyClient; link: Fam
       {!lesson.endedAt && !lesson.outcome && lesson.role === 'learner' &&
         <LearnerChoice key={lesson.version} {...{ client, link, lesson, send }} refresh={() => void refresh(true)} />}
       {busy && <p role="status" className="mt-3">Saving your decision…</p>}
-      {!lesson.endedAt && <div className="mt-5 border-t-2 border-line pt-3">
+      {!lesson.endedAt && !link.guided && <div className="mt-5 border-t-2 border-line pt-3">
         {ending ? <div className="space-y-3">
           <p role="status">End this link? The parent loses access. Open requests and unused approvals are cancelled. The learner keeps a read-only archive. Anything already copied can’t be recalled. Solo practice stays separate.</p>
           <div className="flex flex-wrap gap-3">

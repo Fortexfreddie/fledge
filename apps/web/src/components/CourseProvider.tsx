@@ -49,6 +49,7 @@ function learningMessage(error: unknown): string {
       case 'LEARNING_TIME_ZONE_LOCKED': return 'Your first learning day has fixed your time zone.';
       case 'VALIDATION_ERROR': return 'Check your entry and try again.';
       case 'LEARNING_CHOICE_INVALID': return 'Choose one of the listed answers.';
+      case 'MISSION_EXPIRED': return 'That market example expired. Reopen it to see the latest available dates.';
       case 'IDEMPOTENCY_CONFLICT': return 'This request doesn’t match the saved one. Reopen the activity to check your progress.';
     }
     if (error.uncertain) return 'We couldn’t confirm the result. Try the same request again.';
@@ -116,7 +117,7 @@ interface CommandFailure {
 }
 
 /** Single-flight per form. A lost response may already be committed; only replay the original command. */
-export function useLearningCommand(target: 'account' | 'attempt' = 'account') {
+export function useLearningCommand(target: 'account' | 'attempt' | 'public' = 'account') {
   const { scope, changed, reload } = useCourse();
   const { refresh, pending: accountPending } = useSession();
   const [failure, setFailure] = useState<CommandFailure>();
@@ -138,7 +139,8 @@ export function useLearningCommand(target: 'account' | 'attempt' = 'account') {
       if (scope?.signal.aborted || signal.aborted) return;
       const result = await send(signal);
       if (scope?.signal.aborted || signal.aborted) return;
-      if (scope) changed();
+      // Attempt-local hints and misses do not change awards, reviews or completion.
+      if (scope && target !== 'public' && !(target === 'attempt' && result && typeof result === 'object' && 'correct' in result && result.correct !== true)) changed();
       accept(result, replay);
     } catch (err) {
       if (scope?.signal.aborted || signal.aborted) return;

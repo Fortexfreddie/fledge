@@ -1,6 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { instrumentId, type PrivateBuyContent, type TradeCommand } from '@fledge/contracts';
+import { instrumentId, type PrivateBuyContent, type Restriction, type TradeCommand } from '@fledge/contracts';
+import { ApiError } from '../lib/api';
+import { familyError } from '../lib/family';
+import { useFamily } from './FamilyProvider';
+import { Impact } from './GuidedPractice';
 import { practiceNumeric, validateAmount } from '@fledge/simulation-core';
 import { capabilities } from '../lib/capabilities';
 import { estimateUnits } from '../lib/decimal';
@@ -9,7 +13,7 @@ import { readablePrice } from '../lib/marketNumbers';
 import { describeDisabledReasons, mapTradeError, type Review } from '../lib/trading';
 import { useMarketPrice } from '../lib/useMarketData';
 import { Icon } from './Icon';
-import { Credit, PracticeStatus, Terms, usd, when } from './PracticeDetails';
+import { Credit, PracticeStatus, RuleSummary, Terms, usd, when } from './PracticeDetails';
 import { usePractice } from './PracticeProvider';
 import { Button, ButtonLink, Card, Chip, cx } from './ui';
 
@@ -21,9 +25,15 @@ export function TradeTicket({ instrument }: { instrument: CatalogInstrument }) {
 function Ticket({ instrument }: { instrument: CatalogInstrument }) {
   const practice = usePractice();
   const { data, client, ready, receipt, guest } = practice;
+  const family = useFamily();
+  const chosen = family.selection?.roundId === data?.round.roundId && family.selection?.asset === instrument.id ? family.selection : undefined;
+  const [approval, setApproval] = useState(chosen?.approvalId);
+  const [impact, setImpact] = useState<Restriction>();
+  const [shared, setShared] = useState('');
+  const [sent, setSent] = useState(false);
   const price = useMarketPrice(instrument.id);
   const [action, setAction] = useState<'buy' | 'sell'>('buy');
-  const [amount, setAmount] = useState('10');
+  const [amount, setAmount] = useState(chosen?.amount ?? '10');
   const [all, setAll] = useState(false);
   const [reason, setReason] = useState<PrivateBuyContent['reason'] | ''>('');
   const [note, setNote] = useState('');
@@ -56,18 +66,36 @@ function Ticket({ instrument }: { instrument: CatalogInstrument }) {
     if (preview || currentReceipt || message) heading.current?.focus();
   }, [preview, currentReceipt, message]);
 
-  async function submit() {
+  useEffect(() => { if (chosen) family.clearSelection(); }, [chosen]);
+  async function ask() {
+    if (!impact?.canRequest || !family.client || busy.current || blocked) return;
+    busy.current = true; setPending(true); setMessage('');
+    try {
+      await family.client.request(impact, shared);
+      setShared(''); setImpact(undefined); setSent(true);
+      void family.changed(false);
+    } catch (err) {
+      setMessage(err instanceof ApiError && ['INSUFFICIENT_CASH','PRICE_UNAVAILABLE','PRICE_STALE','VALUATION_INCOMPLETE'].includes(err.code) ? mapTradeError(err) : familyError(err));
+      setImpact(undefined); void practice.refresh();
+    } finally { busy.current = false; setPending(false); }
+  }
+  async function submit(approvalId = approval) {
     if (blocked || busy.current || !client || !data || !available || restriction) return;
     if (action === 'buy' && !reason) { setMessage('Choose a reason for this practice buy.'); return; }
     busy.current = true; setPending(true); setMessage('');
     try {
       const command: TradeCommand = { contractVersion: '1', action, instrumentId: instrumentId.parse(instrument.id), closePosition: close,
+        ...(approvalId && action === 'buy' && { approvalId }),
         ...(!close && { amountUsd: validateAmount(amount, practiceNumeric) }),
         ...(action === 'buy' && reason && { privateContent: { reason, ...(note && { note }) } }) };
       const next = await client.preview(data, command);
-      setReview(next);
+      setReview(next); setImpact(undefined); setApproval(undefined);
       if (next.preview.stateVersion !== data.round.stateVersion) void practice.refresh();
     } catch (error) {
+      setApproval(undefined); setImpact(undefined);
+      if (error instanceof ApiError && error.impact && error.impact.roundId === data.round.roundId && error.impact.instrumentId === instrument.id) {
+        setImpact(error.impact); heading.current?.focus(); return;
+      }
       setMessage(mapTradeError(error));
       if (error && typeof error === 'object' && 'code' in error && ['LOSS_PAUSED', 'ROUND_CHANGED', 'REFRESH_REQUIRED', 'ROUND_ARCHIVED'].includes(String(error.code))) void practice.refresh();
     } finally { busy.current = false; setPending(false); }
@@ -88,13 +116,30 @@ function Ticket({ instrument }: { instrument: CatalogInstrument }) {
         <Icon name="lock" size={20} className="mt-0.5 shrink-0 text-learn-text" />
         <div className="min-w-0 flex-1">
           <h2 className="text-title" tabIndex={-1} ref={heading}>Practice {instrument.symbol}</h2>
-          <p className="mt-1 text-caption font-bold text-ink-soft">Virtual USD only · {guest ? 'saved in this browser' : 'your solo practice'}</p>
+          <p className="mt-1 text-caption font-bold text-ink-soft">Virtual USD only · {guest ? 'saved in this browser' : round?.guidedLinkId ? 'guided practice' : ready ? 'your independent practice' : 'checking practice'}</p>
         </div>
         <Chip>Practice</Chip>
       </div>
       <PracticeStatus />
+      {round?.guidedLinkId && <details className="mt-3 text-caption"><summary className="cursor-pointer py-2 font-bold text-brand-text">Agreed limits &amp; requests</summary><RuleSummary rules={round.rules} /><ButtonLink to="/family" variant="ghost">Family &amp; invitations</ButtonLink></details>}
       {message && !practice.pending && !currentReceipt && <p className="mt-3 text-caption font-bold text-loss" role="alert">{message}</p>}
-      {currentReceipt ? <div className="mt-4 space-y-3">
+      {sent ? <div className="mt-4 space-y-3 text-caption">
+        <p role="status">Waiting for parent · No purchase made. Refresh Family to check the decision. Other permitted trades are still available.</p>
+        <ButtonLink to="/family">View request</ButtonLink><Button variant="secondary" onClick={() => setSent(false)}>Change amount</Button>
+      </div> : impact ? <fieldset disabled={pending} className="mt-4 min-w-0 space-y-3 text-caption">
+        <h3 role="status" className="text-body font-extrabold">{usd(impact.amountUsd)} of {instrument.symbol} is outside your limits</h3>
+        <Impact value={impact} />
+        <p>As prices move, your holdings and portfolio value change. This can change the amount that fits even when cash stays the same.</p>
+        <ButtonLink to="/learn/three-dollars" variant="ghost" size="sm">Why did my limit change?</ButtonLink>
+        {/[1-9]/.test(impact.maxAllowedBuyUsd) && <Button className="w-full" onClick={() => { setAmount(impact.maxAllowedBuyUsd); setImpact(undefined); }}>Try {usd(impact.maxAllowedBuyUsd)}</Button>}
+        {impact.availableApprovalId ? <Button variant="secondary" onClick={() => void submit(impact.availableApprovalId!)}>Review with one-time approval</Button> : impact.canRequest ? <>
+          <label className="block font-bold">Message shared with your parent (optional)<textarea className="field mt-1 w-full" maxLength={400} value={shared} onChange={e => setShared(e.target.value)} /></label>
+          <p>Shares this financial example and message only. Your reason and note stay private. You still decide after approval.</p>
+          <Button variant="secondary" onClick={() => void ask()}>{pending ? 'Checking…' : 'Request an exception'}</Button>
+        </> : impact.outstanding ? <ButtonLink to="/family" variant="secondary">Check existing request</ButtonLink> : <p>No exception available under this agreement.</p>}
+        <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setImpact(undefined)}>Change amount</Button>
+          <Button variant="ghost" onClick={() => { setImpact(undefined); setNote(''); setShared(''); setReason(''); setAmount(''); }}>Cancel</Button></div>
+      </fieldset> : currentReceipt && !approval ? <div className="mt-4 space-y-3">
         <h3 role="status" className="text-title">Practice {currentReceipt.action} recorded</h3>
         <Terms trade={currentReceipt} />
         <ButtonLink to="/portfolio" className="w-full">View portfolio</ButtonLink>
@@ -114,7 +159,7 @@ function Ticket({ instrument }: { instrument: CatalogInstrument }) {
         <fieldset disabled={blocked} className="min-w-0">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Buy or sell">
             {(['buy', 'sell'] as const).map(option => <button key={option} type="button" className={cx('pill min-h-11 flex-1', action === option && 'pill-active')} aria-pressed={action === option}
-              onClick={() => { setAction(option); setMessage(''); setAll(false); }}>Practice {option}</button>)}
+              onClick={() => { setAction(option); setApproval(undefined); setMessage(''); setAll(false); }}>Practice {option}</button>)}
           </div>
           <p className="num mt-3 text-caption font-bold">Available cash: {usd(round.cash)}</p>
           <p className="num text-caption text-ink-soft">Held: {position?.units ?? '0'} {instrument.symbol}</p>
@@ -123,12 +168,13 @@ function Ticket({ instrument }: { instrument: CatalogInstrument }) {
           </label>}
           {!close && <>
             <label className="mt-4 block text-caption font-extrabold text-ink-soft">Amount in practice dollars
-              <input className="field mt-1 block w-full min-w-0" inputMode="decimal" maxLength={10} value={amount} onChange={e => setAmount(e.target.value)} />
+              <input className="field mt-1 block w-full min-w-0" inputMode="decimal" maxLength={10} value={amount} onChange={e => { setApproval(undefined); setAmount(e.target.value); }} />
             </label>
-            <div className="mt-2 flex flex-wrap gap-2">{['5', '10', '25'].map(n => <button key={n} type="button" className={cx('pill', amount === n && 'pill-active')} aria-pressed={amount === n} onClick={() => setAmount(n)}>${n}</button>)}</div>
+            <div className="mt-2 flex flex-wrap gap-2">{['5', '10', '25'].map(n => <button key={n} type="button" className={cx('pill', amount === n && 'pill-active')} aria-pressed={amount === n} onClick={() => { setApproval(undefined); setAmount(n); }}>${n}</button>)}</div>
           </>}
           {action === 'buy' && <>
-            <label className="mt-4 block text-caption font-extrabold text-ink-soft">Why are you practising this buy?
+            {approval && <p className="mt-2 text-caption">One-time approval selected. Review the latest price before deciding.</p>}
+            <label className="mt-4 block text-caption font-extrabold text-ink-soft">{round.guidedLinkId ? 'Your private reason' : 'Why are you practising this buy?'}
               <select className="field mt-1 block w-full min-w-0" value={reason} onChange={e => setReason(e.target.value as typeof reason)}>
                 <option value="">Choose a reason</option><option value="learn">I want to learn how it works</option>
                 <option value="understand-business">I want to understand the business</option><option value="diversify">I’m spreading practice money out</option><option value="other">Another reason</option>

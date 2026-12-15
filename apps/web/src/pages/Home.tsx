@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { lessonSummaries } from '../lib/content';
 import { useMarketCatalog } from '../lib/useMarketData';
 import { Icon } from '../components/Icon';
-import { useLearning } from '../components/LearningProvider';
 import { LessonCard } from '../components/LessonCard';
 import { ChartSkeleton, MarketView } from '../components/MarketView';
 import { MarketWatch } from '../components/MarketWatch';
@@ -63,7 +61,6 @@ function MarketViewSkeleton() {
 
 export function Home() {
   const catalog = useMarketCatalog();
-  const { state } = useLearning();
   const [search, setSearch] = useSearchParams();
   const selectedId = search.get('asset') ?? 'bitcoin';
   const chart = useRef<HTMLDivElement>(null);
@@ -81,8 +78,6 @@ export function Home() {
 
   const instruments = catalog.data?.instruments ?? [];
   const selected = instruments.find(instrument => instrument.id === selectedId) ?? instruments[0];
-  const nextLesson = lessonSummaries.find(lesson => !state.completedLessonIds.includes(lesson.id)) ?? lessonSummaries[0];
-  const completed = state.completedLessonIds.length;
 
   function askWhy(question: string) {
     setPrefill(current => ({ token: current.token + 1, text: question }));
@@ -144,7 +139,7 @@ export function Home() {
 
         <div ref={sidebar} className="min-w-0 space-y-6 lg:data-[fits]:sticky lg:data-[fits]:top-[20px]" id="tour-portfolio">
           <PracticePortfolio />
-          {nextLesson && <LessonCard lesson={nextLesson} completed={completed} total={lessonSummaries.length} />}
+          <LessonCard />
         </div>
       </div>
 

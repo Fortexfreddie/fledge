@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { BackLink, CourseHeading, courseLink } from '../components/CourseControls';
 import { AmountField, Comparison, Decision, ReplayStatus, labelClass, summaryClass, useReplayRead } from '../components/ReplayControls';
 import { Credit, DateChoices, HistoryInfo, PoolInfo } from '../components/ReplayHistory';
-import { Button, Card, Coin, RangePill, SectionHeading } from '../components/ui';
+import { Button, ButtonLink, Card, Coin, RangePill, SectionHeading } from '../components/ui';
 import {
   displayValue, getLabCatalog, getObservations, getRecordedLesson, labPreview, recordedPreview, replayAmount, replayContext, replayLimit, replayReturn, replayScenarioSchema,
   type RecordedLesson, type ReplayDays, type ReplayHistory, type ReplayInstrument
@@ -71,12 +71,12 @@ function Scenario({ history, reload }: { history: ReplayHistory; reload: () => v
   const [amount, setAmount] = useState('5.00');
   const [kept, setKept] = useState(false);
   const [openingId, setOpening] = useState(observations[0]!.id);
-  const [comparisonId, setComparison] = useState(observations.at(-1)!.id);
+  const [comparisonId, setComparison] = useState(observations[1]!.id);
   const first = observations.find(o => o.id === openingId)!;
   const second = observations.find(o => o.id === comparisonId)!;
   function dates(a: string, b: string) { setKept(false); setOpening(a); setComparison(b); }
   function reset() {
-    dates(observations[0]!.id, observations.at(-1)!.id);
+    dates(observations[0]!.id, observations[1]!.id);
     setTerms(defaults); setAmount('5.00');
   }
   const invalidAmount = !replayAmount.safeParse(amount).success;
@@ -89,7 +89,7 @@ function Scenario({ history, reload }: { history: ReplayHistory; reload: () => v
   // Typing another amount does not invalidate the historical comparison.
   // Never carry a previous decision or a different set of terms forward.
   const previous = request.previous?.scenario;
-  const result = request.data ?? (scenario && previous?.openingId === openingId && previous.comparisonId === comparisonId
+  const result = request.data ?? (!request.error && scenario && previous?.openingId === openingId && previous.comparisonId === comparisonId
     && previous.startingCashUsd === terms.startingCashUsd && previous.openingBuyUsd === terms.openingBuyUsd
     && previous.limitPercent === terms.limitPercent ? request.previous : undefined);
   const status = scenario ? <ReplayStatus {...request} reload={request.changed ? reload : request.reload} loading="Comparing your choices…" /> :
@@ -98,6 +98,8 @@ function Scenario({ history, reload }: { history: ReplayHistory; reload: () => v
     <Card className={`${card} lg:col-span-2`}>
       <SectionHeading title="What if you held on?" action={<Coin symbol={instrument.symbol} />} />
       <p className="mt-2 text-body text-ink-soft">{scenario ? `Start with ${displayValue(terms.startingCashUsd)} in virtual USD. Put ${displayValue(terms.openingBuyUsd)} into ${instrument.symbol} and keep the rest in cash.` : 'Check your starting amounts below.'}</p>
+      <p className="mt-2 text-caption font-bold text-ink-soft">The first date sets how many units you get. Move forward to see what those same units were worth. What would change if you kept all the cash?</p>
+      <a className={courseLink} href="#replay-decision">Jump to the decision</a>
       <details className="mt-1">
         <summary className={summaryClass}>Change balance, investment or limit</summary>
         <div className="mt-1 grid gap-3 sm:grid-cols-3">
@@ -106,7 +108,7 @@ function Scenario({ history, reload }: { history: ReplayHistory; reload: () => v
               invalid={!(key === 'limitPercent' ? replayLimit : replayAmount).safeParse(terms[key]).success || (key === 'openingBuyUsd' && !scenario)}
               set={v => { setKept(false); setTerms({ ...terms, [key]: v }); }} />)}
         </div>
-        <p className="mt-2 text-caption text-ink-soft">The limit applies to additional purchases. It never removes units you already hold.</p>
+        <p className="mt-2 text-caption text-ink-soft">The balance is your starting cash. Invest part or all of it. The limit applies only to later purchases: for example, 25% allows one quarter of the current total in this asset. It never forces a sale.</p>
       </details>
       {!scenario && status}
       <DateChoices history={history} first={first} second={second} change={dates} />
@@ -117,14 +119,17 @@ function Scenario({ history, reload }: { history: ReplayHistory; reload: () => v
             {result.before.cashUsd !== '0' && ' Only the invested part moved with the price.'}
           </>}
         </Comparison>
+        <p className="mt-3 text-body"><strong>Two separate choices:</strong> keeping all cash would leave {displayValue(terms.startingCashUsd)}. Investing {displayValue(terms.openingBuyUsd)} left a total of {displayValue(result.before.portfolioValueUsd)} before any new purchase.</p>
         <details className="mt-2"><summary className={summaryClass}>How fractional units work</summary>
           <p className="text-caption text-ink-soft">Divide the investment by the opening price to get units. Multiply those units by the later price to value the holding. Add cash for the total.</p>
           <ModelNotes residual={result.openingResidualUsd} />
         </details>
       </>}
     </Card>
-    <Decision symbol={instrument.symbol} limit={terms.limitPercent} amount={amount} setAmount={setAmount} date={second.date}
-      preview={request.data} kept={kept} setKept={setKept} reset={reset} status={scenario ? status : 'Check your starting amounts.'} />
+    <div id="replay-decision" tabIndex={-1} className="min-w-0 scroll-mt-24">
+      <Decision symbol={instrument.symbol} limit={terms.limitPercent} amount={amount} setAmount={setAmount} date={second.date}
+        preview={request.data} kept={kept} setKept={setKept} reset={reset} status={scenario ? status : 'Check your starting amounts.'} />
+    </div>
   </div>;
 }
 
@@ -183,12 +188,22 @@ export function Replay({ guided = false }: { guided?: boolean }) {
     </div>
     <CourseHeading>{guided ? 'How much more RAY fits?' : 'Market Replay Lab'}</CourseHeading>
     <p className="mt-2 text-body text-ink-soft">Practice with past prices. No trades, account changes or predictions.</p>
-    {guided ? <Guided /> : <Explore id={assetId ?? 'bitcoin'} context={context} />}
+    {guided ? <Guided /> : assetId ? <Explore id={assetId} context={context} /> : <Card className="mt-6 max-w-3xl p-5 sm:p-6">
+      <h2 className="text-title">What would your money have been worth?</h2>
+      <p className="mt-2 text-body text-ink-soft">A replay lets you visit two dates with a pretend investment. Start with $100 in virtual cash. See what changed, then try a different decision.</p>
+      <ButtonLink className="mt-4" to={`/replay/guided/raydium${context}`}>Start a guided replay</ButtonLink>
+      <div className="mt-5 border-t-2 border-line pt-3">
+        <Link className={courseLink} to={`/replay/bitcoin${context}`}>Explore a historical market</Link>
+        <p className="text-caption text-ink-soft">Choose an asset and step through the available dates. Compare investing with keeping cash.</p>
+        <Link className={`${courseLink} mt-3`} to="/learn/three-dollars">Compare two portfolios · The $3 challenge</Link>
+        <p className="text-caption text-ink-soft">Try the same purchase in two separate Solana examples.</p>
+      </div>
+    </Card>}
     <div className="mt-4 flex flex-wrap gap-x-5">
       <Link className={courseLink} to={mission ? `/learn/crypto/missions/${mission}` : '/learn/portfolio-mix'}>
         {mission === 'solana-pools' ? 'Learn about the RAY pool' : mission === 'blockchain-programs' ? 'Explore the Ethereum mission' : mission ? 'What gives a coin a price?' : 'Learn about allocation'}
       </Link>
-      {guided && <Link className={courseLink} to="/learn/crypto">Find the RAY challenge in the course</Link>}
+      {guided && <Link className={courseLink} to="/learn/three-dollars">Compare with JUP in the $3 challenge</Link>}
     </div>
   </>;
 }

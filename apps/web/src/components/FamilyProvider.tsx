@@ -12,6 +12,7 @@ function useFamilyState() {
   const page: FamilyPage = path === '/family' ? 'family' : path === '/parent' ? 'parent' : 'summary';
   const accountPage = path === '/account';
   const client = useMemo(() => scope && familyClient(scope), [scope]);
+  const [selection, select] = useState<{ client: typeof client; roundId: string; asset: string; amount: string; approvalId: string }>();
   const view = useMemo(() => ({ client, page, role, accountPage }), [client, page, role, accountPage]);
   const [state, setState] = useState<{ view: typeof view; data?: FamilyRead; error?: string; refreshing?: boolean }>();
   const channel = useRef<BroadcastChannel | null>(null);
@@ -74,7 +75,10 @@ function useFamilyState() {
     channel.current?.postMessage('changed');
     return reload.current(clear, true);
   }, [scope]);
-  return { client, ...data, error: current?.error, refreshing: !!current?.refreshing, refresh: load, changed };
+  return { client, ...data, error: current?.error, refreshing: !!current?.refreshing, refresh: load, changed,
+    selection: client && selection?.client === client ? selection : undefined,
+    choose: (roundId: string, asset: string, amount: string, approvalId: string) => select({ client, roundId, asset, amount, approvalId }),
+    clearSelection: () => select(undefined) };
 }
 
 const FamilyContext = createContext<ReturnType<typeof useFamilyState> | null>(null);

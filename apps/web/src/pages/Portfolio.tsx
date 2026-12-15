@@ -3,7 +3,7 @@ import { PracticePortfolio } from '../components/PracticePortfolio';
 import { usePractice } from '../components/PracticeProvider';
 import { PracticeRules } from '../components/PracticeRules';
 import { ArchivedRound, PracticeHistory } from '../components/PracticeHistory';
-import { percent, usd, Terms } from '../components/PracticeDetails';
+import { percent, usd, RuleSummary, Terms } from '../components/PracticeDetails';
 import { Button, ButtonLink, Card, Eyebrow } from '../components/ui';
 
 export function Portfolio() {
@@ -43,7 +43,12 @@ export function Portfolio() {
       <div className="min-w-0 space-y-6">
         <Card className="p-7">
           <h2 className="text-title">Your practice account</h2>
-          {round ? <PracticeRules key={`${round.roundId}:${round.stateVersion}`} round={round} /> : <p className="mt-3 text-caption font-bold text-ink-soft">
+          {round?.guidedLinkId ? <div className="mt-3 space-y-3 text-caption">
+            <p className="font-extrabold">Guided practice · {round.paused ? 'Purchases paused for parent review. Eligible sales are still available.' : 'You decide within these limits.'}</p>
+            <RuleSummary rules={round.rules} />
+            <p>Your parent manages future limits and resets. Only you confirm trades. Your reasons and notes stay private.</p>
+            <ButtonLink variant="secondary" to="/family">Agreement &amp; requests</ButtonLink>
+          </div> : round ? <PracticeRules key={`${round.roundId}:${round.stateVersion}`} round={round} /> : <p className="mt-3 text-caption font-bold text-ink-soft">
             {p.ready ? 'Start a round to set your own limits for buys, allocation and losses.' : 'Check your account to continue.'}
           </p>}
           {!p.guest && p.ready && <p className="mt-3 text-caption text-ink-muted">Saved to your account. Guest rounds stay on the original device.</p>}
@@ -51,7 +56,7 @@ export function Portfolio() {
         <Card className="p-7">
           <h2 className="text-title">Your mix tells a story.</h2>
           <p className="mt-2 text-caption font-bold text-ink-soft">A portfolio includes the cash you keep and the assets you hold. Your mix can change as prices move.</p>
-          <ButtonLink to="/learn/portfolio-mix" variant="secondary" className="mt-4 w-full">Understand your allocation<Icon name="arrow" size={16} /></ButtonLink>
+          <ButtonLink to="/learn/three-dollars" variant="secondary" className="mt-4 w-full">Understand your allocation<Icon name="arrow" size={16} /></ButtonLink>
         </Card>
         <Card className="flex items-start gap-3 p-5">
           <Icon name="sparkle" size={20} className="mt-0.5 text-brand-text" />

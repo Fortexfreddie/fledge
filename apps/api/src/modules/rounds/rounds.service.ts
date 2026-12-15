@@ -19,8 +19,9 @@ type Round = typeof rounds.$inferSelect;
 type Observation = typeof observations.$inferSelect;
 type ReadDb = Transaction | ReturnType<Database['requireDb']>;
 
-function financialRound(round: Round) {
+export function financialRound(round: Round) {
   return {
+    ...(round.guidedLinkId && { guidedLinkId: round.guidedLinkId }),
     roundId: round.id, startingCash: round.startingCash, cash: round.cash, status: round.status,
     paused: round.paused, pauseReason: round.pauseReason, stateVersion: round.stateVersion,
     ruleVersion: round.ruleVersion, rules: round.rules, policyVersion: round.policyVersion,
@@ -68,6 +69,7 @@ export class RoundsService {
       const previous = await this.replay(tx, actorId, operation, key, digest);
       if (previous) return previous;
       requireActiveRound(round, learner.activeRoundId);
+      if (round.guidedLinkId && operation !== 'round:observe:v1') throw new ApiError(403, 'GUIDED_CONTROLS', 'Only the linked parent can change this guided round.');
       if (round.stateVersion !== input.expectedStateVersion) throw new ApiError(409, 'ROUND_CHANGED', 'Round changed. Review its current state before retrying.', { currentStateVersion: round.stateVersion });
       return this.commitResult(tx, actorId, roundId, operation, key, digest, await work(tx, round));
     }, { isolationLevel: 'read committed' });
@@ -81,7 +83,7 @@ export class RoundsService {
     if (policy.numeric.version !== round.policyVersion) throw new ApiError(503, 'NUMERIC_POLICY_UNAVAILABLE', 'This round requires its original numeric policy; historical facts will not be reinterpreted.');
     return policy;
   }
-  private async fetchFor(round: Round): Promise<SnapshotSet> {
+  async fetchFor(round: Round): Promise<SnapshotSet> {
     const held = await this.database.requireDb().select().from(positions).where(eq(positions.roundId, round.id));
     const ids: InstrumentId[] = heldInstruments(held);
     try { return await this.runtime.fetchSnapshots(ids); }
@@ -90,11 +92,11 @@ export class RoundsService {
       throw error;
     }
   }
-  private async portfolio(tx: Transaction, round: Round): Promise<Portfolio> {
+  async portfolio(tx: Transaction, round: Round): Promise<Portfolio> {
     const held = await tx.select().from(positions).where(eq(positions.roundId, round.id)).orderBy(asc(positions.instrumentId)).for('update');
     return { startingCash: round.startingCash, cash: round.cash, paused: round.paused, positions: held };
   }
-  private async saveObservation(tx: Transaction, round: Round, portfolio: Portfolio, data: SnapshotSet, policy: ExecutionPolicy, now: Date) {
+  async saveObservation(tx: Transaction, round: Round, portfolio: Portfolio, data: SnapshotSet, policy: ExecutionPolicy, now: Date) {
     const valuation = valuePortfolio(portfolio, data, now.getTime(), policy);
     const [observation] = await tx.insert(observations).values({
       id: randomUUID(), roundId: round.id, ownerId: round.ownerId, roundVersion: round.stateVersion,
@@ -218,7 +220,7 @@ export class RoundsService {
       return { round: financialRound(updated!), observation: await this.saveObservation(tx, updated!, portfolio, data, policy, now) };
     });
   }
-  private async archiveState(tx: Transaction, round: Round, now: Date) {
+  async archiveState(tx: Transaction, round: Round, now: Date) {
     const held = await tx.select().from(positions).where(eq(positions.roundId, round.id)).orderBy(asc(positions.instrumentId)).for('update');
     const [latest] = await tx.select().from(observations).where(eq(observations.roundId, round.id)).orderBy(desc(observations.sequence)).limit(1);
     const snapshot = {

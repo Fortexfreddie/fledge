@@ -44,6 +44,11 @@ export function YourSpace() {
 
       <div className="mt-8 grid items-start gap-6 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">
+        {signedIn && (
+          <Suspense fallback={<p role="status" className="mb-6 text-caption">Opening course notes…</p>}>
+            <CourseNotebook />
+          </Suspense>
+        )}
         <Card className="p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="saved-reflections-heading" tabIndex={-1} className="text-title">
@@ -131,11 +136,6 @@ export function YourSpace() {
             </div>
           )}
         </Card>
-        {signedIn && (
-          <Suspense fallback={<p role="status" className="mt-6 text-caption">Opening course notes…</p>}>
-            <CourseNotebook />
-          </Suspense>
-        )}
         </div>
 
         <div className="space-y-6">
@@ -153,9 +153,9 @@ export function YourSpace() {
           </Card>
           <Card className="p-6">
             <Icon name="lock" size={22} className="text-brand-text" />
-            <h2 className="mt-2 text-title">Your browser is your notebook.</h2>
+            <h2 className="mt-2 text-title">Where things are saved</h2>
             <p className="mt-2 text-caption font-bold text-ink-soft">
-              Intro lesson progress and reflections are saved in this browser. They are not sent to a server or a guardian.
+              Reflections stay in this browser. Clearing site data removes them. {signedIn ? 'Course notes and answers are private to your account.' : 'Guest answers are not saved. Sign in before starting to save progress.'}
             </p>
             <p className="mt-2 text-caption font-bold text-ink-soft">
               Anyone with access to this browser may be able to read them. Clearing browser data removes them, and

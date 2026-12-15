@@ -1,5 +1,6 @@
 import {
   acceptedOffer, cancelledOffer, endedLink, familyCode, familyLesson, familyOffer, familyOverview, issuedOffer,
+  guidedOffer, issuedGuidance, guidedPractice, opaqueId, type GuidedAction, type GuidedTerms, type Restriction,
   parentDashboard, profileSchema, recordedPreviewSchema, replayLimit, type FamilyLesson, type FamilyLink,
   type FamilyOffer, type PrivateBuyContent, type Profile
 } from '@fledge/contracts';
@@ -14,7 +15,7 @@ export type LessonAction = { expectedVersion: number } & (
   | { type: 'confirm-buy'; date: string; amountUsd: string; acceptedPriceUsd: string; exceptionId?: string; privateContent: PrivateBuyContent }
 );
 export type FamilyPage = 'parent' | 'family' | 'summary';
-export type OfferReview = { token: string; offer: FamilyOffer };
+export type OfferReview = { token: string; offer: FamilyOffer | ReturnType<typeof guidedOffer.parse> };
 export type FamilyQuote = ReturnType<typeof recordedPreviewSchema.parse>;
 
 export function relationship(p: Profile, startingView: 'teen' | 'parent') {
@@ -59,7 +60,8 @@ export function familyClient(scope: AccountScope) {
         }) : undefined,
         page === 'parent' ? get('/api/v1/parent/dashboard', signal, raw => {
           const d = parentDashboard.parse(raw);
-          requireMatch(d.linkedLearners.every(l => participant(l, false) && !l.endedAt) && d.pendingRequests.every(p =>
+          requireMatch((d.guidedLearners ?? []).every(l => l.guided && participant(l, false) && !l.endedAt) &&
+            d.linkedLearners.every(l => participant(l, false) && !l.endedAt) && d.pendingRequests.every(p =>
             d.linkedLearners.some(l => l.id === p.linkId && l.learner.accountId === p.learner.accountId && l.limitPercent === p.limitPercent &&
               l.request?.id === p.request.id && l.request.status === 'pending' && p.request.status === 'pending')));
           return d;
@@ -67,11 +69,16 @@ export function familyClient(scope: AccountScope) {
       ]);
       // Separate reads can straddle acceptance or unlink. Never combine two different snapshots.
       if ((overview && (profile.hasParent !== !!overview.asLearner.length || profile.archivedLessons !== overview.archived.length ||
-          profile.linkedLearners !== overview.asGuardian.length)) || (dashboard && (profile.linkedLearners !== dashboard.linkedLearners.length ||
+          profile.linkedLearners !== overview.asGuardian.length)) || (dashboard && (profile.linkedLearners !== dashboard.linkedLearners.length + (dashboard.guidedLearners?.length ?? 0) ||
           profile.openInvitations !== dashboard.openInvitations.length))) throw new ApiError(409, 'FAMILY_CHANGED', 'Refresh family');
       return { profile, overview, dashboard };
     },
-    invite(limit: string) {
+    invite(limit: string | GuidedTerms, upgradeLinkId?: string) {
+      if (typeof limit !== 'string') return post('/invitations', { terms: limit, upgradeLinkId }, raw => {
+        const issued = issuedGuidance.parse(raw);
+        requireMatch(issued.guardian.accountId === owner && !!issued.invitation.proposal && issued.invitation.proposal.upgradeLinkId === upgradeLinkId);
+        return issued;
+      }, 201);
       const limitPercent = replayLimit.parse(limit);
       return post('/invitations', { limitPercent }, raw => {
         const issued = issuedOffer.parse(raw);
@@ -82,23 +89,47 @@ export function familyClient(scope: AccountScope) {
     review(code: string, signal?: AbortSignal) {
       const token = familyCode.parse(code.trim());
       return post('/invitations/preview', { token }, raw => {
+        const guided = guidedOffer.safeParse(raw);
+        if (guided.success) {
+          const offer = guided.data;
+          requireMatch(offer.guardian.accountId !== owner && JSON.stringify(offer.terms) === JSON.stringify(offer.invitation.proposal?.terms));
+          return { offer, token };
+        }
         const offer = familyOffer.parse(raw);
         requireMatch(offer.guardian.accountId !== owner && offer.terms.limitPercent === offer.invitation.limitPercent);
         return { offer, token };
       }, 200, signal);
     },
     accept({ token, offer }: OfferReview) {
-      return post('/invitations/accept', { token, invitationId: offer.invitation.id, confirmed: true }, raw => {
+      return post('/invitations/accept', { token, invitationId: offer.invitation.id, confirmed: true, ...('consent' in offer && { consent: offer.consent }) }, raw => {
         const { link } = acceptedOffer.parse(raw);
-        requireMatch(participant(link, true) && link.guardian.accountId === offer.guardian.accountId && !link.endedAt && link.limitPercent === offer.terms.limitPercent);
+        requireMatch(participant(link, true) && link.guardian.accountId === offer.guardian.accountId && !link.endedAt &&
+          ('consent' in offer ? !!link.guided : !link.guided && link.limitPercent === offer.terms.limitPercent));
         return link;
       });
     },
     cancel(id: string) {
       return post(`/invitations/${id}/cancel`, { confirmed: true }, raw => requireMatch(cancelledOffer.parse(raw).invitationId === id));
     },
-    unlink(id: string) {
-      return post(`/links/${id}/unlink`, { confirmed: true }, raw => requireMatch(endedLink.parse(raw).linkId === id));
+    practice(link: FamilyLink, signal: AbortSignal) {
+      return post(`/links/${link.id}/practice`, {}, raw => {
+        const result = guidedPractice.parse(raw);
+        requireMatch(result.linkId === link.id && participant(link, result.role === 'learner') && result.round.guidedLinkId === link.id &&
+          result.roundId === result.round.roundId && result.receipts.every(r => r.roundId === result.roundId) &&
+          result.roundId === link.guided?.roundId && result.revision === link.guided.revision);
+        return result;
+      }, 200, signal);
+    },
+    control(id: string, action: GuidedAction) {
+      return post(`/links/${id}/practice/actions`, action, raw => requireMatch(!!raw && typeof raw === 'object' && 'linkId' in raw && raw.linkId === id));
+    },
+    request(impact: Restriction, message: string) {
+      const { instrumentId, roundId, amountUsd, ruleVersion, stateVersion, breaches } = impact;
+      return post('/requests', { instrumentId, roundId, amountUsd, ruleVersion, stateVersion, breaches, sharedMessage: message.trim() || undefined },
+        raw => opaqueId.parse(raw && typeof raw === 'object' && 'requestId' in raw && raw.requestId), 201);
+    },
+    unlink(id: string, guided?: FamilyLink['guided']) {
+      return post(`/links/${id}/unlink`, { confirmed: true, guided: guided && { roundId: guided.roundId, revision: guided.revision } }, raw => requireMatch(endedLink.parse(raw).linkId === id));
     },
     lesson(link: FamilyLink, signal: AbortSignal) {
       return get(root + lesson(link), signal, raw => parseLesson(link, raw));
@@ -131,6 +162,13 @@ export function familyError(error: unknown) {
     if (error.status === 429) return 'Too many requests. Wait a minute, then refresh.';
     if (error.uncertain) return 'We couldn’t confirm that change. Check the latest family status before trying again.';
     switch (error.code) {
+      case 'CONSENT_CHANGED': return 'Your portfolio or the agreement changed. Review the invitation again before accepting.';
+      case 'LIVE_TRADING_DISABLED': return 'Current practice is unavailable. Check with the person running Fledge.';
+      case 'LOSS_THRESHOLD_STILL_BREACHED': return 'The loss still meets the limit. Keep purchases paused or change future rules before resuming.';
+      case 'VALUATION_INCOMPLETE': return 'The portfolio needs fresh prices before this review can be completed.';
+      case 'LOSS_PAUSED': return 'Purchases are paused for review. Eligible sales can continue.';
+      case 'EXCEPTION_UNNECESSARY': return 'The amount now fits. Review the purchase again without an exception.';
+      case 'GUIDANCE_CHANGED': return 'The agreement, request or portfolio changed. Refresh and review again.';
       case 'FAMILY_SELF_LINK': return 'That code was created by this account. Use a separate learner account.';
       case 'FAMILY_INVITATION_UNAVAILABLE': return 'This invitation is invalid, expired, cancelled or already used. Ask the parent for a new code.';
       case 'FAMILY_ALREADY_LINKED': return 'You already have a parent link. It hasn’t been replaced.';

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 import { loadEnvironment } from './env.cjs';
@@ -21,6 +22,10 @@ const { configureApp, createAdapter } = api('./src/bootstrap.ts');
 const { AppModule } = api('./src/app.module.ts');
 const { AppConfig, parseConfig } = api('./src/platform/config.ts');
 const { Clock } = api('./src/modules/trading/runtime.ts');
+const { MarketService } = api('./src/modules/market/market.service.ts');
+const { candidates, approval } = api('./src/modules/market/registry.ts');
+const { practiceSource, practicePolicy } = api('@fledge/simulation-core');
+const { attribution } = api('@fledge/contracts');
 const origin = 'http://127.0.0.1:4175';
 const output = join(root, '.local/family-review');
 const trigger = p => p.locator('button[aria-controls="account-options"]');
@@ -33,10 +38,17 @@ async function capture(p, name, widths = [1440, 390, 320]) {
   const original = p.viewportSize();
   const position = await p.evaluate(() => window.scrollY);
   for (const width of widths) {
-    await p.setViewportSize({ width, height: width > 800 ? 920 : 844 });
+    await p.setViewportSize({ width, height: width === 1366 ? 768 : width > 800 ? 920 : 844 });
     await p.evaluate(() => document.fonts.ready);
     await p.evaluate(() => window.scrollTo(0, 0));
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    if (name.startsWith('guided-')) {
+      await p.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      const extra = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      await p.evaluate(() => document.documentElement.style.removeProperty('font-size'));
+      if (extra > 1) console.error('Overflow', name, width, extra);
+      assert.ok(extra <= 1);
+    }
     if (name === 'parent-menu' && width >= 390) {
       assert.ok((await p.locator('header').first().boundingBox()).height < 80);
     }
@@ -78,6 +90,8 @@ async function logout(p) {
 }
 
 async function invite(p, limit = '25') {
+  if (!await button(p, /Invite for RAY only/i).isVisible()) await p.locator('summary').filter({ hasText: 'Just want a historical exercise' }).click();
+  await click(p, /Invite for RAY only/i);
   await p.getByLabel('Maximum in RAY (%)').fill(limit);
   await click(p, /Create invitation/i);
   const code = await p.getByLabel('One-use invitation code').inputValue();
@@ -178,7 +192,7 @@ async function decline({ register }) {
   await logout(teen);
   await menuLink(teen, /Sign in/i);
   await login(teen, user, false);
-  await menuLink(teen, /My guided lesson/i);
+  await menuLink(teen, /Family & invitations/i);
   await see(teen, /Lesson complete/i);
 }
 
@@ -350,14 +364,14 @@ async function privacy({ register }) {
   const { page: teen } = await register();
   await menuLink(teen, /Family & invitations/i);
   await review(teen, await invite(parent));
-  await teen.goto(origin + '/learn/crypto');
+  await teen.goto(origin + '/learn/practice-money');
   await button(teen, /Start mission/i).first().click();
   await button(teen, /Save to notebook/i).first().click();
   const note = `Course note ${crypto.randomUUID()}`;
   await teen.getByLabel(/Your note \(optional\)/i).fill(note);
   await click(teen, /Save note/i);
-  await see(teen, note);
-  await teen.locator('input[value=bmoney]').check();
+  await see(teen, /Saved to your account/i);
+  await teen.getByRole('radio', { name: /40 in cash/i }).check();
   await click(teen, /Check answer/i);
   await see(teen, /\+10 XP/i);
   await refresh(parent);
@@ -368,8 +382,8 @@ async function privacy({ register }) {
   await see(parent, /Guest rounds stay separate/i);
   await see(parent, /0 XP/i);
   assert.ok(!(await parent.content()).includes(note));
-  await parent.goto(origin + '/learn/crypto');
-  await see(parent, /0 of 6 missions|0 of \d+ missions/i);
+  await parent.goto(origin + '/learn');
+  await see(parent, /0 of \d+ missions/i);
   assert.equal(await parent.getByText(/Resume mission/i).count(), 0);
 }
 
@@ -409,15 +423,200 @@ async function sessions({ page }) {
   assert.ok(!(await p.content()).includes(teen.email));
 }
 
+const sizes = [320,390,768,1366,1440];
+async function offer(parent, max = '15', cap = '25', inspect = false) {
+  await click(parent, /^Invite a learner$/i);
+  await see(parent, /SOL · Solana/);
+  await parent.getByLabel(/Maximum per purchase/i).fill(max);
+  await parent.getByLabel(/Maximum per asset/i).fill(cap);
+  await parent.getByLabel(/Try a portfolio value/i).selectOption('120');
+  if (inspect) {
+    await see(parent, /\$30.00/);
+    await capture(parent, 'guided-settings', sizes);
+  }
+  await click(parent, /Review agreement/i);
+  await see(parent, /What the parent can see/i);
+  await click(parent, /Create invitation/i);
+  const code = await parent.getByLabel('One-use invitation code').inputValue();
+  assert.equal(code.length, 43);
+  await click(parent, /Hide code/i);
+  return code;
+}
+async function joinFamily(teen, code, inspect = false) {
+  await menuLink(teen, /Family & invitations/i);
+  await review(teen, code, false);
+  await see(teen, /What the parent can see/i);
+  if (inspect) await capture(teen, 'guided-review', sizes);
+  await click(teen, /Accept invitation/i);
+  await see(teen, /Linked · Learner/i);
+}
+async function propose(teen, amount, direct = false) {
+  if (!direct) await teen.goto(origin + '/explore/solana');
+  const ticket = teen.locator('#tour-trade');
+  await ticket.getByLabel(/Amount in practice dollars/i).fill(amount);
+  await ticket.locator('select').selectOption('learn');
+  await ticket.getByLabel(/Private note/i).fill('Learner-only test reflection');
+  await click(ticket,/Review practice trade/i);
+}
+async function sendRequest(teen, amount = '20') {
+  await propose(teen, amount);
+  await teen.getByLabel(/Message shared with your parent/i).fill('Discuss the limit together');
+  await click(teen,/Request an exception/i);
+  await see(teen,/Waiting for parent/i);
+  await teen.getByRole('link', { name:/View request/i }).click();
+  await see(teen, /Waiting for parent · Up to/i);
+}
+async function guided({ register }) {
+  const { page: parent } = await register(true), { page: teen } = await register();
+  await capture(parent, 'guided-empty', sizes);
+  await joinFamily(teen, await offer(parent, '15','25',true), true);
+  await teen.reload(); await see(teen, /Linked · Learner/i);
+  await propose(teen,'20');
+  await see(teen,/\$5.00 above the agreed purchase limit/i);
+  await button(teen,/Try \$15.00/i).waitFor();
+  await capture(teen,'guided-block',sizes);
+  await teen.getByLabel(/Message shared with your parent/i).fill('Discuss the limit together');
+  await click(teen,/Request an exception/i);
+  await see(teen,/Waiting for parent/i);
+  await refresh(parent); await click(parent,/Review request/i);
+  await see(parent,/Discuss the limit together/i);
+  assert.ok(!(await parent.content()).includes('Learner-only test reflection'));
+  await capture(parent, 'guided-pending', sizes);
+  await click(parent,/Approve once/i);
+  await see(parent,/Approval hasn’t spent/i);
+  assert.equal(await button(parent,/Confirm practice buy/i).count(),0);
+  await teen.getByRole('link', { name:/View request/i }).click();
+  await see(teen, /Your parent approved/i);
+  await see(teen, /\$100.00/);
+  await teen.getByRole('link',{ name:/Review SOL purchase/i }).click();
+  await see(teen, /One-time approval selected/i);
+  await teen.getByLabel(/Your private reason/i).selectOption('learn');
+  await click(teen,/Review practice trade/i);
+  await see(teen,/Uses a one-time exception/i);
+  await click(teen,/Confirm practice buy/i);
+  await see(teen,/One-time approval used/i);
+  await see(teen,/\$80.00/);
+  await capture(teen,'guided-receipt', [390,1366]);
+}
+async function preserve({ register, budget }) {
+  const { page: parent } = await register(true), { page: teen } = await register();
+  await teen.goto(origin + '/portfolio'); await click(teen,/Start practice round/i);
+  await see(teen,/started with \$100.00/i);
+  await propose(teen,'15'); await click(teen,/Confirm practice buy/i); await see(teen,/Practice buy recorded/i);
+  const read = () => teen.evaluate(async () => {
+    const api = async path => (await fetch('/api/v1/rounds' + path)).json();
+    const { activeRoundId: id } = await api('');
+    const { round, positions } = await api('/' + id);
+    const { receipts } = await api('/' + id + '/history');
+    return { id, cash: round.cash, starting: round.startingCash, positions, receipts };
+  });
+  const before = await read();
+  assert.equal(before.cash,'85'); assert.equal(before.positions[0].remainingBasisUsd,'15');
+  await joinFamily(teen, await offer(parent));
+  assert.deepEqual(await read(), before);
+  await budget();
+  await propose(teen,'10.01');
+  await see(teen,/Over the 25% per-asset limit/i);
+  await see(teen,/25.0100%/);
+  await click(teen,/Try \$10.00/i); await click(teen,/Review practice trade/i);
+  await click(teen,/Confirm practice buy/i); await see(teen,/Practice buy recorded/i);
+  assert.equal((await read()).cash,'75');
+  await refresh(parent); await click(parent,/View portfolio/i); await see(parent,/Linked · Parent/i);
+  assert.ok(!(await parent.content()).includes('Learner-only test reflection'));
+}
+async function declineGuided({ register, budget }) {
+  const { page: parent } = await register(true), { page: teen } = await register();
+  await joinFamily(teen,await offer(parent)); await sendRequest(teen);
+  await refresh(parent); await click(parent,/Review request/i);
+  await parent.getByLabel(/Reply to learner/i).fill('Try a smaller amount');
+  await click(parent,/Decline/i); await see(parent,/Declined · Up to/i);
+  await refresh(teen); await see(teen,/Try a smaller amount/i);
+  await see(teen,/\$100.00/);
+  await budget();
+  await sendRequest(teen);
+  await refresh(parent); await see(parent,/Waiting for parent · Up to/i);
+  await click(parent,/Approve once/i); await see(parent,/Approval hasn’t spent/i);
+  await refresh(teen); await see(teen,/Your parent approved/i);
+  await teen.getByRole('link',{ name:/Review SOL purchase/i }).click();
+  await see(teen, /One-time approval selected/i);
+  await teen.getByLabel(/Your private reason/i).selectOption('learn');
+  await click(teen,/Review practice trade/i);
+  let dropped = false;
+  await teen.route('**/trade-previews/*/confirm',async route => {
+    if (dropped) return route.continue();
+    const result = await route.fetch();
+    assert.equal(result.status(),201);
+    dropped = true;
+    await route.abort();
+  });
+  await click(teen,/Confirm practice buy/i);
+  await click(teen,/Retry original request/i);
+  await see(teen,/One-time approval used/i);
+  await see(teen,/\$80.00/);
+  await menuLink(teen,/Family & invitations/i); await see(teen,/Used · Up to/i);
+}
+async function lifecycle({ register }) {
+  const { page: parent } = await register(true), { page: teen } = await register();
+  await joinFamily(teen,await offer(parent));
+  await refresh(parent); await click(parent,/View portfolio/i);
+  await click(parent,/Change future rules/i);
+  await parent.getByLabel(/Maximum per purchase/i).fill('12');
+  await click(parent,/Review agreement/i); await click(parent,/Save future rules/i);
+  await see(parent,/Agreement 2/i);
+  await click(parent,/Pause purchases/i); await click(parent,/Confirm pause/i);
+  await see(parent,/Paused for review/i);
+  await click(parent,/Review pause/i); await click(parent,/Confirm resume/i);
+  await see(parent,/Purchases active/i);
+  await click(parent,/Start a new round/i); await click(parent,/Confirm reset/i);
+  await see(parent,/Agreement 3/i);
+  await click(parent,/End family link/i); await click(parent,/Confirm unlink/i);
+  await see(parent,/A link ended/i); await refresh(teen); await see(teen,/Your guided round is archived/i);
+}
+async function twoLearners({ register, budget }) {
+  const { page: parent } = await register(true), { page: a, user: first } = await register(), { page: b, user: second } = await register();
+  await joinFamily(a,await offer(parent)); await joinFamily(b,await offer(parent,'10','30'));
+  await budget();
+  await sendRequest(a); await sendRequest(b,'18');
+  await refresh(parent); await see(parent,/Pending requests: 2/i);
+  const learnerRows = parent.locator('section:has(> h3[data-contact])');
+  const one = learnerRows.filter({hasText:first.email}), two = learnerRows.filter({hasText:second.email});
+  await click(one,/Review request/i); await see(one,/Up to \$20.00 in SOL/i);
+  await click(one,/Decline/i); await see(one,/Declined · Up to/i);
+  await click(two,/Review request/i); await see(two,/Waiting for parent · Up to \$18.00/i);
+  assert.ok(!(await two.innerText()).includes(first.email));
+  await click(a,/End family link/i); await click(a,/Confirm unlink/i); await see(a,/Your guided round is archived/i);
+  await refresh(parent); await see(parent,/A link ended/i);
+  assert.equal(await one.count(),0); await see(two,/Waiting for parent · Up to \$18.00/i);
+}
 async function run(browser, test) {
   const pg = await isolatedPostgres();
   let app, site, hours = 0, errors = 0;
   const statuses = {};
   const contexts = [];
   try {
-    const module = await Test.createTestingModule({ imports: [AppModule] })
+    const fixture = [guided, preserve, declineGuided, lifecycle, twoLearners].includes(test);
+    // Respect the real shared API budget when compressing several people's
+    // actions into seconds. Queue browser requests, never change server limits.
+    const calls = [];
+    const builder = Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(AppConfig).useValue({ value: parseConfig({ NODE_ENV: 'test', DATABASE_URL: pg.config.value.DATABASE_URL, ALLOWED_ORIGINS: origin }) })
-      .overrideProvider(Clock).useValue({ now: () => new Date(Date.now() + hours * 3600000) }).compile();
+      .overrideProvider(Clock).useValue({ now: () => new Date(Date.now() + hours * 3600000) });
+    if (fixture) {
+      const { eq } = api('drizzle-orm');
+      const { instruments } = api('./src/platform/schema.ts');
+      const market = new MarketService(pg.config, pg.database);
+      market.configured = true;
+      for (const coin of candidates.filter(c => approval(c))) await pg.db.update(instruments).set({ metadata: approval(coin), validationStatus: 'validated', tradeEnabled: true }).where(eq(instruments.id,coin.id));
+      market.price = async instrumentId => {
+        const now = new Date().toISOString();
+        return { contractVersion:'1', attribution, tradeEnabled:true, valuationEnabled:true, disabledReasons:[], snapshot: {
+          ...practiceSource(instrumentId), instrumentId, currency:'USD', decimalPrice:'5', providerUpdatedAt:now, retrievedAt:now,
+          snapshotId:crypto.randomUUID(), lastTradeAt:null, validationStatus:'validated', freshnessStatus:'eligible', policyVersion:practicePolicy.freshness.version
+        } };
+      };
+      builder.overrideProvider(MarketService).useValue(market);
+    }
+    const module = await builder.compile();
     app = module.createNestApplication(createAdapter(), { logger: false });
     await configureApp(app);
     await app.listen(0, '127.0.0.1');
@@ -428,6 +627,15 @@ async function run(browser, test) {
       const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
       contexts.push(context);
       context.setDefaultTimeout(7000);
+      if (fixture) {
+        context.setDefaultTimeout(18000);
+        await context.route('**/api/**', async route => {
+          const now = Date.now();
+          while (calls.length && calls[0] < now - 61000) calls.shift();
+          calls.push(now);
+          await route.continue();
+        });
+      }
       context.on('page', p => p.on('pageerror', () => errors++));
       context.on('response', r => {
         // The test API has no live market provider. Workspace shows unavailable prices.
@@ -436,6 +644,12 @@ async function run(browser, test) {
         if (new URL(r.url()).pathname.startsWith('/api/')) statuses[r.status()] = (statuses[r.status()] || 0) + 1;
       });
       const p = await context.newPage();
+      if (fixture) await p.addInitScript(() => {
+        localStorage.setItem('fledge.pip.v1', JSON.stringify({ muted:true, tourDone:true, seen:['first-visit'] }));
+        document.addEventListener('DOMContentLoaded', () => {
+          const label = document.createElement('aside'); label.innerText = 'Browser test · Fictional prices'; document.body.prepend(label);
+        });
+      });
       await p.goto(origin + path);
       return p;
     }
@@ -445,7 +659,9 @@ async function run(browser, test) {
       await login(p, user, true, parent);
       return { page: p, user };
     }
-    await test({ page, register, advance: n => { hours += n; } });
+    await test({ page, register, advance: n => { hours += n; }, budget: async () => {
+      if (calls.length) await delay(Math.max(0, calls[0] + 61500 - Date.now()));
+    } });
     assert.equal(errors, 0);
     console.log('PASS', test.name);
   } finally {
@@ -459,7 +675,7 @@ async function run(browser, test) {
 
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
-  for (const test of [guest, localRecords, sessions, startingView, decisions, decline, siblings, privacy, revocation, unavailable]) {
+  for (const test of [guest, localRecords, sessions, startingView, decisions, decline, siblings, privacy, revocation, unavailable, guided, preserve, declineGuided, lifecycle, twoLearners]) {
     if (process.argv.length > 2 && !process.argv.slice(2).includes(test.name)) continue;
     try { await run(browser, test); }
     catch (err) {

@@ -22,6 +22,9 @@ import {
 } from './content';
 import { addLearningDays, learningStreak, localLearningDate } from './calendar';
 import { applyLearningAction, initialLearningProgress } from './workflow';
+import { isPortfolioTopic, portfolioNotebookItem } from '@fledge/simulation-core';
+import { personalActivity, portfolioLearning } from './portfolio-study';
+import { chartNotebookItem } from './chart-study';
 
 type Profile = typeof learningProfiles.$inferSelect;
 type Attempt = typeof learningAttempts.$inferSelect;
@@ -96,6 +99,10 @@ export class LearningService {
     });
   }
 
+  portfolio(accountId: string) {
+    return this.database.requireDb().transaction(tx => portfolioLearning(tx, accountId, this.clock.now()), { isolationLevel: 'repeatable read', accessMode: 'read only' });
+  }
+
   start(accountId: string, rawInput: unknown, key: string) {
     const input = startLearningAttemptSchema.parse(rawInput);
     return this.command(accountId, 'attempt:start', input, key, async (tx, profile, now) => {
@@ -103,7 +110,12 @@ export class LearningService {
       let activity: PinnedLearningActivity, reviewStage: number | null = null;
       if (input.kind === 'mission') activity = missionActivity(input.missionId);
       else if (input.kind === 'challenge') activity = challengeActivity(input.challengeId);
-      else if (input.kind === 'practice') activity = practiceActivity(input.cardId);
+      else if (input.kind === 'practice' && isPortfolioTopic(input.cardId)) {
+        const [open] = await tx.select().from(learningAttempts).where(and(eq(learningAttempts.accountId, accountId),
+          eq(learningAttempts.kind, 'practice'), eq(learningAttempts.activityId, input.cardId), isNull(learningAttempts.completedAt)));
+        if (open) return this.view(tx, open);
+        activity = await personalActivity(tx, accountId, input.cardId);
+      } else if (input.kind === 'practice') activity = practiceActivity(input.cardId);
       else if (input.kind === 'review') {
         const [review] = await tx.select().from(learningReviews).where(and(eq(learningReviews.accountId, accountId), eq(learningReviews.missionId, input.missionId)));
         if (!review?.dueLocalDate || review.dueLocalDate > today || (review.stage !== 1 && review.stage !== 2)) throw new ApiError(409, 'LEARNING_REVIEW_NOT_DUE', 'This mission has no review due today.');
@@ -176,7 +188,7 @@ export class LearningService {
         withoutHint: input.type === 'answer' && firstForLearner && !priorHint && changed.firstTryWithoutHint, createdAt: now
       });
       let xpAwarded = 0;
-      if (changed.correct) {
+      if (changed.correct && activity.questions.some(q => q.question.id === input.questionId && q.question.xp === 10)) {
         const awarded = await tx.insert(learningAwards).values({ accountId, questionId: input.questionId, attemptId, xp: 10, createdAt: now }).onConflictDoNothing().returning();
         xpAwarded = awarded.length ? 10 : 0;
       }
@@ -223,7 +235,7 @@ export class LearningService {
         await tx.update(learningNotebook).set({ entry, version, removedAt: now }).where(and(eq(learningNotebook.accountId, accountId), eq(learningNotebook.itemId, input.itemId)));
         return learningNotebookActionResponseSchema.parse({ contractVersion: '1', type: 'remove', itemId: input.itemId, version, entry: null, xpAwarded: 0 });
       }
-      const authored = notebookItem(input.itemId, input.contentVersion);
+      const authored = portfolioNotebookItem(input.itemId, input.contentVersion) ?? chartNotebookItem(input.itemId, input.contentVersion) ?? notebookItem(input.itemId, input.contentVersion);
       const entry: LearningNotebookEntry = { ...authored, note: input.note, version, createdAt: previous?.entry.createdAt ?? now.toISOString(), updatedAt: now.toISOString() };
       await tx.insert(learningNotebook).values({ accountId, itemId: input.itemId, entry, version }).onConflictDoUpdate({ target: [learningNotebook.accountId, learningNotebook.itemId], set: { entry, version, removedAt: null } });
       return learningNotebookActionResponseSchema.parse({ contractVersion: '1', type: 'save', itemId: input.itemId, version, entry, xpAwarded: 0 });
@@ -248,8 +260,8 @@ export class LearningService {
       const correctCoreQuestionIds = awards.filter(item => coreIds.has(item.questionId)).map(item => item.questionId);
       const completedMissionIds = [...new Set(attempts.filter(item => item.kind === 'mission' && item.completedAt).map(item => item.missionId!))];
       const completedChallengeIds = [...new Set(attempts.filter(item => item.kind === 'challenge' && item.completedAt).map(item => item.activityId))];
-      const first = events;
-      const active = attempts.find(item => item.completedAt === null && (item.kind !== 'quick' || item.eligibleLocalDate === today));
+      const first = events.filter(event => !event.questionId.startsWith('study-'));
+      const active = attempts.find(item => item.contentVersion !== 'portfolio-learning-v1' && item.completedAt === null && (item.kind !== 'quick' || item.eligibleLocalDate === today));
       const nextMission = publishedMissions.find(mission => !completedMissionIds.includes(mission.id));
       const current = catalog.courses.find(course => course.missions.some(m => m.id === (active?.missionId ?? nextMission?.id))
         || course.challenges.some(c => c.id === active?.activityId)) ?? catalog.courses[0]!;

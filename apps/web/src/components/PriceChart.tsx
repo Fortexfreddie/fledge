@@ -54,11 +54,13 @@ const Series = memo(function Series({ plot, points, candles, volume, marker }: {
 });
 
 interface ChartProps {
+  onSelectPoint?: (index: number) => void;
+  highlight?: { indices: number[]; field: 'high' | 'low' | 'price' | 'volume' };
   points: MarketHistoryPoint[]; symbol: string; intervalMs?: number; className?: string; guide?: boolean;
   variant?: 'line' | 'candles'; expanded?: boolean; marker?: string; compact?: boolean; retrievedAt?: string;
 }
 
-export const PriceChart = memo(function PriceChart({ points, symbol, intervalMs, className = '', guide, variant, expanded, marker, compact, retrievedAt }: ChartProps) {
+export const PriceChart = memo(function PriceChart({ points, symbol, intervalMs, className = '', guide, variant, expanded, marker, compact, retrievedAt, onSelectPoint, highlight }: ChartProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const gesture = useRef<{ id: number; x: number; y: number; initial: number | null } | null>(null);
   const [width, setWidth] = useState(320);
@@ -96,6 +98,7 @@ export const PriceChart = memo(function PriceChart({ points, symbol, intervalMs,
     return plot!.nearest((e.clientX - rect.left) * width / rect.width);
   };
   function keyDown(e: KeyboardEvent) {
+    if (onSelectPoint && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSelectPoint(index); inspect(index); return; }
     const stride = e.shiftKey ? 10 : 1;
     const positions: Record<string, number> = { Home: 0, End: points.length - 1, ArrowLeft: index - stride, ArrowRight: index + stride,
       ArrowUp: index + stride, ArrowDown: index - stride, PageDown: index - 10, PageUp: index + 10 };
@@ -151,6 +154,7 @@ export const PriceChart = memo(function PriceChart({ points, symbol, intervalMs,
           gesture.current = null;
           const i = locate(e);
           if (Math.abs(e.clientY - start.y) > Math.max(8, Math.abs(e.clientX - start.x))) setPin(start.initial);
+          else if (onSelectPoint) { inspect(i); onSelectPoint(i); }
           else if (i === start.initial && Math.abs(e.clientX - start.x) < 4) clear(); else inspect(i);
         }}
         onLostPointerCapture={() => { gesture.current = null; }}
@@ -158,13 +162,15 @@ export const PriceChart = memo(function PriceChart({ points, symbol, intervalMs,
         onPointerLeave={() => setHover(null)}>
         <svg aria-hidden="true" width="100%" height={height} className="num pointer-events-none block text-[12px]">
           <Series plot={plot} points={points} candles={candles} volume={volume} marker={marker} />
+          {highlight?.indices.map(i => points[i] && <circle key={i} r="7" strokeWidth="2" className="stroke-learn-text" fill="none" cx={plot.x[i]}
+            cy={highlight.field === 'volume' ? plot.bottom + 42 : plot.vertical(points[i]![highlight.field]!)} />)}
           {active && <g className="stroke-learn-text" data-cursor>
             <path d={`M${plot.x[index]} ${plot.top}V${height - 24} M${plot.left} ${plot.y[index]}H${plot.right}`} strokeDasharray="4 4" />
             <circle cx={plot.x[index]} cy={plot.y[index]} r="4.5" strokeWidth="2" fill="white" />
           </g>}
         </svg>
       </div>
-      <p id={described} className="text-ink-muted">Tap or click to pin. Use arrows to step, Shift for ten, Home or End to skip and Escape to clear.</p>
+      <p id={described} className="text-ink-muted">{onSelectPoint ? 'Tap or click to select. Use arrows, Home or End to inspect, then Enter to select. Check your answer below.' : 'Tap or click to pin. Use arrows to step, Shift for ten, Home or End to skip and Escape to clear.'}</p>
       <span role="status" className="sr-only">{pin !== null && !gesture.current && description(point)}</span>
       {plot.fineScale && <p>Prices are very close. Check exact values for small differences.</p>}
       {plot.segments.length > 1 && <p>{bar ? 'Some candle intervals are missing.' : 'Breaks mark longer intervals between samples. Coverage may be incomplete.'}</p>}

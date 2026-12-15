@@ -15,7 +15,7 @@ export const learningTimeZoneSchema = z.string().min(1).max(100).refine((value) 
 }, 'Use a supported IANA time zone, such as Africa/Lagos, or UTC.');
 export const learningSourceSchema = z.strictObject({ label: text, url: z.url().refine((value) => new URL(value).protocol === 'https:'),
   publisher: text.optional(), date: text.optional(), evidence: text.optional(), technical: z.boolean().optional() });
-const baseQuestion = { id, prompt: text, xp: z.literal(10) };
+const baseQuestion = { id, prompt: text, xp: z.union([z.literal(0), z.literal(10)]) };
 const options = z.array(z.strictObject({ id, text }));
 export const learningQuestionSchema = z.discriminatedUnion('kind', [
   z.strictObject({ ...baseQuestion, kind: z.literal('single-choice'), choices: options.min(2).max(8) }),
@@ -25,7 +25,29 @@ export const learningTableSchema = z.strictObject({
   headings: z.tuple([text,text,text]), rows: z.array(z.tuple([text,text,text])).min(1).max(8)
 });
 export const learningDiscoverySchema = z.strictObject({ id, title: text, note: text, sources: z.array(learningSourceSchema).min(1).max(8) });
+const studyAmount = z.string().max(200).regex(/^-?\d+(\.\d+)?$/);
+const studyPoint = z.strictObject({ at: instant, price: studyAmount, retrievedAt: instant });
+export const movementSchema = z.strictObject({
+  symbol: text, identity: text, points: z.tuple([studyPoint, studyPoint]),
+  alternatives: z.array(z.strictObject({ spent: studyAmount, cash: studyAmount, value: studyAmount, total: studyAmount })).min(2).max(6)
+});
+export type StudyMovement = z.infer<typeof movementSchema>;
+export const studyEvidenceSchema = z.strictObject({
+  kind: z.enum(['personal', 'recorded', 'example']), policy: text, observedAt: instant.optional(),
+  references: z.array(text).max(16), facts: z.array(text).max(16), detail: z.array(text).max(32),
+  mix: z.strictObject({ cash: studyAmount, holdings: studyAmount }).optional(),
+  movement: movementSchema.optional(), stage: z.enum(['chart', 'total', 'transfer']).optional()
+});
+export type StudyEvidence = z.infer<typeof studyEvidenceSchema>;
+export const portfolioLearningSchema = z.strictObject({
+  ...envelope, opportunities: z.array(z.strictObject({ id, title: text, personal: z.boolean() })).max(12),
+  recap: z.strictObject({ from: instant, to: instant, facts: z.array(text).max(24), review: id,
+    trades: z.array(z.strictObject({ at: instant, description: text, reason: text.optional() })).max(100),
+    recent: z.array(z.strictObject({ attemptId: z.uuid(), title: text, completed: z.boolean(), at: instant })).max(10) })
+});
+export type PortfolioLearning = z.infer<typeof portfolioLearningSchema>;
 export const learningCardSchema = learningDiscoverySchema.extend({
+  study: studyEvidenceSchema.optional(),
   story: text, historicalDate: localDate.nullable(), question: learningQuestionSchema, table: learningTableSchema.optional(),
   exercise: z.literal('two-pools-v1').optional(),
   discoveries: z.array(learningDiscoverySchema).max(8)

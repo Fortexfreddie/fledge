@@ -129,6 +129,10 @@ function Ticket({ instrument }: { instrument: CatalogInstrument }) {
       </div> : impact ? <fieldset disabled={pending} className="mt-4 min-w-0 space-y-3 text-caption">
         <h3 role="status" className="text-body font-extrabold">{usd(impact.amountUsd)} of {instrument.symbol} is outside your limits</h3>
         <Impact value={impact} />
+        <details><summary className="min-h-11 cursor-pointer py-3 font-extrabold text-brand-text">Why isn’t cash enough?</summary>
+          <p>Your cash is one check. Compare the whole holding after this buy with your limit, including cash in the total. A rising price can leave less room. An exception only gives permission: you still review a fresh price and confirm.</p>
+          <ButtonLink to="/learn/portfolio" variant="ghost" size="sm">Explore my rules</ButtonLink>
+        </details>
         <p>As prices move, your holdings and portfolio value change. This can change the amount that fits even when cash stays the same.</p>
         <ButtonLink to="/learn/three-dollars" variant="ghost" size="sm">Why did my limit change?</ButtonLink>
         {/[1-9]/.test(impact.maxAllowedBuyUsd) && <Button className="w-full" onClick={() => { setAmount(impact.maxAllowedBuyUsd); setImpact(undefined); }}>Try {usd(impact.maxAllowedBuyUsd)}</Button>}

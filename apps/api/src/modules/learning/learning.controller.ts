@@ -5,18 +5,22 @@ import {
   learningCourseResponseSchema, learningHomeResponseSchema, learningNotebookActionResponseSchema, learningNotebookActionSchema,
   learningNotebookQuerySchema, learningNotebookResponseSchema, learningPreferencesResponseSchema, learningPreferencesSchema,
   learningSampleCheckSchema, learningSampleResponseSchema, opaqueId, startLearningAttemptSchema,
-  learningCatalogSchema, guestCheckSchema, guestFeedbackSchema, replayAmount, comparisonLessonSchema, dailyObservationSchema
+  learningCatalogSchema, guestCheckSchema, guestFeedbackSchema, replayAmount, comparisonLessonSchema, dailyObservationSchema, portfolioLearningSchema, learningCardSchema
 } from '@fledge/contracts';
 import { z } from 'zod';
 import { ApiErrorResponse } from '../../platform/api-error-response';
 import { Actor, OwnerGuard, type VerifiedActor } from '../../platform/identity';
 import { openApiSchema, ZodPipe } from '../../platform/zod.pipe';
 import { BrowserMutationGuard } from '../auth/security';
-import { catalog, checkSample, getLearningCourse, guestCheck } from './content';
-import { comparePools, MarketMissions } from './market-missions';
+import { catalog, checkSample, getLearningCourse, guestCheck, checkChoice } from './content';
+import { comparePools, MarketMissions, recordedMovement } from './market-missions';
+import { ApiError } from '../../platform/errors';
+import { chartCheckSchema, chartFeedbackSchema, type ChartCheck } from '@fledge/contracts';
+import { MarketService } from '../market/market.service';
 import { LearningService } from './learning.service';
 
 const emptyQuery = new ZodPipe(z.strictObject({}));
+const demo = recordedMovement();
 const idempotency = { name: 'Idempotency-Key', required: true, description: '8â€“128 characters: letters, digits, underscore, dot, colon or hyphen. Retry the same logical command with the same key and JSON.' };
 
 @ApiTags('Public learning')
@@ -24,7 +28,25 @@ const idempotency = { name: 'Idempotency-Key', required: true, description: '8â€
 @ApiErrorResponse(404, 'LEARNING_CONTENT_NOT_FOUND for an unknown content version or non-sample question.')
 @Controller('api/v1/learning')
 export class PublicLearningController {
-  constructor(private readonly market: MarketMissions) {}
+  constructor(private readonly market: MarketMissions, private readonly markets: MarketService) {}
+
+  @Get('market/chart/check')
+  @ApiOkResponse({ schema: openApiSchema(chartFeedbackSchema) })
+  chartCheck(@Query(new ZodPipe(chartCheckSchema)) query: ChartCheck) {
+    return chartFeedbackSchema.parse(this.markets.studies.check(query));
+  }
+
+  @Get('market/movement')
+  @ApiOkResponse({ schema: openApiSchema(z.array(learningCardSchema)) })
+  movement(@Query(emptyQuery) _query: unknown) { return demo.cards; }
+
+  @Get('market/movement/check')
+  @ApiOkResponse({ schema: openApiSchema(guestFeedbackSchema) })
+  movementCheck(@Query(new ZodPipe(guestCheckSchema)) input: z.infer<typeof guestCheckSchema>) {
+    const item = demo.questions.find(q => q.question.id === input.questionId);
+    if (!item || input.contentVersion !== demo.contentVersion || input.activityId !== demo.activityId) throw new ApiError(404, 'LEARNING_CONTENT_NOT_FOUND', 'Unknown example.');
+    return guestFeedbackSchema.parse({ ...(input.choiceId ? checkChoice(item, input.choiceId) : { correct: null, feedback: item.hint }), xpAwarded: 0, persistent: false });
+  }
 
   @Get('catalog')
   @ApiOkResponse({ schema: openApiSchema(learningCatalogSchema) })
@@ -88,6 +110,10 @@ export class PublicLearningController {
 @Controller('api/v1/learning')
 export class LearningController {
   constructor(private readonly learning: LearningService) {}
+
+  @Get('portfolio')
+  @ApiOkResponse({ schema: openApiSchema(portfolioLearningSchema) })
+  portfolio(@Actor() actor: VerifiedActor, @Query(emptyQuery) _query: unknown) { return this.learning.portfolio(actor.accountId); }
 
   @Get('home')
   @ApiOperation({ summary: 'Your story, resume point, private progress, server XP, due reviews, learning streak and wins' })

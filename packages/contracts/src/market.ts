@@ -78,6 +78,28 @@ export type HistoryWindow = z.infer<typeof historyWindow>;
 export interface MarketHistoryPoint {
   at: string; price: string; open?: string; high?: string; low?: string; volume?: string;
 }
+export const chartTask = z.enum(['peak', 'low', 'decline', 'candle', 'volume', 'gap', 'period', 'reveal']);
+export type ChartTask = z.infer<typeof chartTask>;
+// Save the concept only, never a provider window or an answer.
+export const chartConcepts: Record<ChartTask, string> = {
+  peak: 'A high depends on the displayed window. A line compares samples or closes; a candle high can be higher than its close.',
+  low: 'A low is the smallest observed value in this view. A candle low can be below its closing price.',
+  decline: 'A decline needs a lower later price. Percentage change is the difference divided by the earlier price, times 100.',
+  candle: 'A candle’s body joins the opening and closing prices. Its tips show the highest and lowest prices during the interval.',
+  volume: 'USD volume measures value traded in a particular interval. It is not liquidity, unique traders or a price prediction.',
+  gap: 'A missing reading is unknown. It cannot establish a zero price or an unchanged price.',
+  period: 'The range sets how far back to look. Resolution describes how often prices are sampled or how long each candle lasts.',
+  reveal: 'Earlier prices cannot guarantee the next observation. A correct guess does not establish investing skill.'
+};
+export const chartLessonSchema = z.strictObject({ ticket: z.uuid(), count: z.number().int().min(1).max(1000),
+  tasks: z.array(z.strictObject({ id: chartTask, title: z.string(), prompt: z.string(), hint: z.string(),
+    options: z.array(z.string()).max(4), picks: z.number().int().min(0).max(2) })).min(1).max(8) });
+export type ChartLesson = z.infer<typeof chartLessonSchema>;
+const chartIndex = z.string().regex(/^(0|[1-9]\d{0,2})$/);
+export const chartCheckSchema = z.strictObject({ ticket: z.uuid(), task: chartTask, first: chartIndex.optional(), second: chartIndex.optional(), choice: chartIndex.optional() });
+export type ChartCheck = z.infer<typeof chartCheckSchema>;
+export const chartFeedbackSchema = z.strictObject({ correct: z.boolean(), feedback: z.string(), highlights: z.array(z.number().int().min(0).max(999)).max(2), xpAwarded: z.literal(0) });
+export type ChartFeedback = z.infer<typeof chartFeedbackSchema>;
 const date = z.iso.date();
 const address = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
 const price = z.string().regex(/^(0|[1-9]\d{0,8})(\.\d{1,64})?$/).refine(v => /[1-9]/.test(v));

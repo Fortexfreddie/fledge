@@ -17,6 +17,7 @@ export function Portfolio() {
       <Eyebrow>Your portfolio</Eyebrow>
       <h1 className="mt-2 text-display">See the whole picture.</h1>
       <p className="mt-4 max-w-2xl text-body text-ink-soft">Cash and holdings, together. Get familiar with how a practice portfolio fits together.</p>
+      <ButtonLink variant="secondary" className="mt-4" to="/learn/portfolio">Learn from your portfolio <Icon name="arrow" size={16} /></ButtonLink>
     </header>
     <div className="mt-8 grid gap-6 lg:grid-cols-3">
       <div className="min-w-0 space-y-6 lg:col-span-2">

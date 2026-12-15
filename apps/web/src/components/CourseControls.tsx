@@ -80,7 +80,7 @@ export function Sources({ sources }: { sources: LearningSource[] }) {
       <ul>
         {sources.map(({ url, label, date, publisher, technical, evidence }, index) => (
           <li key={index} className="mb-2 text-caption text-ink-soft">
-            {publisher && <p>{publisher} · {date}</p>}
+            {publisher && <p>{publisher}{date && ` · ${date}`}</p>}
             {evidence && <p>{evidence}</p>}
             <a href={url} className={courseLink} target="_blank" rel="noopener noreferrer">
               {technical && 'Technical record: '}{label}{url.endsWith('.zip') && ' (ZIP download)'} <Icon name="outward" size={14} /><span className="sr-only"> (opens in a new tab)</span>

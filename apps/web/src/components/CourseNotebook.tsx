@@ -35,7 +35,7 @@ export function useNotebook(enabled = true) {
 
 type Notebook = ReturnType<typeof useNotebook>;
 
-function NoteEditor({ book, itemId, contentVersion, title, onRemoved }: {
+export function NoteEditor({ book, itemId, contentVersion, title, onRemoved }: {
   book: Notebook;
   itemId: string;
   contentVersion: string;
@@ -172,7 +172,7 @@ function NoteEditor({ book, itemId, contentVersion, title, onRemoved }: {
   );
 }
 
-export function SaveIdea({ card, book, version }: { card: LearningCard; book: Notebook; version: string }) {
+export function SaveIdea({ card, book, version }: { card: Pick<LearningCard, 'id' | 'title' | 'note'>; book: Notebook; version: string }) {
   const { scope } = useCourse();
   const { addReflection, ready } = useLearning();
   const [status, setStatus] = useState('');
@@ -240,7 +240,9 @@ export function CourseNotebook() {
               <NoteEditor itemId={entry.itemId} title={entry.title} book={book} contentVersion={entry.contentVersion}
                 onRemoved={title => { setRemoved(`Removed “${title}” from your notebook.`); heading.current?.focus(); }} />
               {book.entries.has(entry.itemId) && <div className="mt-3">
-                <StartButton secondary input={{ contractVersion: '1', kind: 'practice', cardId: entry.cardId }}>Practise question</StartButton>
+                {entry.missionId === 'portfolio-learning' ? <Link className={courseLink} to="/learn/portfolio">Revisit portfolio lessons</Link> :
+                  entry.missionId === 'chart-learning' ? <Link className={courseLink} to="/explore">Explore market charts</Link> :
+                  <StartButton secondary input={{ contractVersion: '1', kind: 'practice', cardId: entry.cardId }}>Practise question</StartButton>}
               </div>}
             </li>
           ))}

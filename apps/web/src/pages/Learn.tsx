@@ -77,7 +77,7 @@ export function Learn({ crypto = false }: { crypto?: boolean }) {
           <h2 className="mt-3 text-title">The $3 challenge</h2>
           <p className="mt-2 text-body text-ink-soft">Two portfolios. The same cash. Would the same purchase fit in both?</p>
           <ButtonLink className="mt-4" variant="secondary" to="/learn/three-dollars">Try the challenge</ButtonLink>
-          <div className="mt-4 border-t-2 border-line pt-2"><Link className={courseLink} to="/learn/daily">Compare recent price moves</Link><br/><Link className={courseLink} to="/replay">Explore Market Replay</Link></div>
+          <div className="mt-4 border-t-2 border-line pt-2"><Link className={courseLink} to="/learn/portfolio">Learn from your portfolio</Link><br/><Link className={courseLink} to="/learn/daily">Compare recent price moves</Link><br/><Link className={courseLink} to="/replay">Explore Market Replay</Link></div>
         </Card>
         <div className="order-4 min-w-0">{home ? <AccountProgress home={home} /> : !scope && <Card className="p-5"><h2 className="text-title">What stays with you?</h2><p className="mt-2 text-caption text-ink-soft">Guest answers last until you leave the activity. Ideas you choose to save stay in this browser, separate from account notes.</p><Link className={courseLink} to="/your-space">Open your notebook</Link></Card>}</div>
       </div>

@@ -1,4 +1,4 @@
-import type { InstrumentId, ReferenceSnapshot } from '@fledge/contracts';
+import { marketIdentity, type InstrumentId, type ReferenceSnapshot } from '@fledge/contracts';
 import type { ExecutionPolicy, NumericPolicy } from './index';
 
 /** Approved virtual USD math. Its existence never authorizes a market or a round. */
@@ -11,15 +11,19 @@ export const practiceNumeric = Object.freeze({
 export const practicePolicy: ExecutionPolicy = Object.freeze({ numeric: practiceNumeric, freshness: Object.freeze({
   version: 'cg-aggregate-usd-v1', maxProviderAgeMs: 90000, maxRetrievalAgeMs: 60000, previewValidityMs: 30000
 }) });
-export const practiceMarkets = ['bitcoin', 'ethereum', 'solana', 'jupiter-exchange-solana', 'raydium'] as const;
-const tokens: Partial<Record<InstrumentId, string>> = {
-  'jupiter-exchange-solana': 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN',
-  raydium: '4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R'
-};
+export const originalPracticeMarkets = ['bitcoin', 'ethereum', 'solana', 'jupiter-exchange-solana', 'raydium'] as const;
+// Only the explicitly reviewed aggregate feeds can be registered. Having a
+// chart or a fixed-pool replay never adds a market to this list.
+export const phase9PracticeMarkets = [
+  'jito-governance-token', 'orca', 'kamino', 'pyth-network', 'render-token', 'helium', 'wormhole', 'grass', 'io',
+  'meteora', 'pump-fun', 'debridge', 'metaplex', 'nosana', 'tensor', 'marinade', 'magic-eden',
+  'star-atlas', 'star-atlas-dao', 'parcl', 'access-protocol', 'audius', 'chainlink', 'dogecoin'
+] as const satisfies readonly InstrumentId[];
+export const practiceMarkets = [...originalPracticeMarkets, ...phase9PracticeMarkets] as const;
 
 export function practiceSource(id: InstrumentId) {
   if (!practiceMarkets.some(asset => asset === id)) return null;
-  const mint = tokens[id] ?? null;
+  const mint = marketIdentity[id][2] ?? null;
   return {
     sourceId: mint ? 'coingecko:solana-mint-aggregate' : 'coingecko:coin-reference',
     sourceKind: mint ? 'solana-token' : 'coin-reference', network: mint || id === 'solana' ? 'solana' : null, mint, pool: null,

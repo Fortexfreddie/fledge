@@ -2,17 +2,17 @@ import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import Decimal from 'decimal.js';
 import {
-  attribution, replayCatalogSchema, replayDays, replayHistorySchema, replayResultSchema,
-  type InstrumentId, type ReplayDays, type ReplayHistory, type ReplayInstrument, type ReplayObservation,
+  attribution, historicalSampleId, replayCatalogSchema, replayHistorySchema, replayResultSchema,
+  type InstrumentId, type ReplayDays, type ReplayHistory, type ReplayObservation,
   type ReplayScenario, type SimulationSnapshot
 } from '@fledge/contracts';
 import { noRules, type ExecutionPolicy } from '@fledge/simulation-core';
 import { ApiError } from '../../platform/errors';
 import { BoundedCache } from '../market/cache';
 import { MarketService } from '../market/market.service';
-import { candidates, type CandidateInstrument } from '../market/registry';
+import { candidates } from '../market/registry';
+import { replayInstrument } from '../market/replay-source';
 import { Clock } from '../trading/runtime';
-import { rayReplaySource } from './ray-market';
 import { singleAsset } from './single-asset';
 
 const day = 86400000;
@@ -26,35 +26,7 @@ const policy: ExecutionPolicy = {
   },
   freshness: { version: 'lab-daily-v1', maxProviderAgeMs: 0, maxRetrievalAgeMs: 0, previewValidityMs: 0 }
 };
-const pools: Partial<Record<InstrumentId, string>> = {
-  raydium: rayReplaySource.pool,
-  'jupiter-exchange-solana': 'Et6HnPjetV8AzmxNAfzKJ6ax5VM82ZB7phY465Ns5iZW'
-};
-
-function capability(candidate: CandidateInstrument): ReplayInstrument {
-  const { id, symbol, name, network, mint, unitBasis } = candidate;
-  const info = { id, name, symbol };
-  const days = replayDays.options;
-  if (candidate.classification === 'tokenized-equity-exposure') return {
-    ...info, eligible: false, reason: 'UNIT_HISTORY_UNVERIFIED',
-    explanation: `${symbol} is tokenized exposure, not shares. We can’t yet match past raw token prices to the dated balance adjustments for splits, dividends and rebases.`
-  };
-  if (candidate.sourcePattern === 'coin-reference' && !mint && unitBasis !== 'raw-token') {
-    return { ...info, eligible: true, days, source: {
-      kind: 'coin-sample', sourceId: 'coingecko:coin-market-chart:daily', network, mint: null, pool: null, unitBasis
-    } };
-  }
-  const pool = pools[id];
-  if (pool && mint && network === 'solana' && unitBasis === 'raw-token') return {
-    ...info, eligible: true, days, source: {
-      kind: 'pool-close', sourceId: `geckoterminal:solana:${pool}:usd-daily-close`, network, mint, pool, unitBasis,
-      quoteMint: rayReplaySource.quoteMint, quoteSymbol: rayReplaySource.quoteSymbol
-    }
-  };
-  return { ...info, eligible: false, reason: 'SOURCE_UNAVAILABLE', explanation: 'No compatible historical source is registered.' };
-}
-
-const catalog = replayCatalogSchema.parse({ contractVersion: '1', instruments: candidates.map(capability), attribution });
+const catalog = replayCatalogSchema.parse({ contractVersion: '1', instruments: candidates.map(replayInstrument), attribution });
 
 // UUIDv8 content address. Re-fetching identical data keeps the reference, but
 // changing a source, unit policy, time or price invalidates it even after restart.
@@ -78,8 +50,8 @@ function snapshot({ instrument, retrievedAt }: Evidence, point: ReplayObservatio
     ...common, sourceKind: 'historical-replay', sourceId: source.sourceId, network: source.network, mint: source.mint, pool: source.pool,
     periodStart: point.at, periodEnd: point.periodEnd, freshnessStatus: 'completed-candle', retrievedOn: retrievedAt.slice(0, 10)
   };
-  if (source.kind === 'coin-sample' && (id === 'bitcoin' || id === 'ethereum' || id === 'solana')) return {
-    ...common, instrumentId: id, sourceKind: 'historical-sample', sourceId: source.sourceId, network: source.network, mint: null, pool: null,
+  if (source.kind === 'coin-sample') return {
+    ...common, instrumentId: historicalSampleId.parse(id), sourceKind: 'historical-sample', sourceId: source.sourceId, network: source.network, mint: null, pool: null,
     observedAt: point.at, retrievedAt, freshnessStatus: 'observed'
   };
   throw new ApiError(503, 'INVALID_PROVIDER_RESPONSE', 'Source and observation are incompatible.');

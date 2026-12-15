@@ -87,7 +87,7 @@ The hackathon build includes market browsing and charts, historical replay, virt
 
 The recorded closes are **$1.0613382999564187** and **$1.2370624567093125** per RAY. Run `pnpm replay:verify` to independently retrieve the public GeckoTerminal evidence and check both candles. Use `pnpm replay:verify --pro` to check the authenticated CoinGecko route. Render the attribution link returned in `source.attribution` wherever a frontend displays market data. [Data provided by CoinGecko](https://www.coingecko.com/en/api) · [Attribution guide](https://brand.coingecko.com/resources/attribution-guide)
 
-The market browser serves eight instruments at `/api/v1/instruments`. BTC, ETH and native SOL use coin-wide USD references. JUP and RAY use exact Solana mint aggregates for current practice; historical pool data stays separate. Three xStocks remain browse-only pending unit and corporate-action verification. [Market validation record](docs/MARKET_DATA_VALIDATION.md)
+Markets lists **33 instruments**, including **29 crypto markets** with historical replays and eligible for paper trading after registration. Current practice uses CoinGecko coin-wide USD references or exact Solana mint aggregates; historical pool data stays separate. Four xStocks remain browse-only pending unit and corporate-action verification. [Market validation](docs/MARKET_DATA_VALIDATION.md) · [Render activation](docs/PAPER_TRADING.md#activate-paper-markets)
 
 ## How Solana is used
 
@@ -118,7 +118,9 @@ Open the status control in the header to sign in, create an account, manage your
 | `GET /health/live` | Process liveness only. |
 | `GET /health/ready` | Checks database readiness; reports identity, paper capability and provider configuration. Does not fetch a current price. |
 | `GET /api/v1/openapi.json` | Generated OpenAPI document. The API does not serve the frontend; run or host `apps/web` separately. |
-| `GET /api/v1/instruments` | All eight SRS candidates, precise IDs/mints/classifications, registered capabilities, and attribution. |
+| `GET /api/v1/instruments` | All 33 instruments, precise IDs/mints/classifications, registered capabilities, and attribution. |
+| `GET /api/v1/instruments/rows` | Up to four price or history rows, with independent availability per asset. |
+| `GET /api/v1/instruments/quotes` | Eligible USD valuation marks for the requested registered assets; missing or stale quotes are omitted. |
 | `GET /api/v1/instruments/:id/price` | Bounded provider observation with its own valuation and trade eligibility, or an explicit error. |
 | `GET /api/v1/instruments/:id/history` | Actual available source history, unfilled gaps, coverage, and unresolved compatibility. |
 | `POST /auth/sign-up`, `/auth/sign-in` | Email/password auth; set an HttpOnly cookie and return minimal account/selected-round state. |

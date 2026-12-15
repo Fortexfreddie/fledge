@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 import type { InstrumentId, SnapshotSet, TradeCommand } from '@fledge/contracts';
-import { noRules, practicePolicy, practiceSource } from '@fledge/simulation-core';
+import { noRules, practiceMarkets, practicePolicy, practiceSource } from '@fledge/simulation-core';
 import { guestPractice, type GuestBook, type GuestStore } from '../src/lib/guest.ts';
 import type { Review } from '../src/lib/trading.ts';
 
@@ -35,6 +35,32 @@ async function setup() {
   const confirm = (r: Review) => client.confirm({ key: key(), roundId, previewId: r.preview.previewId }, r);
   return { client, store, reopen: () => guestPractice(store, quotes), current, review, confirm, roundId, prices };
 }
+
+it('a guest can buy, value, reload and close every registered crypto market together', async () => {
+  const { prices, review, confirm, current, client, reopen, roundId } = await setup();
+  await client.change((await current()).round, { action: 'rules', rules: { ...noRules, allowlist: [...practiceMarkets] } }, key());
+  for (const id of practiceMarkets) {
+    prices.set(id, id === 'star-atlas' ? '0.000125' : '5');
+    assert.equal((await confirm(await review(buy('1', id)))).instrumentId, id);
+  }
+  const saved = await reopen().detail(roundId);
+  assert.equal(saved.positions.length, 29);
+  const result = await client.observe(saved.round);
+  assert.equal(result.observation?.snapshots.length, 29);
+  assert.equal(result.observation?.valuation.totalValue, '100');
+  for (const id of practiceMarkets) assert.equal((await confirm(await review(close(id)))).instrumentId, id);
+  assert.equal((await current()).round.cash, '100');
+});
+
+it('a guest cannot buy xStocks, even with a positive price', async () => {
+  const { prices, review, current } = await setup();
+  for (const id of ['tesla-xstock', 'nvidia-xstock', 'apple-xstock', 'amazon-xstock'] as const) {
+    prices.set(id, '5');
+    await assert.rejects(review(buy('10', id)), { code: 'PRICE_UNAVAILABLE' });
+  }
+  assert.equal((await current()).round.cash, '100');
+  assert.deepEqual((await current()).positions, []);
+});
 
 it('guest preview, exact close, persistence, no private receipt data, reset and read-only archive', async () => {
   const { client, reopen, current, review, confirm, roundId, prices } = await setup();

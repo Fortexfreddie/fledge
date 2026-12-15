@@ -1,5 +1,7 @@
 # CoinGecko authenticated validation - December 6, 2026
 
+**December 15 update:** Markets now lists 33 assets. The 22 new Solana protocol tokens were checked against exact mints and fixed token/USDC pools; LINK and DOGE use coin-wide daily samples. These 24 additions have both Lab replay and a reviewed current USD aggregate feed. All 29 crypto markets returned eligible quotes from the local approved registry in a single portfolio read. AMZNX joins the other xStocks as browse-only. See the [paper registration commands](PAPER_TRADING.md#activate-paper-markets) and [replay source rules](REPLAY_API.md#observations-and-limits).
+
 **December 14 update:** the running Lab returned validated RAY and JUP fixed-pool histories and both `$3` previews. [Observation identity, exact prices and boundaries](MARKET_MISSIONS.md). The daily question used December 12–13 closes, separate from the recorded December 5–6 mission. This adds no current-price policy or instrument approval.
 
 **Phase 4 update (December 14):** [Current eligibility and evidence](PAPER_TRADING.md#market-capability) supersede the original gates below for five selected USD references. In particular, the JUP and RAY current sources changed to timestamped exact-mint aggregates. The original on-chain observations below were never promoted to executable quotes.

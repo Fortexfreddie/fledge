@@ -36,16 +36,19 @@ The server uses [simulation-core](../packages/simulation-core/src/index.ts) and 
 
 ### Observations and limits
 
+The Lab lists 33 catalog assets; 29 support date-based replays. The recorded RAY/JUP $3 challenge still uses its original observations and rules.
+
 The window covers the preceding 7, 30 or 90 **completed UTC calendar days**. `coverage.requestedFrom` and `requestedTo` are inclusive, `from` and `to` are the first and last actual dates (null if empty), and `missing` lists absent dates. Two or more observations allow comparison (`complete` or `partial`); `insufficient` means fewer than two. No interpolation, synthetic zeroes, unfinished days or alternate feeds. The date controls, exact-price table and chart use only observed values. Sparse selections are drawn as separate points.
 
 | IDs | Historical source and units |
 | --- | --- |
-| `bitcoin`, `ethereum`, `solana` | [CoinGecko daily range](https://docs.coingecko.com/reference/coins-id-market-chart-range), USD per BTC, ETH or native SOL. `at` is a 00:00 UTC coin-wide sample, not a venue close or wrapped token. `periodEnd` and `completed` are null. |
+| `bitcoin`, `ethereum`, `solana`, `chainlink`, `dogecoin` | [CoinGecko daily range](https://docs.coingecko.com/reference/coins-id-market-chart-range), USD per coin. `at` is a 00:00 UTC coin-wide sample, not a venue close or wrapped token. `periodEnd` and `completed` are null. |
 | `jupiter-exchange-solana` | [GeckoTerminal pool OHLCV via CoinGecko](https://docs.coingecko.com/reference/pool-ohlcv-contract-address), Solana JUP/USDC pool `Et6HnPjetV8AzmxNAfzKJ6ax5VM82ZB7phY465Ns5iZW`. |
 | `raydium` | Same daily OHLCV endpoint, Solana RAY/USDC pool `6UmmUiYoBjSrhakAobJw8BvkmJtDVxaeBtbt7rxWo1mg`. The rolling window is independent of the two fixed lesson dates. |
-| `tesla-xstock`, `nvidia-xstock`, `apple-xstock` | `UNIT_HISTORY_UNVERIFIED`. Tokenized exposure requires a dated mapping between historical raw units and [splits, dividends and balance adjustments](https://docs.xstocks.com/docs/dividends-and-stock-splits). An underlying share quote is not a substitute. |
+| 22 added Solana protocol tokens | Same daily OHLCV endpoint, one fixed token/USDC pool per asset. See the [pool registry](../apps/api/src/modules/market/replay-source.ts) for exact addresses. |
+| `tesla-xstock`, `nvidia-xstock`, `apple-xstock`, `amazon-xstock` | `UNIT_HISTORY_UNVERIFIED`. Tokenized exposure requires a dated mapping between historical raw units and [splits, dividends and balance adjustments](https://docs.xstocks.com/docs/dividends-and-stock-splits). An underlying share quote is not a substitute. |
 
-For either pool, the server checks base and USDC mint addresses, symbols and coin IDs, and validates the candle. `priceUsd` is the USD close per raw base token for that pool. `at` starts the UTC day, `periodEnd` is the next midnight (exclusive) and `completed` is true. The exact final trade time is unknown. `retrievedAt` is when Fledge received data, not the time of a trade. Display the returned CoinGecko attribution.
+For each pool, the server checks base and USDC mint addresses, symbols and coin IDs, and validates the candle. `priceUsd` is the USD close per raw base token for that pool. `at` starts the UTC day, `periodEnd` is the next midnight (exclusive) and `completed` is true. The exact final trade time is unknown. `retrievedAt` is when Fledge received data, not the time of a trade. Display the returned CoinGecko attribution.
 
 History uses a bounded in-process cache (32 entries, 15 minutes) keyed by instrument, source, currency, resolution and window. Concurrent reads share a fetch. Provider errors are briefly cached (15 seconds); provider cooldowns may last longer. Observation IDs are content references derived from the source, instrument, policy, currency, time and exact price. Refreshing identical data preserves an ID. The server resolves both IDs against its current window on every preview, including after cache expiry.
 

@@ -1,10 +1,10 @@
 import DecimalJs from 'decimal.js';
-import type { FinancialReceipt, LearningCard, LearningQuestion, PracticeObservation, PracticeRead, PracticeRound, StudyEvidence, StudyMovement, PortfolioLearning, PrivateBuyContent } from '@fledge/contracts';
+import { marketIdentity, type InstrumentId, type FinancialReceipt, type LearningCard, type LearningQuestion, type PracticeObservation, type PracticeRead, type PracticeRound, type StudyEvidence, type StudyMovement, type PortfolioLearning, type PrivateBuyContent } from '@fledge/contracts';
 import { averageCost, practiceNumeric, matchesPracticeSource, practicePolicy, practiceSource, valuePortfolio, calculateTrade, noRules, afterTrade, SimulationError } from './index';
 import { hypotheticalPortfolioMove, observedPercentageChange } from './study';
 
 const Decimal = DecimalJs.clone({ precision: 160, rounding: DecimalJs.ROUND_HALF_EVEN });
-const symbol = (id: string) => ({ bitcoin: 'BTC', ethereum: 'ETH', solana: 'SOL', 'jupiter-exchange-solana': 'JUP', raydium: 'RAY' }[id] ?? id);
+const symbol = (id: InstrumentId) => marketIdentity[id][1];
 const pct = (n: string) => new Decimal(n).toSignificantDigits(5).toFixed() + '%';
 type Answer = { question: LearningQuestion; hint: string; feedback: Record<string, string>; correctChoiceId: string };
 export type StudyActivity = { courseId: string; contentVersion: string; activityId: string; missionId: null; title: string;

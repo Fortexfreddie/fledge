@@ -94,7 +94,7 @@ A guardian may guide multiple learners without an arbitrary small family-size ca
 
 ### 4.1 Candidate assets
 
-The following eight assets were selected during planning. CoinGecko listings and public Solana pool data were inspected for the token candidates, but authenticated hackathon-plan pricing/history coverage has not yet been tested. Inclusion is provisional until the checks in Section 10 pass.
+The eight original assets below are retained in the 33-asset catalog. The expansion adds 22 Solana protocol tokens, the coin-wide LINK and DOGE references, and the browse-only AMZNX tokenized equity exposure. Exact IDs and mints are defined in the [market contract](../packages/contracts/src/market.ts); authenticated coverage and trade eligibility are recorded in [market validation](MARKET_DATA_VALIDATION.md) and [paper trading](PAPER_TRADING.md#market-capability).
 
 | Asset | Learner-facing classification | CoinGecko API ID | Solana mint, where applicable |
 | --- | --- | --- | --- |
@@ -347,7 +347,7 @@ These items are explicitly unresolved. Do not describe the draft as fully implem
 
 | ID | Open item | Required resolution / gate |
 | --- | --- | --- |
-| OPEN-01 | Authenticated catalog and endpoint coverage | Obtain the hackathon key and test the eight candidate instruments' prices, history coverage, IDs/mints, source availability, and plan permissions. Document which checks passed. Do not enable a failing asset or silently substitute another feed. Required before final catalog/feature acceptance. |
+| OPEN-01 | Authenticated catalog and endpoint coverage | Verify registered instruments' prices, history coverage, IDs/mints, source availability, and plan permissions. Document which checks passed. Do not enable a failing asset or silently substitute another feed. Required before final catalog/feature acceptance. |
 | OPEN-02 | Equity-token units and corporate actions | Verify raw token-unit versus normalized/share-basis prices and historical adjustments, including splits/rebases. Select and document a consistent approach across fills, units, cost, charts, and performance. If an instrument cannot be supported accurately, agree a scope change. Required before accepting its trading/accounting. |
 | OPEN-03 | Price freshness and snapshot validity | Check actual endpoint update behavior/provider timestamps. Define per-source maximum age, preview validity, and sufficient valuation freshness for allocation/loss checks. A recent retrieval alone is not proof of a recent trade or market update. Required before stale-data/confirmation tests can pass. |
 | OPEN-04 | Resolved for guided-v1 (7D) | 72-hour invitation; 24 hours to decide, then 24 hours from approval to use. One open request per asset and link. The server checks current permission, learner, round, agreement revision, instrument, maximum spend, breaches, market eligibility and pause at preview and confirmation. Historical RAY authority remains separate. [Consent and controls](FAMILY_API.md) |

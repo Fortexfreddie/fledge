@@ -1,8 +1,8 @@
-import { instrumentId as assetId, historyPlan, historyWindow, snapshotSchema, type ReferenceSnapshot, type MarketHistoryPoint, type HistoryWindow, type HistoryRange } from '@fledge/contracts';
+import { instrumentId as assetId, historyPlan, historyWindow, marketBatchSize, snapshotSchema, type MarketBatch, type ReferenceSnapshot, type MarketHistoryPoint, type HistoryWindow, type HistoryRange } from '@fledge/contracts';
 import { validBar, validTime } from './chart.ts';
 import { marketDecimal } from './marketNumbers.ts';
-import { matchesPracticeSource, practicePolicy, snapshotEligibility } from '@fledge/simulation-core';
-import { chartLessonSchema, type ChartLesson } from '@fledge/contracts';
+import { matchesPracticeSource, practicePolicy, practiceSource, snapshotEligibility } from '@fledge/simulation-core';
+import { chartLessonSchema, marketIdentity, type ChartLesson } from '@fledge/contracts';
 
 export interface MarketAttribution { label: string; url: string }
 export type Classification = 'tokenized-equity-exposure' | 'crypto-market-reference' | 'native-solana' | 'solana-protocol-token';
@@ -92,10 +92,14 @@ export function parseCatalog(value: unknown): CatalogResponse {
   const instruments = response.instruments.map(raw => {
     const item = record(raw);
     if (!classifications.includes(item.classification as Classification) || !['coin-reference', 'solana-token'].includes(String(item.sourcePattern)) || typeof item.tradeEnabled !== 'boolean' || !['unvalidated', 'validated', 'test-only-fixture'].includes(String(item.validationStatus))) return invalid();
-    if (!assetId.safeParse(item.id).success || [item.valuationEnabled, item.replayEnabled, item.browseEnabled].some(v => typeof v !== 'boolean') ||
-        (item.tradeEnabled && (!item.valuationEnabled || reasons(item.disabledReasons).length)) || (item.valuationEnabled && item.validationStatus !== 'validated')) return invalid();
+    const id = assetId.safeParse(item.id).data;
+    const source = id && practiceSource(id);
+    if (!id || [item.valuationEnabled, item.replayEnabled, item.browseEnabled].some(v => typeof v !== 'boolean') ||
+        (item.tradeEnabled && (!item.valuationEnabled || reasons(item.disabledReasons).length)) ||
+        (item.valuationEnabled && (item.validationStatus !== 'validated' || !source || source.mint !== item.mint || source.network !== item.network ||
+          source.unitBasis !== item.unitBasis || source.sourceKind !== item.sourcePattern || item.symbol !== marketIdentity[id][1]))) return invalid();
     return {
-      id: text(item.id), name: text(item.name), symbol: text(item.symbol),
+      id, name: text(item.name), symbol: text(item.symbol),
       classification: item.classification as Classification, sourcePattern: item.sourcePattern as CatalogInstrument['sourcePattern'],
       unitBasis: text(item.unitBasis), network: nullableText(item.network), mint: nullableText(item.mint), caveat: text(item.caveat),
       tradeEnabled: item.tradeEnabled as boolean, valuationEnabled: item.valuationEnabled === true, replayEnabled: item.replayEnabled === true,
@@ -174,36 +178,99 @@ export function parseHistory(value: unknown, instrumentId: string, range?: Histo
   };
 }
 
-const requests = new Map<string, { expires: number; pending: boolean; result: Promise<unknown> }>();
+async function loadJson(path: string) {
+  const base = import.meta.env?.VITE_API_BASE_URL?.trim().replace(/\/$/, '') ?? '';
+  let response: Response;
+  try { response = await fetch(`${base}${path}`, { headers: { Accept: 'application/json' }, credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(12000) }); }
+  catch { throw new Error('Market data could not be reached. Check the connection and try again.'); }
+  const body: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const error = body && typeof body === 'object' ? body as Record<string, unknown> : {};
+    if (response.status === 429 || error.code === 'UPSTREAM_RATE_LIMITED') throw new Error('Too many requests. Wait a minute before trying again.');
+    if (error.code === 'UNSUPPORTED_HISTORY_PERIOD') throw new Error('This source does not support that period. Choose another.');
+    if (error.code === 'PROVIDER_ACCESS_DENIED') throw new Error('This source is unavailable with the current data plan.');
+    throw new Error('Market data is unavailable right now. Try again shortly.');
+  }
+  return body;
+}
 
-async function request<T>(path: string, parse: (body: unknown) => T, refresh: boolean): Promise<T> {
-  const cached = requests.get(path);
-  if (cached && (cached.pending || (!refresh && cached.expires > Date.now()))) return cached.result as Promise<T>;
-  for (const [key, task] of requests) if (!task.pending && (task.expires <= Date.now() || requests.size >= 64)) requests.delete(key);
-  const task = { expires: Date.now() + (path.endsWith('/price') ? 20000 : path.includes('/history') ? 300000 : 30000), pending: true, result: Promise.resolve(null) as Promise<unknown> };
-  task.result = (async () => {
-    const base = import.meta.env?.VITE_API_BASE_URL?.trim().replace(/\/$/, '') ?? '';
-    let response: Response;
-    try { response = await fetch(`${base}${path}`, { headers: { Accept: 'application/json' }, credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(12000) }); }
-    catch { throw new Error('Market data could not be reached. Check the connection and try again.'); }
-    const body: unknown = await response.json().catch(() => null);
-    if (!response.ok) {
-      const error = body && typeof body === 'object' ? body as Record<string, unknown> : {};
-      if (response.status === 429 || error.code === 'UPSTREAM_RATE_LIMITED') throw new Error('Too many requests. Wait a minute before trying again.');
-      if (error.code === 'UNSUPPORTED_HISTORY_PERIOD') throw new Error('This source does not support that period. Choose another.');
-      if (error.code === 'PROVIDER_ACCESS_DENIED') throw new Error('This source is unavailable with the current data plan.');
-      throw new Error('Market data is unavailable right now. Try again shortly.');
+type RowRead = { id: string; field: MarketBatch['field']; needed: () => boolean };
+type Job = RowRead & { resolve: (data: unknown) => void; reject: (error: unknown) => void };
+const queue = new Map<string, Job>();
+let draining = false;
+
+// Only registry rows are batched. Detail reads share their cache entries and
+// can claim a queued row even after the original list was unmounted.
+async function drainRows() {
+  if (draining) return;
+  draining = true;
+  try {
+    while (queue.size) {
+      const batch: Job[] = [];
+      for (const [key, job] of queue) {
+        if (!job.needed()) {
+          queue.delete(key);
+          job.reject(new Error('Row no longer visible.'));
+        } else if (!batch.length || batch[0]!.field === job.field) {
+          queue.delete(key);
+          batch.push(job);
+          if (batch.length === marketBatchSize) break;
+        }
+      }
+      if (!batch.length) break;
+      const field = batch[0]!.field;
+      try {
+        const ids = batch.map(job => encodeURIComponent(job.id)).join(',');
+        const result = envelope(await loadJson(`/api/v1/instruments/rows?field=${field}&ids=${ids}`));
+        const rows = result.rows;
+        if (result.field !== field || !Array.isArray(rows) || rows.length !== batch.length) invalid();
+        batch.forEach((job, i) => {
+          const row = rows[i];
+          if (row?.id === job.id && row.data) job.resolve(row.data);
+          else job.reject(new Error('Market data is unavailable for this asset.'));
+        });
+      } catch (error) { batch.forEach(job => job.reject(error)); }
     }
-    return parse(body);
-  })().finally(() => { task.pending = false; });
+  } finally { draining = false; }
+}
+
+function enqueue(path: string, row: RowRead) {
+  return new Promise<unknown>((resolve, reject) => {
+    queue.set(path, { ...row, resolve, reject });
+    queueMicrotask(drainRows);
+  });
+}
+
+const requests = new Map<string, { expires: number; pending: boolean; result: Promise<unknown> }>();
+const cacheSize = assetId.options.length * 2 + 8; // current rows plus catalog and recent detail periods
+
+async function request<T>(path: string, parse: (body: unknown) => T, refresh: boolean, row?: RowRead): Promise<T> {
+  const cached = requests.get(path);
+  if (cached && (cached.pending || (!refresh && cached.expires > Date.now()))) {
+    const job = queue.get(path);
+    if (job) {
+      const previous = job.needed;
+      job.needed = () => !row || row.needed() || previous();
+    }
+    return cached.result as Promise<T>;
+  }
+  for (const [key, task] of requests) if (!task.pending && (task.expires <= Date.now() || requests.size >= cacheSize)) requests.delete(key);
+  const task = { expires: 0, pending: true, result: Promise.resolve(null) as Promise<unknown> };
+  task.result = (row ? enqueue(path, row) : loadJson(path)).then(parse).finally(() => {
+    task.pending = false;
+    task.expires = Date.now() + (path.endsWith('/price') ? 20000 : path.includes('/history') ? 300000 : 30000);
+  });
   requests.set(path, task);
   try { return await task.result as T; }
   catch (error) { if (requests.get(path) === task) requests.delete(path); throw error; }
 }
 
 export function getMarketCatalog(refresh = false) { return request('/api/v1/instruments', parseCatalog, refresh); }
-export function getMarketPrice(instrumentId: string, refresh = false) { return request(`/api/v1/instruments/${encodeURIComponent(instrumentId)}/price`, body => parsePrice(body, instrumentId), refresh); }
-export function getMarketHistory(instrument: CatalogInstrument, refresh = false, range?: HistoryRange, ohlc = false) {
+export function getMarketPrice(instrumentId: string, refresh = false, needed?: () => boolean) {
+  return request(`/api/v1/instruments/${encodeURIComponent(instrumentId)}/price`, body => parsePrice(body, instrumentId), refresh,
+    needed && { id: instrumentId, field: 'price', needed });
+}
+export function getMarketHistory(instrument: CatalogInstrument, refresh = false, range?: HistoryRange, ohlc = false, needed?: () => boolean) {
   const { id, sourcePattern } = instrument;
   const selected = range ?? historyPlan(sourcePattern)!.range;
   const suffix = selected === historyPlan(sourcePattern)!.range && !ohlc ? '' : `?range=${selected}${ohlc ? '&type=ohlc' : ''}`;
@@ -213,7 +280,7 @@ export function getMarketHistory(instrument: CatalogInstrument, refresh = false,
     if (h.sourceKind !== sourcePattern || h.unitBasis !== instrument.unitBasis || h.mint !== instrument.mint ||
       h.sourceId !== (ohlc ? 'coingecko:coin-ohlc' : sourcePattern === 'coin-reference' ? 'coingecko:coin-market-chart' : 'coingecko:solana-most-liquid-pool-token-ohlcv')) return invalid();
     return result;
-  }, refresh);
+  }, refresh, needed && !suffix ? { id, field: 'history', needed } : undefined);
 }
 
 export function formatMarketUsd(value: string | null | undefined) {

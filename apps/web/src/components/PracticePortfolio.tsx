@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { practiceNumeric, validateAmount } from '@fledge/simulation-core';
-import type { PracticeRead } from '@fledge/contracts';
+import { marketIdentity, type PracticeRead } from '@fledge/contracts';
 import { Icon } from './Icon';
 import { AllocationBar, Button, ButtonLink, Card, Chip, Coin, cx } from './ui';
-import { assets } from '../lib/content';
 import { readablePrice } from '../lib/marketNumbers';
 import { mapTradeError } from '../lib/trading';
 import { usePractice } from './PracticeProvider';
@@ -37,20 +36,20 @@ export function Holdings({ data, compact = false, readOnly = false }: { data: Pr
   const held = positions.filter(pos => /[1-9]/.test(pos.units));
   if (!held.length) return <p className="mt-4 text-caption text-ink-soft">No assets held in this round.</p>;
   return <ul className="mt-4 border-t-2 border-line">{held.map(pos => {
-    const id = pos.instrumentId, asset = assets.find(item => item.id === id)!;
+    const id = pos.instrumentId, [name, symbol] = marketIdentity[id];
     const mark = observation?.valuation.holdings.find(h => h.instrumentId === id);
     const quote = mark && observation?.snapshots.find(s => s.instrumentId === id);
     return <li key={id} className="border-b-2 border-line py-3 text-caption [overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-center gap-3">
-        <Coin symbol={asset.symbol} size="sm" />
+        <Coin symbol={symbol} size="sm" />
         <div className="min-w-0 flex-1">
-          <p className="font-extrabold leading-tight">{asset.name}</p>
-          <p className="text-ink-soft">{mark?.allocationPercent != null ? `${percent(mark.allocationPercent)} of portfolio` : `${pos.units} ${asset.symbol}`}</p>
+          <p className="font-extrabold leading-tight">{name}</p>
+          <p className="text-ink-soft">{mark?.allocationPercent != null ? `${percent(mark.allocationPercent)} of portfolio` : `${pos.units} ${symbol}`}</p>
         </div>
         {round.status === 'active' && <p className="num font-extrabold">{usd(mark?.valueUsd)}</p>}
       </div>
       {!compact && <div className="mt-2 space-y-1 text-ink-soft">
-        {mark?.allocationPercent != null && <p>Held: <span className="num">{pos.units} {asset.symbol}</span></p>}
+        {mark?.allocationPercent != null && <p>Held: <span className="num">{pos.units} {symbol}</span></p>}
         <p>Remaining cost: {usd(pos.remainingBasisUsd)}{pos.averageCostUsd && ` · Average cost: ${usd(pos.averageCostUsd)} per unit`}</p>
         <p>Realized: {usd(pos.realizedPnlUsd)}{round.status === 'active' && ` · Unrealized: ${usd(mark?.unrealizedPnlUsd)}`}</p>
         {round.status === 'active' && <p>Reference price: {readablePrice(quote?.decimalPrice)}</p>}
@@ -59,7 +58,7 @@ export function Holdings({ data, compact = false, readOnly = false }: { data: Pr
           <p>Cost: {pos.remainingBasisUsd} USD{pos.averageCostUsd && ` · Average: ${pos.averageCostUsd} USD`}</p>
           {quote && <><p>Value: {mark?.valueUsd} USD</p><p>Provider update: {when(quote.providerUpdatedAt!)} · Retrieved: {when(quote.retrievedAt)}</p></>}
         </details>
-        {!readOnly && round.status === 'active' && <Link className="inline-flex min-h-10 items-center font-extrabold text-brand-text underline" to={`/explore/${id}`}>Explore {asset.symbol} or practise a trade</Link>}
+        {!readOnly && round.status === 'active' && <Link className="inline-flex min-h-10 items-center font-extrabold text-brand-text underline" to={`/explore/${id}`}>Explore {symbol} or practise a trade</Link>}
       </div>}
     </li>;
   })}</ul>;

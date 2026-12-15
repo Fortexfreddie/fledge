@@ -20,7 +20,7 @@ export function PoolInfo({ source }: { source: { mint: string; pool: string; quo
 export function HistoryInfo({ history }: { history: ReplayHistory }) {
   const { instrument: { source, symbol }, coverage, observations } = history;
   return <div className="mt-2 text-caption font-bold text-ink-soft">
-    {coverage.missing.length > 0 && <p role="status">{observations.length} of {coverage.days} days available. Missing dates are left out.</p>}
+    <p role="status">{observations.length} of {coverage.days} days available{coverage.from && ` · ${coverage.from} to ${coverage.to} UTC`}.{coverage.missing.length > 0 && ' Missing dates are left out.'}</p>
     <Credit attribution={history.attribution} />
     <details>
       <summary className={summaryClass}>Source, dates and exact prices</summary>
@@ -69,7 +69,7 @@ export function DateChoices({ history, first, second, change }: {
       </div>)}
     </div>
     <p className="mt-3 text-caption text-ink-soft">{source.kind === 'pool-close'
-      ? `Solana ${symbol}/USDC daily closes in USD. Each UTC day ends at 00:00 the next day, where its price is plotted.`
+      ? `GeckoTerminal · One fixed Solana ${symbol}/USDC pool. Each daily USD close is plotted at 00:00 UTC the next day.`
       : `Coin-wide ${symbol} price in USD · daily samples at 00:00 UTC`}</p>
     <SelectedChart selected={selected} symbol={symbol} />
     <HistoryInfo history={history} />

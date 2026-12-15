@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { marketCount } from './market';
 
 const id = z.string().min(1).max(100).regex(/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/);
 const instant = z.iso.datetime({ offset: true });
@@ -34,7 +35,7 @@ export const movementSchema = z.strictObject({
 export type StudyMovement = z.infer<typeof movementSchema>;
 export const studyEvidenceSchema = z.strictObject({
   kind: z.enum(['personal', 'recorded', 'example']), policy: text, observedAt: instant.optional(),
-  references: z.array(text).max(16), facts: z.array(text).max(16), detail: z.array(text).max(32),
+  references: z.array(text).max(16), facts: z.array(text).max(marketCount + 2), detail: z.array(text).max(marketCount + 1),
   mix: z.strictObject({ cash: studyAmount, holdings: studyAmount }).optional(),
   movement: movementSchema.optional(), stage: z.enum(['chart', 'total', 'transfer']).optional()
 });

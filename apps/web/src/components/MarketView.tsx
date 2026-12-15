@@ -63,8 +63,9 @@ export function MarketView({ instrument, onAskWhy, className = '' }: {
   const interval = data?.window?.intervalSeconds ?? historyPlan(instrument.sourcePattern, range, coinBars)!.intervalSeconds;
   const step = interval * 1000;
   const extremes = useMemo(() => points && observedRange(points), [points]);
-  const change = instrument.replayEnabled && points ? seriesChange(points) : null;
-  const jump = useMemo(() => instrument.replayEnabled && points ? largestStep(points, step) : null, [instrument.replayEnabled, points, step]);
+  const comparable = instrument.classification !== 'tokenized-equity-exposure';
+  const change = comparable && points ? seriesChange(points) : null;
+  const jump = useMemo(() => comparable && points ? largestStep(points, step) : null, [comparable, points, step]);
   const attribution = history.data?.attribution ?? price.data?.attribution;
   const sent = useRef('');
   useEffect(() => {
@@ -99,7 +100,8 @@ export function MarketView({ instrument, onAskWhy, className = '' }: {
         guide={guide} variant={style} marker={jump?.at} expanded={expanded} />
       {!!data.points.length && <p className="mt-2 text-caption text-ink-soft" role="status">
         {periodNames[range]} · {token || coinBars ? `${intervalName(interval)} candle ${token ? 'starts' : 'ends'}` : `~${intervalName(interval)} samples`} · {formatMarketDate(data.coverage.from)} – {formatMarketDate(data.coverage.to)}.
-        {partial && ' Final candle still forming at retrieval.'} Coverage may be incomplete.
+        {partial && ' Final candle still forming at retrieval.'} Coverage may be incomplete.{' '}
+        {token ? 'GeckoTerminal selects the most liquid pool for this mint.' : 'CoinGecko coin-wide prices.'}
       </p>}
       {extremes && <HistoryTable key={`table-${range}`} instrument={instrument} history={data} period={periodNames[range]} />}
     </>;
@@ -120,7 +122,7 @@ export function MarketView({ instrument, onAskWhy, className = '' }: {
     {price.status === 'error' && <div className="mt-2 text-caption text-ink-soft" role="alert">Reference unavailable. {price.error} <Button variant="secondary" size="sm" onClick={price.retry}>Retry price</Button></div>}
     <div className="mt-3 flex flex-wrap items-center gap-2 text-caption text-ink-soft">
       {types}
-      {!study && data && instrument.replayEnabled && <span className="flex flex-wrap items-center gap-2">First to last {token || coinBars ? 'close' : 'sample'} <Chip change={change} /></span>}
+      {!study && data && comparable && <span className="flex flex-wrap items-center gap-2">First to last {token || coinBars ? 'close' : 'sample'} <Chip change={change} /></span>}
       {!study && <button ref={opener} type="button" className="btn btn-ghost btn-sm ml-auto" onClick={() => setExpanded(true)}>Expand chart</button>}
       {!study && data?.lessons?.[style] && <button type="button" ref={studyButton} className="inline-flex min-h-11 items-center font-extrabold text-brand-text underline" onClick={() => setStudy({ data, style })}>Learn from this chart</button>}
     </div>
@@ -150,18 +152,21 @@ export function MarketView({ instrument, onAskWhy, className = '' }: {
       }}>How to read this</button>
       {attribution && <a className="font-bold text-brand-text underline underline-offset-2" href={attribution.url} target="_blank" rel="noreferrer">{attribution.label}</a>}
     </div>
-    {!instrument.replayEnabled && <p className="mt-4 text-caption text-ink-soft">Tokenized equity exposure, not company shares. Splits and other unit changes are unverified. Practice and replay unavailable.</p>}
-    {extremes && points && <div className="mt-4 grid gap-3 sm:grid-cols-2">
-      <StatTile label="Observed low to high" value={`${readablePrice(extremes.low)} – ${readablePrice(extremes.high)}`} hint={`${token || coinBars ? 'Candle extremes' : 'Samples only'} in the displayed history.`} />
-      {instrument.replayEnabled && <div className="rounded-control border-2 border-line bg-surface px-4 py-3 text-caption text-ink-soft">
-        <p>{points.length === 1 ? `One ${instrument.symbol} observation. A change needs two prices.` : `${instrument.symbol} moved from ${readablePrice(points[0]!.price)} to ${readablePrice(points.at(-1)!.price)} across ${points.length} ${token || coinBars ? 'closing prices' : 'samples'}.`}</p>
-        <Link to={`/replay/${instrument.id}`} state={{ returnToChart: true }} className="inline-flex min-h-11 items-center font-extrabold text-brand-text underline">Open Market Replay Lab</Link>
+    {!comparable && <p className="mt-4 text-caption text-ink-soft">Tokenized equity exposure, not company shares. Splits and other unit changes are unverified. Practice and replay unavailable.</p>}
+    {(extremes || instrument.replayEnabled) && <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      {extremes && <StatTile label="Observed low to high" value={`${readablePrice(extremes.low)} – ${readablePrice(extremes.high)}`} hint={`${token || coinBars ? 'Candle extremes' : 'Samples only'} in the displayed history.`} />}
+      {comparable && <div className="rounded-control border-2 border-line bg-surface px-4 py-3 text-caption text-ink-soft">
+        {points && extremes && <p>{points.length === 1 ? `One ${instrument.symbol} observation. A change needs two prices.` : `${instrument.symbol} moved from ${readablePrice(points[0]!.price)} to ${readablePrice(points.at(-1)!.price)} across ${points.length} ${token || coinBars ? 'candle readings' : 'samples'}.`}</p>}
+        {instrument.replayEnabled && <>
+          <p>Replay uses {token ? `completed daily closes from one fixed ${instrument.symbol}/USDC pool.` : 'coin-wide samples at 00:00 UTC.'}</p>
+          <Link to={`/replay/${instrument.id}`} state={{ returnToChart: true }} className="inline-flex min-h-11 items-center font-extrabold text-brand-text underline">Open Market Replay Lab</Link>
+        </>}
       </div>}
     </div>}
     {jump && <button type="button" className="mt-3 text-left text-caption font-bold text-learn-text underline" onClick={() => onAskWhy(`What might explain the ${instrument.symbol} move at ${formatMarketDate(jump.at)}?`)}>
       Marked move: {jump.percent < 0 ? 'down' : 'up'} {formatPercent(jump.percent)} between observations · {formatMarketDate(jump.at)}. Ask about it in your notebook.
     </button>}
-    {points && points.length >= 2 && instrument.replayEnabled && <Suspense fallback={<Skeleton className="mt-5 h-16" />}>
+    {points && points.length >= 2 && comparable && <Suspense fallback={<Skeleton className="mt-5 h-16" />}>
       <WhatIfCard points={points} symbol={instrument.symbol} className="mt-5" />
       {points.length >= 30 && <ReplayGuessCard key={range} points={points} intervalMs={step} retrievedAt={token ? data?.retrievedAt : undefined} symbol={instrument.symbol} className="mt-5" />}
     </Suspense>}

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useLocation } from 'react-router';
+import { useLocation, useMatch } from 'react-router';
 import type { FinancialReceipt, PracticeRead, PracticeRound } from '@fledge/contracts';
 import { eligibleUntil, practicePolicy } from '@fledge/simulation-core';
 import { ApiError, type AccountScope } from '../lib/api';
@@ -188,7 +188,8 @@ function usePracticeState() {
   const scope = session.status === 'authenticated' ? session.scope : undefined;
   const guest = session.status === 'signed-out';
   const enabled = !!scope || guest;
-  const visible = pathname === '/' || pathname === '/portfolio' || pathname.startsWith('/explore/');
+  const workspace = useMatch('/workspace');
+  const visible = !!workspace || pathname === '/portfolio' || pathname.startsWith('/explore/');
   const owner = useMemo(() => ({}), [scope, guest]);
   const [view, setView] = useState({ owner, state: empty });
   const current = useRef<ReturnType<typeof practiceSession> | null>(null);

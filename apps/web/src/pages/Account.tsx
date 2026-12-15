@@ -243,7 +243,7 @@ export function Account({ page, resetToken }: { page: Page; resetToken?: string 
           session.status === 'authenticated' && <AccountDetails account={session.account} />
         ) : <CredentialsForm key={page} page={page} resetToken={resetToken} />}
       </Card>
-      <Link to="/" className={cx(textLink, 'mt-4')}><Icon name="back" size={14} />Back to Workspace</Link>
+      <Link to="/workspace" className={cx(textLink, 'mt-4')}><Icon name="back" size={14} />Back to Workspace</Link>
     </div>
   );
 }

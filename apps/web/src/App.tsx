@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router';
+import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useMatch } from 'react-router';
 import { Icon, type IconName } from './components/Icon';
 import { LearningProvider, useLearning } from './components/LearningProvider';
 import { CourseProvider, useCourse } from './components/CourseProvider';
@@ -14,6 +14,7 @@ import { Home } from './pages/Home';
 import { learningStorageKey } from './lib/model';
 import { takeResetToken } from './lib/auth';
 
+const Landing = lazy(() => import('./pages/Landing'));
 const Explore = lazy(() => import('./pages/Explore').then(m => ({ default: m.Explore })));
 const AssetDetail = lazy(() => import('./pages/AssetDetail').then(m => ({ default: m.AssetDetail })));
 const Portfolio = lazy(() => import('./pages/Portfolio').then(m => ({ default: m.Portfolio })));
@@ -28,8 +29,9 @@ const Course = lazy(() => import('./pages/Course').then(m => ({ default: m.Cours
 const Activity = lazy(() => import('./pages/Activity').then(m => ({ default: m.Activity })));
 const Replay = lazy(() => import('./pages/Replay').then(m => ({ default: m.Replay })));
 
+const workspacePath = '/workspace';
 const navigation: { path: string; label: string; icon: IconName }[] = [
-  { path: '/', label: 'Workspace', icon: 'home' },
+  { path: workspacePath, label: 'Workspace', icon: 'home' },
   { path: '/explore', label: 'Markets', icon: 'markets' },
   { path: '/portfolio', label: 'Portfolio', icon: 'portfolio' },
   { path: '/learn', label: 'Learn', icon: 'learn' }
@@ -39,7 +41,7 @@ function BrandMark() {
   const { session } = useSession();
   const guest = session.status === 'signed-out';
   return (
-    <Link to="/" className="flex items-center gap-3 min-[360px]:max-[480px]:gap-1" aria-label="Fledge home">
+    <Link to={workspacePath} className="flex items-center gap-3 min-[360px]:max-[480px]:gap-1" aria-label="Fledge home">
       <span className="inline-flex size-11 items-center justify-center rounded-control bg-brand shadow-lip-brand">
         <LogoGlyph className="size-6" />
       </span>
@@ -116,7 +118,7 @@ function Layout({ accountPage = false }: { accountPage?: boolean }) {
               <NavLink
                 key={item.path}
                 to={item.path}
-                end={item.path === '/'}
+                end={item.path === workspacePath}
                 className={({ isActive }) => cx('tab', isActive && 'tab-active')}
               >
                 <Icon name={item.icon} size={18} />
@@ -164,7 +166,7 @@ function Layout({ accountPage = false }: { accountPage?: boolean }) {
             <NavLink
               key={item.path}
               to={item.path}
-              end={item.path === '/'}
+              end={item.path === workspacePath}
               className={({ isActive }) =>
                 cx(
                   'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-caption font-extrabold',
@@ -184,7 +186,8 @@ function Layout({ accountPage = false }: { accountPage?: boolean }) {
 
 export function App({ resetLink }: { resetLink: { token: string | null } }) {
   const { session } = useSession();
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  const welcome = useMatch('/welcome');
   const [resetToken, setResetToken] = useState(resetLink.token);
   useEffect(() => {
     resetLink.token = null;
@@ -196,6 +199,15 @@ export function App({ resetLink }: { resetLink: { token: string | null } }) {
   useEffect(() => {
     if (!/^\/reset(?:-password)?\/?$/.test(pathname)) setResetToken(null);
   }, [pathname]);
+
+  // Replace old market bookmarks so Back never returns to a redirect.
+  if (pathname === '/' && new URLSearchParams(search).get('asset')) {
+    return <Navigate replace to={{ pathname: workspacePath, search, hash }} />;
+  }
+  // Both public entries share session restoration, without workspace readers or Pip's tour.
+  if (pathname === '/' || welcome) {
+    return <Suspense fallback={<p role="status" className="sr-only">Loading Fledge…</p>}><Landing /></Suspense>;
+  }
 
   // Existing browser lessons are not account XP. Keep the original guest key intact,
   // and unmount drafts, Pip messages and private ticket state on identity changes.
@@ -213,7 +225,7 @@ export function App({ resetLink }: { resetLink: { token: string | null } }) {
       <PracticeProvider>
         <Routes>
           <Route element={<Layout />}>
-            <Route index element={<Home />} />
+            <Route path={workspacePath} element={<Home />} />
             <Route path="explore" element={<Explore />} />
             <Route path="explore/:assetId" element={<AssetDetail />} />
             <Route path="replay/:assetId?" element={<Replay />} />

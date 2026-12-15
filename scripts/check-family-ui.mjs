@@ -301,6 +301,11 @@ async function unavailable({ register, advance }) {
 
 async function guest({ page }) {
   const p = await page('/');
+  const start = p.getByRole('link', { name: /Start practising/i }).first();
+  await start.waitFor();
+  assert.equal(await p.locator('#main-content, [aria-label="Mobile navigation"]').count(), 0);
+  await start.press('Enter');
+  await p.waitForURL(origin + '/workspace');
   await p.getByRole('button', { name: /Account: Guest/i }).waitFor();
   await trigger(p).focus();
   await p.keyboard.press('Enter');
@@ -322,6 +327,14 @@ async function guest({ page }) {
 async function startingView({ register }) {
   const { page: p } = await register(true);
   await p.setViewportSize({ width: 1440, height: 920 });
+  for (const path of ['/', '/welcome']) {
+    await p.goto(origin + path);
+    await p.getByRole('link', { name: 'My account' }).waitFor();
+    assert.equal(p.url(), origin + path);
+  }
+  await p.getByRole('link', { name: 'Get started' }).click();
+  await p.waitForURL(origin + '/workspace');
+  await p.getByRole('button', { name: /Account: Signed in · Parent/i }).waitFor();
   await p.goto(origin + '/portfolio');
   await see(p, /Choose your starting balance/i);
   await p.getByRole('button', { name: /Signed in · Parent view. No learners linked/i }).waitFor();
@@ -340,7 +353,8 @@ async function localRecords({ page }) {
   await click(p, /^\$25$/);
   await click(p, /Start practice round/i);
   await see(p, /started with \$25.00/i);
-  await p.goto(origin + '/');
+  await p.goto(origin + '/workspace');
+  await see(p, /started with \$25.00/i);
   const thought = `Only on this device ${crypto.randomUUID()}`;
   await p.locator('textarea[name=reflection]').fill(thought);
   await click(p, /Save reflection/i);

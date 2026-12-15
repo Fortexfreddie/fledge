@@ -133,7 +133,7 @@ export function Family({ parent = false }: { parent?: boolean }) {
         <div className="mt-4 flex flex-wrap items-center gap-4">
           <Link className="btn btn-primary" state={{ family: !parent }} to="/sign-in">Sign in</Link>
           <Link className={courseLink} state={{ family: !parent }} to="/sign-up">Create account</Link>
-          <Link className={courseLink} to="/">Browse as a guest</Link>
+          <Link className={courseLink} to="/workspace">Browse as a guest</Link>
         </div>
       </div>}
   </div>;

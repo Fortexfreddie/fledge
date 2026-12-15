@@ -18,7 +18,7 @@ Open **http://localhost:5173/portfolio** with the API on port 3000 and PostgreSQ
 
 ## Structure
 
-- `src/App.tsx`: shared shell, routing, navigation, skip link, and focus restoration.
+- `src/App.tsx`: [public entry](../../docs/LANDING_PAGE.md) at `/` and `/welcome`, workspace at `/workspace`, shared shell, navigation, skip link, and focus restoration. Old `/?asset=…` links open the corresponding workspace selection.
 - `src/components/AccountControl.tsx`, `SessionProvider.tsx`, `FamilyProvider.tsx`: global sign-in and sign-out, owner-scoped session and relationship state. `src/pages/Account.tsx` manages the profile and starting view.
 - `src/pages/Family.tsx`, `FamilyInvitations.tsx`, `Guardrails.tsx`, `GuidedPractice.tsx` and `src/lib/family.ts`: agreement review, scoped parent controls, requests and learner confirmation through the regular TradeTicket. `FamilyLesson.tsx` retains historical RAY. See [Phase 7D walkthrough](../../docs/ACCOUNT_FAMILY.md). After building, run `node scripts/check-family-ui.mjs` separately from other PostgreSQL tests. Guided price examples are isolated fictional fixtures; the development app requires actual eligible observations.
 - `src/styles/app.css`: Tailwind theme and shared components, responsive layouts, reduced motion, and forced colors.

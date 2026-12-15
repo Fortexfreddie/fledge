@@ -179,7 +179,7 @@ export function NotFound() {
       <p className="mt-4 max-w-xl text-body text-ink-soft">
         We could not find that page. Your next small step is still here.
       </p>
-      <ButtonLink to="/" className="mt-6">
+      <ButtonLink to="/workspace" className="mt-6">
         Back to Workspace
       </ButtonLink>
     </div>
